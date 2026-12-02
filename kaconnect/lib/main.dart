@@ -53,7 +53,7 @@ class _KayAnlogConnectAppState extends State<KayAnlogConnectApp> {
           builder: (context, constraints) {
             if (constraints.maxWidth > 540) {
               return Container(
-                color: const Color(0xFFE4ECE7),
+                color: AppColors.desktopBackdrop,
                 alignment: Alignment.center,
                 child: Container(
                   width: 420,
@@ -92,22 +92,18 @@ class _KayAnlogConnectAppState extends State<KayAnlogConnectApp> {
                     SizedBox(height: 16),
                     Text(
                       'Kay-Anlog Connect',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: AppText.pageTitle.copyWith(color: AppColors.onDark),
                     ),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(
                       'Barangay Kay-Anlog · Calamba City',
-                      style: TextStyle(color: Color(0xFFAECFC2), fontSize: 13),
+                      style: AppText.body.copyWith(color: AppColors.onDarkMuted),
                     ),
-                    SizedBox(height: 22),
-                    SizedBox(
+                    const SizedBox(height: 22),
+                    const SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFFE8F5ED)),
+                      child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.primarySoft),
                     ),
                   ],
                 ),

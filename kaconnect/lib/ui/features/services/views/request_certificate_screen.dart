@@ -141,14 +141,14 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'Step 2 of 2 · Confirm Details',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary),
+                    style: AppText.captionBold.copyWith(color: AppColors.primary),
                   ),
-                  StatusBadge(label: 'Verified Profile', tone: StatusTone.success),
+                  const StatusBadge(label: 'Verified Profile', tone: StatusTone.success),
                 ],
               ),
               const SizedBox(height: 12),
@@ -166,16 +166,12 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                   children: [
                     Text(
                       'Applicant: ${resident?.fullName ?? widget.controller.user?.name ?? ''}',
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
+                      style: AppText.cardTitle,
                     ),
                     const SizedBox(height: 3),
                     Text(
                       '${resident?.residentCode ?? 'Verified'} · ${resident?.address ?? 'Barangay Kay-Anlog'}',
-                      style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w500),
+                      style: AppText.caption.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -188,16 +184,17 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                   decoration: BoxDecoration(
                     color: AppColors.dangerSoft,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.dangerBorder),
                   ),
                   child: Text(
                     _error!,
-                    style: const TextStyle(color: AppColors.danger, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    style: AppText.captionBold.copyWith(color: AppColors.danger),
                   ),
                 ),
                 const SizedBox(height: 14),
               ],
 
-              const Text('Document Type *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              const Text('Document Type *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
                 initialValue: services.any((s) => s.type == _selectedType) ? _selectedType : null,
@@ -218,7 +215,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
               ),
               const SizedBox(height: 14),
 
-              const Text('Purpose of Request *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              const Text('Purpose of Request *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
                 initialValue: _selectedPurpose,
@@ -241,7 +238,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
               ],
               const SizedBox(height: 14),
 
-              const Text('Claim Option *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              const Text('Claim Option *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
                 initialValue: _selectedClaimOption,
@@ -257,7 +254,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
               ),
               const SizedBox(height: 14),
 
-              const Text('Additional Notes (Optional)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              const Text('Additional Notes (Optional)', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _notesController,
@@ -278,14 +275,11 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Total Processing Fee',
-                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink),
-                          ),
+                          Text('Total Processing Fee', style: AppText.cardTitle),
                           SizedBox(height: 2),
                           Text(
                             'Payable at Barangay Treasury or online QRPh',
-                            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                            style: AppText.caption,
                           ),
                         ],
                       ),
@@ -293,11 +287,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                     const SizedBox(width: 8),
                     Text(
                       currentSvc?.feeLabel ?? '₱50.00',
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
+                      style: AppText.pageTitle.copyWith(color: AppColors.primary),
                     ),
                   ],
                 ),

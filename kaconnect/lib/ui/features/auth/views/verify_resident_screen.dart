@@ -46,16 +46,18 @@ class _VerifyResidentScreenState extends State<VerifyResidentScreen> {
   Widget build(BuildContext context) {
     final user = widget.controller.user;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Verify Resident Profile'),
+      appBar: KayAnlogAppBar(
+        title: 'Verify Resident Profile',
+        showBackButton: false,
         actions: [
           TextButton(
             onPressed: widget.controller.logout,
-            child: const Text('Sign Out', style: TextStyle(color: AppColors.danger)),
+            child: const Text('Sign Out', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,13 +67,13 @@ class _VerifyResidentScreenState extends State<VerifyResidentScreen> {
             Text(
               'Welcome, ${user?.name ?? 'Resident'}',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
+              style: AppText.pageTitle,
             ),
             const SizedBox(height: 8),
             const Text(
               'Your account is not yet linked to a Barangay Kay-Anlog resident record. Enter the 16-character registration code issued by barangay staff to unlock mobile services.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.45),
+              style: AppText.bodyMuted,
             ),
             const SizedBox(height: 22),
             if (_error != null) ...[
@@ -80,17 +82,21 @@ class _VerifyResidentScreenState extends State<VerifyResidentScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.dangerSoft,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.dangerBorder),
                 ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 12.5, fontWeight: FontWeight.w600),
+                  style: AppText.captionBold.copyWith(color: AppColors.danger),
                 ),
               ),
               const SizedBox(height: 14),
             ],
             TextField(
               controller: _codeController,
+              autofocus: true,
               textCapitalization: TextCapitalization.characters,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _verify(),
               decoration: const InputDecoration(
                 labelText: '16-Character Registration Code',
                 hintText: 'XXXX-XXXX-XXXX-XXXX',

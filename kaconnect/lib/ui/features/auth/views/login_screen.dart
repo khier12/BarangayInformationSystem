@@ -97,8 +97,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             Text(
                               'KAY-ANLOG CONNECT',
                               style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 14.5,
+                                color: AppColors.onDark,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.7,
                               ),
@@ -107,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             Text(
                               'Barangay Kay-Anlog · Calamba City',
                               style: TextStyle(
-                                color: Color(0xFFB5D1C5),
+                                color: AppColors.onDarkMuted,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -118,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       IconButton(
                         tooltip: 'Server Settings',
                         onPressed: () => showServerConfigDialog(context, widget.controller),
-                        icon: const Icon(Icons.settings_ethernet_rounded, color: Color(0xFFAECFC2), size: 22),
+                        icon: const Icon(Icons.settings_ethernet_rounded, color: AppColors.onDarkMuted, size: 22),
                         style: IconButton.styleFrom(
                           minimumSize: const Size(48, 48),
                           backgroundColor: Colors.white.withValues(alpha: 0.08),
@@ -129,22 +129,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 24),
                   const Text(
                     'Barangay services,\nright in your pocket.',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 27,
-                      fontWeight: FontWeight.w800,
-                      height: 1.16,
-                      letterSpacing: -0.4,
-                    ),
+                    style: AppText.hero,
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Request clearances, track status in real time, and report community concerns without the long lines.',
-                    style: TextStyle(
-                      color: Color(0xFFC9DFD5),
-                      fontSize: 13.5,
-                      height: 1.45,
-                    ),
+                    style: AppText.body.copyWith(color: AppColors.onDarkSubtle),
                   ),
                 ],
               ),
@@ -158,15 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'Resident Sign In',
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
+                    const Text('Resident Sign In', style: AppText.pageTitle),
                     const SizedBox(height: 18),
                     if (_errorMessage != null) ...[
                       Container(
@@ -174,7 +156,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         decoration: BoxDecoration(
                           color: AppColors.dangerSoft,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
+                          border: Border.all(color: AppColors.dangerBorder),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,11 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             Expanded(
                               child: Text(
                                 _errorMessage!,
-                                style: const TextStyle(
-                                  color: AppColors.danger,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppText.captionBold.copyWith(color: AppColors.danger),
                               ),
                             ),
                           ],
@@ -196,14 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    const Text(
-                      'Official Email or Mobile Number',
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    const Text('Official Email or Mobile Number', style: AppText.fieldLabel),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _emailController,
@@ -220,14 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Password',
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    const Text('Password', style: AppText.fieldLabel),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _passwordController,
@@ -245,11 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           child: Text(
                             _obscurePassword ? 'Show' : 'Hide',
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: AppText.fieldLabel.copyWith(color: AppColors.primary),
                           ),
                         ),
                       ),
@@ -276,13 +236,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           minimumSize: const Size(48, 44),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Forgot password?',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: AppText.fieldLabel.copyWith(color: AppColors.primary),
                         ),
                       ),
                     ),
@@ -318,18 +274,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: AppColors.primaryBorder),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.gpp_maybe_outlined, color: AppColors.primary, size: 20),
-                          SizedBox(width: 10),
+                          const Icon(Icons.gpp_maybe_outlined, color: AppColors.primary, size: 20),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               'Protected under the Data Privacy Act (RA 10173).\nVerified Barangay Kay-Anlog residents only.',
-                              style: TextStyle(
-                                color: Color(0xFF1A5A3C),
-                                fontSize: 11.5,
-                                height: 1.38,
-                              ),
+                              style: AppText.caption.copyWith(color: AppColors.primaryDark),
                             ),
                           ),
                         ],

@@ -39,7 +39,7 @@ class KayAnlogAppBar extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 if (showBackButton) ...[
                   Material(
-                    color: const Color(0xFFECF1ED),
+                    color: AppColors.surfaceMuted,
                     borderRadius: BorderRadius.circular(12),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
@@ -62,12 +62,7 @@ class KayAnlogAppBar extends StatelessWidget implements PreferredSizeWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                    ),
+                    style: AppText.appBar,
                   ),
                 ),
                 ...?actions,
@@ -226,7 +221,7 @@ class StatusBadge extends StatelessWidget {
       StatusTone.warning => (AppColors.amberSoft, AppColors.amberDark),
       StatusTone.info => (AppColors.infoSoft, AppColors.info),
       StatusTone.danger => (AppColors.dangerSoft, AppColors.danger),
-      StatusTone.neutral => (const Color(0xFFECF1ED), AppColors.muted),
+      StatusTone.neutral => (AppColors.surfaceMuted, AppColors.muted),
     };
 
     return Container(
@@ -237,12 +232,7 @@ class StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: fg,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.1,
-        ),
+        style: AppText.badge.copyWith(color: fg),
       ),
     );
   }
@@ -276,7 +266,7 @@ Future<void> showServerConfigDialog(BuildContext context, AppController controll
           children: [
             Icon(Icons.dns_rounded, color: AppColors.primary),
             SizedBox(width: 8),
-            Text('Laravel Server URL', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text('Laravel Server URL', style: AppText.section),
           ],
         ),
         content: Column(
@@ -285,7 +275,7 @@ Future<void> showServerConfigDialog(BuildContext context, AppController controll
           children: [
             const Text(
               'Connect Kay-Anlog Connect to your running BarangayInformationSystem Laravel server.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+              style: AppText.caption,
             ),
             const SizedBox(height: 12),
             TextField(
@@ -302,15 +292,15 @@ Future<void> showServerConfigDialog(BuildContext context, AppController controll
               runSpacing: 6,
               children: [
                 ActionChip(
-                  label: const Text('Localhost', style: TextStyle(fontSize: 11)),
+                  label: const Text('Localhost', style: AppText.badge),
                   onPressed: () => textController.text = 'http://127.0.0.1:8000',
                 ),
                 ActionChip(
-                  label: const Text('Android Emu', style: TextStyle(fontSize: 11)),
+                  label: const Text('Android Emu', style: AppText.badge),
                   onPressed: () => textController.text = 'http://10.0.2.2:8000',
                 ),
                 ActionChip(
-                  label: const Text('LAN IP', style: TextStyle(fontSize: 11)),
+                  label: const Text('LAN IP', style: AppText.badge),
                   onPressed: () => textController.text = 'http://10.154.140.22:8000',
                 ),
               ],

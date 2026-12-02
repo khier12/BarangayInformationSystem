@@ -62,17 +62,12 @@ class CertificateDetailScreen extends StatelessWidget {
                           children: [
                             Text(
                               service.type,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.2,
-                              ),
+                              style: AppText.appBar.copyWith(color: AppColors.onDark),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               service.subtitle,
-                              style: const TextStyle(color: Color(0xFFB5D1C5), fontSize: 12),
+                              style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
                             ),
                           ],
                         ),
@@ -101,10 +96,7 @@ class CertificateDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'What You Need to Prepare',
-                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink),
-                  ),
+                  const Text('What You Need to Prepare', style: AppText.section),
                   const SizedBox(height: 14),
                   ...service.requirements.map(
                     (req) => Padding(
@@ -122,12 +114,7 @@ class CertificateDetailScreen extends StatelessWidget {
                             child: const Icon(Icons.check_rounded, color: AppColors.primary, size: 14),
                           ),
                           const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              req,
-                              style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.38),
-                            ),
-                          ),
+                          Expanded(child: Text(req, style: AppText.bodyMuted)),
                         ],
                       ),
                     ),
@@ -144,10 +131,7 @@ class CertificateDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '3-Step Express Release Process',
-                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink),
-                  ),
+                  const Text('3-Step Express Release Process', style: AppText.section),
                   const SizedBox(height: 14),
                   ...List.generate(service.steps.length, (i) {
                     return Padding(
@@ -229,21 +213,12 @@ class _HeroStat extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: Color(0xFFD5EDE0),
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
-            ),
+            style: AppText.overline.copyWith(color: AppColors.onDarkSubtle, letterSpacing: 0.4),
           ),
           const SizedBox(height: 3),
           Text(
             value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w800,
-            ),
+            style: AppText.fieldLabel.copyWith(color: AppColors.onDark),
           ),
         ],
       ),

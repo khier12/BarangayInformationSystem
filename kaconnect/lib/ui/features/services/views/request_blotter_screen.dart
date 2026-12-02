@@ -91,22 +91,24 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
                   decoration: BoxDecoration(
                     color: AppColors.dangerSoft,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.dangerBorder),
                   ),
-                  child: Text(_error!, style: const TextStyle(color: AppColors.danger, fontSize: 12.5)),
+                  child: Text(_error!, style: AppText.captionBold.copyWith(color: AppColors.danger)),
                 ),
                 const SizedBox(height: 14),
               ],
-              const Text('Respondent Name (Optional)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+              const Text('Respondent Name (Optional)', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _respondentController,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   hintText: 'Leave blank if unknown',
                   prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text('Incident Details *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+              const Text('Incident Details *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _incidentController,

@@ -66,12 +66,7 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           Text(
                             'Magandang araw, ${user?.firstName ?? 'Resident'}!',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.35,
-                            ),
+                            style: AppText.pageTitle.copyWith(color: AppColors.onDark),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -80,11 +75,7 @@ class HomeScreen extends StatelessWidget {
                                 : (resident?.address ?? 'Verified Resident · Barangay Kay-Anlog'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFFB5D1C5),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: AppText.caption.copyWith(color: AppColors.onDarkMuted, fontWeight: FontWeight.w500),
                           ),
                         ],
                       ),
@@ -122,11 +113,11 @@ class HomeScreen extends StatelessWidget {
                         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                         child: Row(
                           children: [
-                            Icon(Icons.search_rounded, color: Color(0xFF7B8E83), size: 20),
+                            Icon(Icons.search_rounded, color: AppColors.hint, size: 20),
                             SizedBox(width: 10),
                             Text(
                               'Search clearances, forms, or requests...',
-                              style: TextStyle(color: Color(0xFF7B8E83), fontSize: 13.5),
+                              style: TextStyle(color: AppColors.hint, fontSize: 13),
                             ),
                           ],
                         ),
@@ -313,28 +304,16 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'BARANGAY ADVISORY · LIVE PORTAL SYNC',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
+                      const Text('BARANGAY ADVISORY · LIVE PORTAL SYNC', style: AppText.overline),
                       const SizedBox(height: 6),
                       const Text(
                         'Barangay Kay-Anlog Online E-Services Active',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
-                        ),
+                        style: AppText.cardTitle,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Bring your Kay-Anlog Digital ID for priority lane at Window 2. Serving ${dash?.totalResidents ?? 0} registered residents across ${dash?.totalHouseholds ?? 0} households.',
-                        style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.42),
+                        style: AppText.caption,
                       ),
                     ],
                   ),
@@ -386,20 +365,13 @@ class _QuickTile extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
-              ),
+              Text(title, style: AppText.cardTitle),
               const SizedBox(height: 2),
               Text(
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+                style: AppText.caption,
               ),
             ],
           ),
@@ -452,7 +424,7 @@ class _ActiveRequestCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              backgroundColor: const Color(0xFFECF1ED),
+              backgroundColor: AppColors.surfaceMuted,
               valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
             ),
           ),

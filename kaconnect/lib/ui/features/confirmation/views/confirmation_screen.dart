@@ -61,22 +61,9 @@ class ConfirmationScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                  letterSpacing: -0.3,
-                ),
-              ),
+              Text(title, textAlign: TextAlign.center, style: AppText.pageTitle),
               const SizedBox(height: 8),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.45),
-              ),
+              Text(subtitle, textAlign: TextAlign.center, style: AppText.bodyMuted),
               const SizedBox(height: 24),
 
               // Digital Pickup Pass Card with Scannable QR (1:1 match to Screens/06)
@@ -90,15 +77,7 @@ class ConfirmationScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'DIGITAL PICKUP PASS',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.7,
-                            color: AppColors.primary,
-                          ),
-                        ),
+                        const Text('DIGITAL PICKUP PASS', style: AppText.overline),
                         StatusBadge(label: statusLabel, tone: StatusTone.success),
                       ],
                     ),
@@ -132,26 +111,12 @@ class ConfirmationScreen extends StatelessWidget {
                             children: [
                               Text(
                                 referenceNumber,
-                                style: const TextStyle(
-                                  fontSize: 17.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.primary,
-                                ),
+                                style: AppText.section.copyWith(color: AppColors.primary),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                itemTitle,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.ink,
-                                ),
-                              ),
+                              Text(itemTitle, style: AppText.cardTitle),
                               const SizedBox(height: 4),
-                              Text(
-                                residentName,
-                                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                              ),
+                              Text(residentName, style: AppText.caption),
                             ],
                           ),
                         ),
@@ -167,17 +132,13 @@ class ConfirmationScreen extends StatelessWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(entry.$1, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                            Text(entry.$1, style: AppText.caption),
                             const SizedBox(width: 12),
                             Flexible(
                               child: Text(
                                 entry.$2,
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.ink,
-                                ),
+                                style: AppText.captionBold,
                               ),
                             ),
                           ],

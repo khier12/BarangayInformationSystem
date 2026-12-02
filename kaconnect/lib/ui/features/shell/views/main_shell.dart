@@ -116,15 +116,14 @@ class _KayAnlogBottomNav extends StatelessWidget {
                               Icon(
                                 icon,
                                 size: 22,
-                                color: selected ? AppColors.primary : const Color(0xFF6B7F74),
+                                color: selected ? AppColors.primary : AppColors.muted,
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 label,
-                                style: TextStyle(
-                                  fontSize: 11.5,
+                                style: AppText.badge.copyWith(
                                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                                  color: selected ? AppColors.primary : const Color(0xFF6B7F74),
+                                  color: selected ? AppColors.primary : AppColors.muted,
                                 ),
                               ),
                             ],

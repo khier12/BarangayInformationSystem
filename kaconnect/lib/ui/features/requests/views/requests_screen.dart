@@ -63,7 +63,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 Expanded(
                   child: Text(
                     incident.categoryLabel,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+                    style: AppText.appBar,
                   ),
                 ),
                 StatusBadge(label: incident.status),
@@ -72,7 +72,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
             const SizedBox(height: 4),
             Text(
               'Ref #${incident.referenceNumber} · ${formatShortDate(incident.createdAt)}',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              style: AppText.caption,
             ),
             const SizedBox(height: 14),
             FigmaCard(
@@ -85,15 +85,15 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   _kv('Confidentiality', incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard'),
                   if (incident.hasEvidence) _kv('Evidence', incident.evidenceOriginalName ?? 'Attached'),
                   const Divider(height: 18),
-                  const Text('Details', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                  Text('Details', style: AppText.captionBold.copyWith(color: AppColors.muted)),
                   const SizedBox(height: 4),
-                  Text(incident.description, style: const TextStyle(fontSize: 13.5, color: AppColors.ink, height: 1.45)),
+                  Text(incident.description, style: AppText.body),
                 ],
               ),
             ),
             if (incident.updates.isNotEmpty) ...[
               const SizedBox(height: 16),
-              const Text('Live Response Timeline', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
+              Text('Live Response Timeline', style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               ...incident.updates.map(
                 (u) => Padding(
@@ -109,10 +109,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                           children: [
                             Text(
                               '${u.status} · ${formatShortDate(u.createdAt)}',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.ink),
+                              style: AppText.captionBold,
                             ),
                             const SizedBox(height: 2),
-                            Text(u.message, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                            Text(u.message, style: AppText.caption),
                           ],
                         ),
                       ),
@@ -220,10 +220,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                       backgroundColor: AppColors.surface,
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      labelStyle: TextStyle(
-                        color: selected ? Colors.white : AppColors.muted,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                      labelStyle: AppText.captionBold.copyWith(
+                        color: selected ? AppColors.onDark : AppColors.muted,
                       ),
                       side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),

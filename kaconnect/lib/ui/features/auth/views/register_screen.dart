@@ -75,7 +75,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFCDE6D6)),
+                  border: Border.all(color: AppColors.primaryBorder),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +85,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Expanded(
                       child: Text(
                         'Enter the 16-character Resident Registration Code issued by Barangay Kay-Anlog staff to link your account directly to your official resident profile.',
-                        style: TextStyle(color: AppColors.ink, fontSize: 12.5, height: 1.4),
+                        style: AppText.body,
                       ),
                     ),
                   ],
@@ -98,19 +98,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   decoration: BoxDecoration(
                     color: AppColors.dangerSoft,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.dangerBorder),
                   ),
                   child: Text(
                     _errorMessage!,
-                    style: const TextStyle(color: AppColors.danger, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    style: AppText.captionBold.copyWith(color: AppColors.danger),
                   ),
                 ),
                 const SizedBox(height: 14),
               ],
-              const Text('16-Character Registration Code *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const Text('16-Character Registration Code *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _codeController,
                 textCapitalization: TextCapitalization.characters,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   hintText: 'XXXX-XXXX-XXXX-XXXX',
                   prefixIcon: Icon(Icons.key_rounded, size: 20, color: AppColors.muted),
@@ -124,11 +126,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 },
               ),
               const SizedBox(height: 14),
-              const Text('Email Address *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const Text('Email Address *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   hintText: 'juan.delacruz@email.com',
                   prefixIcon: Icon(Icons.mail_outline_rounded, size: 20, color: AppColors.muted),
@@ -137,11 +140,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     (v == null || !v.contains('@')) ? 'Enter a valid email address.' : null,
               ),
               const SizedBox(height: 14),
-              const Text('Password (min. 8 characters) *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const Text('Password (min. 8 characters) *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _passwordController,
                 obscureText: true,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   hintText: 'Create a strong password',
                   prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: AppColors.muted),
@@ -150,11 +154,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     (v == null || v.length < 8) ? 'Password must be at least 8 characters.' : null,
               ),
               const SizedBox(height: 14),
-              const Text('Confirm Password *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const Text('Confirm Password *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _confirmController,
                 obscureText: true,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
                 decoration: const InputDecoration(
                   hintText: 'Re-enter your password',
                   prefixIcon: Icon(Icons.lock_reset_rounded, size: 20, color: AppColors.muted),

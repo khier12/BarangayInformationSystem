@@ -71,10 +71,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       backgroundColor: AppColors.surface,
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      labelStyle: TextStyle(
-                        color: selected ? Colors.white : AppColors.muted,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+                      labelStyle: AppText.captionBold.copyWith(
+                        color: selected ? AppColors.onDark : AppColors.muted,
                       ),
                       side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
@@ -139,21 +137,17 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     const SizedBox(height: 6),
                     const Text(
                       'Submit an official barangay blotter complaint for staff verification and mediation scheduling.',
-                      style: TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.4),
+                      style: AppText.caption,
                     ),
                     const SizedBox(height: 12),
-                    const Row(
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           'Fee: FREE · Staff verification',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
-                          ),
+                          style: AppText.captionBold.copyWith(color: AppColors.primary),
                         ),
-                        Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 22),
+                        const Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 22),
                       ],
                     ),
                   ],
@@ -191,35 +185,21 @@ class _ServiceCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  service.type,
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
-                  ),
-                ),
+                child: Text(service.type, style: AppText.cardTitle),
               ),
               const SizedBox(width: 8),
               StatusBadge(label: service.badge, tone: tone),
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            service.summary,
-            style: const TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.4),
-          ),
+          Text(service.summary, style: AppText.caption),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Fee: ${service.feeLabel} · ${service.turnaround} release',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                ),
+                style: AppText.captionBold.copyWith(color: AppColors.primary),
               ),
               const Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 22),
             ],
