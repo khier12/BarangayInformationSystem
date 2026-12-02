@@ -6,17 +6,18 @@ import '../../../../data/models/models.dart';
 import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
-import '../../incidents/views/report_incident_screen.dart';
 import '../../services/views/request_certificate_screen.dart';
 
 class RequestsScreen extends StatefulWidget {
   const RequestsScreen({
     super.key,
     required this.controller,
+    required this.onBackToHome,
     required this.onGoToRequests,
   });
 
   final AppController controller;
+  final VoidCallback onBackToHome;
   final VoidCallback onGoToRequests;
 
   @override
@@ -24,8 +25,7 @@ class RequestsScreen extends StatefulWidget {
 }
 
 class _RequestsScreenState extends State<RequestsScreen> {
-  int _segment = 0; // 0 = Service Requests, 1 = Incident Reports
-  String _statusFilter = 'All';
+  String _filter = 'All';
 
   void _openRequestDetail(ServiceRequestModel request) {
     showRequestDetailSheet(context, widget.controller, request);
@@ -75,22 +75,20 @@ class _RequestsScreenState extends State<RequestsScreen> {
               style: const TextStyle(fontSize: 12, color: AppColors.muted),
             ),
             const SizedBox(height: 14),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _kv('Location', incident.location),
-                    _kv('Assigned Team', incident.assignedTeamLabel ?? incident.suggestedTeamLabel),
-                    _kv('Confidentiality', incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard'),
-                    if (incident.hasEvidence) _kv('Evidence', incident.evidenceOriginalName ?? 'Attached'),
-                    const Divider(height: 18),
-                    const Text('Details', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
-                    const SizedBox(height: 4),
-                    Text(incident.description, style: const TextStyle(fontSize: 13.5, color: AppColors.ink, height: 1.45)),
-                  ],
-                ),
+            FigmaCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _kv('Location', incident.location),
+                  _kv('Assigned Team', incident.assignedTeamLabel ?? incident.suggestedTeamLabel),
+                  _kv('Confidentiality', incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard'),
+                  if (incident.hasEvidence) _kv('Evidence', incident.evidenceOriginalName ?? 'Attached'),
+                  const Divider(height: 18),
+                  const Text('Details', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                  const SizedBox(height: 4),
+                  Text(incident.description, style: const TextStyle(fontSize: 13.5, color: AppColors.ink, height: 1.45)),
+                ],
               ),
             ),
             if (incident.updates.isNotEmpty) ...[
@@ -133,115 +131,161 @@ class _RequestsScreenState extends State<RequestsScreen> {
   Widget build(BuildContext context) {
     final requests = widget.controller.requests;
     final incidents = widget.controller.incidents;
-    final reqFilters = ['All', 'Pending', 'Awaiting Payment', 'Completed', 'Declined'];
-    final filteredRequests = _statusFilter == 'All'
-        ? requests
-        : requests.where((r) => r.status == _statusFilter).toList();
+    final totalCount = requests.length + incidents.length;
 
-    final featured = filteredRequests.isNotEmpty ? filteredRequests.first : null;
-    final rest = filteredRequests.length > 1 ? filteredRequests.sublist(1) : const <ServiceRequestModel>[];
+    final filters = ['All', 'In Review', 'Ready', 'Completed', 'Incidents'];
+
+    // Featured top active request (matches Screens/07_My_Requests_Tracker.png)
+    ServiceRequestModel? featured;
+    if (_filter != 'Incidents') {
+      final matchingReqs = requests.where((r) {
+        return switch (_filter) {
+          'In Review' => r.status == 'Pending',
+          'Ready' => r.status == 'Awaiting Payment',
+          'Completed' => r.status == 'Completed',
+          _ => true,
+        };
+      }).toList();
+      if (matchingReqs.isNotEmpty) {
+        featured = matchingReqs.first;
+      }
+    }
+
+    // Unified Recent Request History (requests + incidents cleanly sorted by date like Screens/07)
+    final historyEntries = <_HistoryEntry>[];
+    if (_filter != 'Incidents') {
+      for (final r in requests) {
+        if (featured != null && r.id == featured.id) continue;
+        final matches = switch (_filter) {
+          'In Review' => r.status == 'Pending',
+          'Ready' => r.status == 'Awaiting Payment',
+          'Completed' => r.status == 'Completed',
+          _ => true,
+        };
+        if (matches) {
+          historyEntries.add(
+            _HistoryEntry(
+              title: r.title,
+              subtitle: '#${r.referenceNumber} · ${formatShortDate(r.createdAt)}',
+              status: r.status,
+              sortDate: r.updatedAt ?? r.createdAt ?? DateTime(2000),
+              onTap: () => _openRequestDetail(r),
+            ),
+          );
+        }
+      }
+    }
+    if (_filter == 'All' || _filter == 'Incidents') {
+      for (final inc in incidents) {
+        historyEntries.add(
+          _HistoryEntry(
+            title: 'Incident Report (${inc.categoryLabel})',
+            subtitle: '#${inc.referenceNumber} · ${formatShortDate(inc.createdAt)}',
+            status: inc.status,
+            sortDate: inc.createdAt ?? DateTime(2000),
+            onTap: () => _openIncidentDetail(inc),
+          ),
+        );
+      }
+    }
+    historyEntries.sort((a, b) => b.sortDate.compareTo(a.sortDate));
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Requests'),
-        automaticallyImplyLeading: false,
+      appBar: KayAnlogAppBar(
+        title: 'My Requests',
+        showBackButton: true,
+        onBack: widget.onBackToHome,
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: () => widget.controller.refreshAll(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+          padding: const EdgeInsets.fromLTRB(0, 14, 0, 28),
           children: [
-            // Switch between Service Requests and Incident Reports
-            SegmentedButton<int>(
-              segments: [
-                ButtonSegment(value: 0, label: Text('Requests (${requests.length})')),
-                ButtonSegment(value: 1, label: Text('Incidents (${incidents.length})')),
-              ],
-              selected: {_segment},
-              onSelectionChanged: (s) => setState(() => _segment = s.first),
-              style: ButtonStyle(
-                backgroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected) ? AppColors.primarySoft : AppColors.surface,
-                ),
-                foregroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected) ? AppColors.primary : AppColors.muted,
-                ),
+            // Clean Horizontal Filter Chips (1:1 match to Screens/07)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: filters.map((f) {
+                  final selected = f == _filter;
+                  final label = f == 'All' ? 'All ($totalCount)' : f;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: selected,
+                      onSelected: (_) => setState(() => _filter = f),
+                      selectedColor: AppColors.primary,
+                      backgroundColor: AppColors.surface,
+                      labelStyle: TextStyle(
+                        color: selected ? Colors.white : AppColors.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                      showCheckmark: false,
+                    ),
+                  );
+                }).toList(),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
 
-            if (_segment == 0) ...[
-              // Status Filter Chips (Matches Figma Screen 07)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: reqFilters.map((f) {
-                    final selected = f == _statusFilter;
-                    final label = f == 'All' ? 'All (${requests.length})' : f;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(label),
-                        selected: selected,
-                        onSelected: (_) => setState(() => _statusFilter = f),
-                        selectedColor: AppColors.primary,
-                        backgroundColor: AppColors.surface,
-                        labelStyle: TextStyle(
-                          color: selected ? Colors.white : AppColors.ink,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                        showCheckmark: false,
-                      ),
-                    );
-                  }).toList(),
+            if (featured != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                child: _FeaturedStepperCard(
+                  request: featured,
+                  onTap: () => _openRequestDetail(featured!),
                 ),
               ),
-              const SizedBox(height: 16),
 
-              if (featured != null) ...[
-                _FeaturedStepperCard(
-                  request: featured,
-                  onTap: () => _openRequestDetail(featured),
-                ),
-                const SizedBox(height: 18),
-              ] else
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      children: [
-                        const Icon(Icons.inbox_outlined, size: 36, color: AppColors.muted),
-                        const SizedBox(height: 8),
-                        Text(
-                          _statusFilter == 'All'
-                              ? 'No service requests yet.'
-                              : 'No "$_statusFilter" requests.',
-                          style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
-                        ),
-                      ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Recent Request History',
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                      letterSpacing: -0.2,
                     ),
                   ),
-                ),
-
-              if (rest.isNotEmpty) ...[
-                const Text(
-                  'Recent Request History',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink),
-                ),
-                const SizedBox(height: 10),
-                ...rest.map(
-                  (r) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Card(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => _openRequestDetail(r),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
+                  const SizedBox(height: 10),
+                  if (historyEntries.isEmpty && featured == null)
+                    FigmaCard(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.inbox_outlined, size: 34, color: AppColors.muted),
+                          const SizedBox(height: 8),
+                          Text(
+                            _filter == 'All' ? 'No requests or incidents yet.' : 'No "$_filter" records.',
+                            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (historyEntries.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        'No older requests in this filter.',
+                        style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                      ),
+                    )
+                  else
+                    ...historyEntries.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: FigmaCard(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          onTap: item.onTap,
                           child: Row(
                             children: [
                               Expanded(
@@ -249,128 +293,66 @@ class _RequestsScreenState extends State<RequestsScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      r.title,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      '#${r.referenceNumber} · ${formatShortDate(r.createdAt)}',
-                                      style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              StatusBadge(label: r.status),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => RequestCertificateScreen(
-                        controller: widget.controller,
-                        onGoToRequests: widget.onGoToRequests,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Request New Certificate'),
-              ),
-            ] else ...[
-              if (incidents.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Column(
-                      children: [
-                        Icon(Icons.shield_outlined, size: 36, color: AppColors.muted),
-                        SizedBox(height: 8),
-                        Text('No incident reports filed yet.', style: TextStyle(fontWeight: FontWeight.w700)),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                ...incidents.map(
-                  (inc) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Card(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => _openIncidentDetail(inc),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      inc.categoryLabel,
+                                      item.title,
                                       style: const TextStyle(
                                         fontSize: 14.5,
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.ink,
                                       ),
                                     ),
-                                  ),
-                                  StatusBadge(label: inc.status),
-                                ],
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      item.subtitle,
+                                      style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '#${inc.referenceNumber} · ${inc.location}',
-                                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                inc.description,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12.5, color: AppColors.ink),
-                              ),
+                              const SizedBox(width: 8),
+                              StatusBadge(label: item.status),
                             ],
                           ),
                         ),
                       ),
                     ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => RequestCertificateScreen(
+                            controller: widget.controller,
+                            onGoToRequests: widget.onGoToRequests,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('+ Request New Certificate'),
                   ),
-                ),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ReportIncidentScreen(
-                        controller: widget.controller,
-                        onGoToRequests: widget.onGoToRequests,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.report_problem_outlined),
-                label: const Text('Report Community Incident'),
+                ],
               ),
-            ],
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+class _HistoryEntry {
+  const _HistoryEntry({
+    required this.title,
+    required this.subtitle,
+    required this.status,
+    required this.sortDate,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final String status;
+  final DateTime sortDate;
+  final VoidCallback onTap;
 }
 
 class _FeaturedStepperCard extends StatelessWidget {
@@ -382,55 +364,52 @@ class _FeaturedStepperCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final step = request.progressStep;
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return FigmaCard(
+      borderColor: AppColors.primary,
+      borderWidth: 1.5,
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      request.title,
-                      style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink),
-                    ),
-                  ),
-                  StatusBadge(label: request.status),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Ref #${request.referenceNumber} · ${formatShortDate(request.createdAt)}',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(child: _StepPill(label: '1. Submitted', active: step >= 1)),
-                  const SizedBox(width: 6),
-                  Expanded(child: _StepPill(label: '2. Review', active: step >= 2)),
-                  const SizedBox(width: 6),
-                  Expanded(child: _StepPill(label: '3. Ready', active: step >= 3)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                request.isAwaitingPayment
-                    ? 'Tap to settle fee (${request.feeLabel}) & view Digital QR Pass →'
-                    : 'Tap to view Digital QR Pass & full details →',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: request.isAwaitingPayment ? AppColors.amberDark : AppColors.primary,
+              Expanded(
+                child: Text(
+                  request.title,
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink),
                 ),
               ),
+              StatusBadge(label: request.status),
             ],
           ),
-        ),
+          const SizedBox(height: 4),
+          Text(
+            'Ref #${request.referenceNumber} · Submitted ${formatShortDate(request.createdAt)}',
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: _StepPill(label: '1. Submitted', active: step >= 1)),
+              const SizedBox(width: 6),
+              Expanded(child: _StepPill(label: '2. Review', active: step >= 2)),
+              const SizedBox(width: 6),
+              Expanded(child: _StepPill(label: '3. Ready', active: step >= 3)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            request.isAwaitingPayment
+                ? 'Tap to settle fee (${request.feeLabel}) & view Digital QR Pass →'
+                : 'Tap to view Digital QR Pass →',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: request.isAwaitingPayment ? AppColors.amberDark : AppColors.primary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -447,9 +426,8 @@ class _StepPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
       decoration: BoxDecoration(
-        color: active ? AppColors.primarySoft : const Color(0xFFF1F4F2),
+        color: active ? AppColors.primarySoft : const Color(0xFFEDF1EE),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: active ? AppColors.primary.withValues(alpha: 0.35) : AppColors.border),
       ),
       child: Text(
         label,
@@ -535,59 +513,56 @@ Future<void> showRequestDetailSheet(
             const SizedBox(height: 16),
 
             // Scannable Digital QR Pickup Pass
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    QrImageView(
-                      data: current.qrPayload,
-                      size: 136,
-                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
-                      dataModuleStyle:
-                          const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deepForest),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      current.referenceNumber,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink),
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Present this QR pass at Barangay Kay-Anlog Window 2',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.muted),
-                    ),
-                  ],
-                ),
+            FigmaCard(
+              borderColor: AppColors.primaryBorder,
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  QrImageView(
+                    data: current.qrPayload,
+                    size: 136,
+                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
+                    dataModuleStyle:
+                        const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deepForest),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    current.referenceNumber,
+                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.primary),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Present this QR pass at Barangay Kay-Anlog Window 2',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 14),
 
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _kv('Type', current.isCertificate ? 'Certificate Request' : 'Blotter / Mediation'),
-                    if (current.purpose != null) _kv('Purpose', current.purpose!),
-                    if (current.respondent != null) _kv('Respondent', current.respondent!),
-                    if (current.incident != null) _kv('Incident', current.incident!),
-                    _kv('Fee', current.feeLabel),
-                    if (current.latestPayment != null) ...[
-                      _kv('Payment Method', current.latestPayment!.providerLabel),
-                      _kv('Payment Status', current.latestPayment!.status.toUpperCase()),
-                      if (current.latestPayment!.receiptNumber != null)
-                        _kv('OR / Receipt #', current.latestPayment!.receiptNumber!),
-                    ],
-                    if (current.responseNote != null && current.responseNote!.isNotEmpty) ...[
-                      const Divider(height: 18),
-                      const Text('Staff Note', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                      const SizedBox(height: 4),
-                      Text(current.responseNote!, style: const TextStyle(fontSize: 13, color: AppColors.ink)),
-                    ],
+            FigmaCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _kv('Type', current.isCertificate ? 'Certificate Request' : 'Blotter / Mediation'),
+                  if (current.purpose != null) _kv('Purpose', current.purpose!),
+                  if (current.respondent != null) _kv('Respondent', current.respondent!),
+                  if (current.incident != null) _kv('Incident', current.incident!),
+                  _kv('Fee', current.feeLabel),
+                  if (current.latestPayment != null) ...[
+                    _kv('Payment Method', current.latestPayment!.providerLabel),
+                    _kv('Payment Status', current.latestPayment!.status.toUpperCase()),
+                    if (current.latestPayment!.receiptNumber != null)
+                      _kv('OR / Receipt #', current.latestPayment!.receiptNumber!),
                   ],
-                ),
+                  if (current.responseNote != null && current.responseNote!.isNotEmpty) ...[
+                    const Divider(height: 18),
+                    const Text('Staff Note', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    const SizedBox(height: 4),
+                    Text(current.responseNote!, style: const TextStyle(fontSize: 13, color: AppColors.ink)),
+                  ],
+                ],
               ),
             ),
 

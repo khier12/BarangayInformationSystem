@@ -55,23 +55,18 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.canvas,
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Deep Forest Hero Header (Matches Figma Screen 01)
+            // Deep Forest Hero Header (1:1 match to Screens/01_Welcome_Login.png)
             Container(
-              decoration: const BoxDecoration(
-                color: AppColors.deepForest,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
-              ),
+              color: AppColors.deepForest,
               padding: EdgeInsets.fromLTRB(
                 24,
-                MediaQuery.of(context).padding.top + 20,
+                MediaQuery.of(context).padding.top + 22,
                 24,
                 28,
               ),
@@ -80,8 +75,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Row(
                     children: [
-                      const BrandSeal(size: 46),
-                      const SizedBox(width: 12),
+                      const BrandSeal(size: 52),
+                      const SizedBox(width: 14),
                       const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,17 +85,17 @@ class _LoginScreenState extends State<LoginScreen> {
                               'KAY-ANLOG CONNECT',
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 13,
+                                fontSize: 14.5,
                                 fontWeight: FontWeight.w800,
-                                letterSpacing: 1.0,
+                                letterSpacing: 0.7,
                               ),
                             ),
-                            SizedBox(height: 2),
+                            SizedBox(height: 3),
                             Text(
                               'Barangay Kay-Anlog · Calamba City',
                               style: TextStyle(
-                                color: Color(0xFFAECFC2),
-                                fontSize: 11.5,
+                                color: Color(0xFFB5D1C5),
+                                fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -110,7 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       IconButton(
                         tooltip: 'Server Settings',
                         onPressed: () => showServerConfigDialog(context, widget.controller),
-                        icon: const Icon(Icons.settings_ethernet_rounded, color: Color(0xFFAECFC2)),
+                        icon: const Icon(Icons.settings_ethernet_rounded, color: Color(0xFFAECFC2), size: 20),
                         style: IconButton.styleFrom(
                           backgroundColor: Colors.white.withValues(alpha: 0.08),
                         ),
@@ -122,18 +117,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Barangay services,\nright in your pocket.',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 26,
+                      fontSize: 27,
                       fontWeight: FontWeight.w800,
-                      height: 1.18,
+                      height: 1.16,
                       letterSpacing: -0.4,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   const Text(
                     'Request clearances, track status in real time, and report community concerns without the long lines.',
                     style: TextStyle(
                       color: Color(0xFFC9DFD5),
-                      fontSize: 13,
+                      fontSize: 13.5,
                       height: 1.45,
                     ),
                   ),
@@ -143,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
             // Resident Sign In Form
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 26, 24, 28),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -153,14 +148,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       'Resident Sign In',
                       style: TextStyle(
                         color: AppColors.ink,
-                        fontSize: 20,
+                        fontSize: 21,
                         fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Connected to ${widget.controller.baseUrl}',
-                      style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
                     ),
                     const SizedBox(height: 18),
                     if (_errorMessage != null) ...[
@@ -192,7 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 16),
                     ],
                     const Text(
-                      'Official Email Address',
+                      'Official Email or Mobile Number',
                       style: TextStyle(
                         color: AppColors.ink,
                         fontSize: 12.5,
@@ -205,7 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
-                        hintText: 'resident@example.com',
+                        hintText: 'juan.delacruz@email.com',
                         prefixIcon: Icon(Icons.mail_outline_rounded, size: 20, color: AppColors.muted),
                       ),
                       validator: (v) {
@@ -214,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     const Text(
                       'Password',
                       style: TextStyle(
@@ -247,6 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       validator: (v) =>
                           (v == null || v.isEmpty) ? 'Please enter your password.' : null,
                     ),
+                    const SizedBox(height: 6),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
@@ -277,7 +269,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     FilledButton(
                       onPressed: _submitting ? null : _submit,
                       child: _submitting
@@ -303,23 +295,23 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 18),
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                       decoration: BoxDecoration(
                         color: AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFCDE6D6)),
+                        border: Border.all(color: AppColors.primaryBorder),
                       ),
                       child: const Row(
                         children: [
-                          Icon(Icons.shield_outlined, color: AppColors.primary, size: 20),
+                          Icon(Icons.gpp_maybe_outlined, color: AppColors.primary, size: 20),
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Protected under the Data Privacy Act (RA 10173). Verified Barangay Kay-Anlog residents only.',
+                              'Protected under the Data Privacy Act (RA 10173).\nVerified Barangay Kay-Anlog residents only.',
                               style: TextStyle(
-                                color: Color(0xFF1A4B33),
+                                color: Color(0xFF1A5A3C),
                                 fontSize: 11.5,
-                                height: 1.35,
+                                height: 1.38,
                               ),
                             ),
                           ),

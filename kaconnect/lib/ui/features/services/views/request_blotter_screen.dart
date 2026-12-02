@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/common_widgets.dart';
 import '../../confirmation/views/confirmation_screen.dart';
 
 class RequestBlotterScreen extends StatefulWidget {
@@ -76,7 +77,7 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('File Blotter Request')),
+      appBar: const KayAnlogAppBar(title: 'File Blotter Request'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         child: Form(

@@ -5,13 +5,20 @@ import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.controller});
 
   final AppController controller;
 
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _alertsEnabled = true;
+
   void _showDigitalIdQr(BuildContext context) {
-    final user = controller.user;
+    final user = widget.controller.user;
     final res = user?.resident;
     if (res == null) return;
 
@@ -85,7 +92,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _showPersonalDetails(BuildContext context) {
-    final user = controller.user;
+    final user = widget.controller.user;
     final res = user?.resident;
     showModalBottomSheet<void>(
       context: context,
@@ -141,18 +148,21 @@ class ProfileScreen extends StatelessWidget {
                 TextField(
                   controller: currentCtrl,
                   obscureText: true,
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'Current Password'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: newCtrl,
                   obscureText: true,
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'New Password (min. 8 chars)'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: confirmCtrl,
                   obscureText: true,
+                  textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(labelText: 'Confirm New Password'),
                 ),
               ],
@@ -169,7 +179,7 @@ class ProfileScreen extends StatelessWidget {
                         error = null;
                       });
                       try {
-                        final msg = await controller.updatePassword(
+                        final msg = await widget.controller.updatePassword(
                           currentPassword: currentCtrl.text,
                           password: newCtrl.text,
                           passwordConfirmation: confirmCtrl.text,
@@ -217,22 +227,22 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = controller.user;
+    final user = widget.controller.user;
     final res = user?.resident;
     final hh = res?.household;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Profile & Digital ID'),
-        automaticallyImplyLeading: false,
+      appBar: const KayAnlogAppBar(
+        title: 'My Profile & Digital ID',
+        showBackButton: false,
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
-        onRefresh: () => controller.refreshAll(),
+        onRefresh: () => widget.controller.refreshAll(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           children: [
-            // Deep Forest Verified Digital Resident ID Card (Matches Figma Screen 09)
+            // Deep Forest Verified Digital Resident ID Card (1:1 match to Screens/09)
             InkWell(
               borderRadius: BorderRadius.circular(18),
               onTap: () => _showDigitalIdQr(context),
@@ -243,7 +253,7 @@ class ProfileScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.deepForest.withValues(alpha: 0.22),
+                      color: AppColors.deepForest.withValues(alpha: 0.2),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -258,14 +268,14 @@ class ProfileScreen extends StatelessWidget {
                         const Text(
                           'BARANGAY KAY-ANLOG DIGITAL ID',
                           style: TextStyle(
-                            color: Color(0xFF9AC5B4),
+                            color: Color(0xFFB5D1C5),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 0.9,
+                            letterSpacing: 0.8,
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
                           decoration: BoxDecoration(
                             color: AppColors.primarySoft,
                             borderRadius: BorderRadius.circular(99),
@@ -274,24 +284,24 @@ class ProfileScreen extends StatelessWidget {
                             'Verified',
                             style: TextStyle(
                               color: AppColors.primary,
-                              fontSize: 10.5,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
                     Row(
                       children: [
                         CircleAvatar(
-                          radius: 26,
+                          radius: 28,
                           backgroundColor: AppColors.primary,
                           child: Text(
                             res?.initials ?? 'KA',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 17,
+                              fontSize: 18,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -305,8 +315,9 @@ class ProfileScreen extends StatelessWidget {
                                 res?.fullName ?? user?.name ?? 'Verified Resident',
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 17,
+                                  fontSize: 18,
                                   fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.2,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -324,13 +335,7 @@ class ProfileScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const Icon(Icons.qr_code_2_rounded, color: Color(0xFFAECFC2), size: 28),
                       ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Tap ID card to open full-screen scannable QR code',
-                      style: TextStyle(color: Color(0xFF8CBBA9), fontSize: 11),
                     ),
                   ],
                 ),
@@ -339,72 +344,83 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 14),
 
-            // Household Record Card
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(15),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            hh != null ? 'Household ${hh.householdNumber}' : 'Household Record',
-                            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            hh != null
-                                ? 'Head: ${hh.householdHead}${hh.membersCount != null ? ' · ${hh.membersCount} registered members' : ''}'
-                                : 'Linked to Barangay Kay-Anlog census',
-                            style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                          ),
-                        ],
-                      ),
+            // Household Record Card (1:1 match to Screens/09)
+            FigmaCard(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hh != null ? 'Household ${hh.householdNumber}' : 'Household Record',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          hh != null
+                              ? '${hh.membersCount ?? 1} registered family members · Head: ${hh.householdHead}'
+                              : 'Linked to Barangay Kay-Anlog census',
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                        ),
+                      ],
                     ),
-                    const StatusBadge(label: 'Active', tone: StatusTone.info),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  const StatusBadge(label: 'Active', tone: StatusTone.info),
+                ],
               ),
             ),
 
             const SizedBox(height: 20),
             const Text(
               'Account & Preferences',
-              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink),
+              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink, letterSpacing: -0.2),
             ),
             const SizedBox(height: 10),
 
-            Card(
+            // Clean Minimal Grouped Preferences Card (1:1 match to Screens/09)
+            FigmaCard(
               child: Column(
                 children: [
-                  _menuTile(
-                    icon: Icons.person_outline_rounded,
+                  _cleanMenuRow(
                     title: 'Personal Details & Contact',
                     subtitle: res?.contactNumber ?? user?.email ?? '',
                     onTap: () => _showPersonalDetails(context),
                   ),
-                  const Divider(height: 1, indent: 56),
-                  _menuTile(
-                    icon: Icons.lock_outline_rounded,
+                  const Divider(height: 1, color: AppColors.border),
+                  _cleanMenuRow(
+                    title: 'SMS & Push Request Alerts',
+                    subtitle: _alertsEnabled ? 'Enabled' : 'Paused',
+                    onTap: () {
+                      setState(() => _alertsEnabled = !_alertsEnabled);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            _alertsEnabled ? 'Request alerts enabled.' : 'Request alerts paused.',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1, color: AppColors.border),
+                  _cleanMenuRow(
                     title: 'Change Account Password',
-                    subtitle: 'Synced with web portal login',
+                    subtitle: 'Synced with web portal sign-in',
                     onTap: () => _showChangePasswordDialog(context),
                   ),
-                  const Divider(height: 1, indent: 56),
-                  _menuTile(
-                    icon: Icons.dns_outlined,
-                    title: 'Laravel Server Connection',
-                    subtitle: controller.baseUrl,
-                    onTap: () => showServerConfigDialog(context, controller),
-                  ),
-                  const Divider(height: 1, indent: 56),
-                  _menuTile(
-                    icon: Icons.privacy_tip_outlined,
+                  const Divider(height: 1, color: AppColors.border),
+                  _cleanMenuRow(
                     title: 'Data Privacy (RA 10173)',
                     subtitle: 'View Policy',
                     onTap: () => _showPrivacyModal(context),
+                  ),
+                  const Divider(height: 1, color: AppColors.border),
+                  _cleanMenuRow(
+                    title: 'Server Connection',
+                    subtitle: widget.controller.baseUrl,
+                    onTap: () => showServerConfigDialog(context, widget.controller),
                   ),
                 ],
               ),
@@ -412,21 +428,20 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // Danger-tinted Sign Out button (Matches Figma Screen 09)
+            // Soft-pink centered Sign Out button (1:1 match to Screens/09)
             SizedBox(
               height: 48,
-              child: OutlinedButton.icon(
-                onPressed: () => controller.logout(),
+              child: OutlinedButton(
+                onPressed: () => widget.controller.logout(),
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AppColors.dangerSoft,
                   foregroundColor: AppColors.danger,
                   side: const BorderSide(color: Color(0xFFF3C4C2)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                icon: const Icon(Icons.logout_rounded, size: 19),
-                label: const Text(
+                child: const Text(
                   'Sign Out of Account',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -437,26 +452,39 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-Widget _menuTile({
-  required IconData icon,
+Widget _cleanMenuRow({
   required String title,
   required String subtitle,
   required VoidCallback onTap,
 }) {
-  return ListTile(
-    leading: Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(icon, color: AppColors.primary, size: 19),
-    ),
-    title: Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
-    subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: AppColors.muted)),
-    trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+  return InkWell(
     onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
+        ],
+      ),
+    ),
   );
 }
 

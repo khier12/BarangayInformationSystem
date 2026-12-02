@@ -11,10 +11,12 @@ class ServicesScreen extends StatefulWidget {
   const ServicesScreen({
     super.key,
     required this.controller,
+    required this.onBackToHome,
     required this.onGoToRequests,
   });
 
   final AppController controller;
+  final VoidCallback onBackToHome;
   final VoidCallback onGoToRequests;
 
   @override
@@ -33,23 +35,28 @@ class _ServicesScreenState extends State<ServicesScreen> {
         : services.where((s) => s.category == _selectedCategory).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Barangay Services'),
-        automaticallyImplyLeading: false,
+      appBar: KayAnlogAppBar(
+        title: 'Barangay Services',
+        showBackButton: true,
+        onBack: widget.onBackToHome,
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: () => widget.controller.refreshAll(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(0, 14, 0, 24),
           children: [
-            const Text(
-              'Select an official barangay document to view requirements and request online.',
-              style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                'Select an official barangay document to view requirements and request online.',
+                style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
+              ),
             ),
             const SizedBox(height: 14),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: categories.map((cat) {
                   final selected = cat == _selectedCategory;
@@ -63,7 +70,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surface,
                       labelStyle: TextStyle(
-                        color: selected ? Colors.white : AppColors.ink,
+                        color: selected ? Colors.white : AppColors.muted,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -78,7 +85,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
             const SizedBox(height: 16),
             ...filtered.map(
               (svc) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 child: _ServiceCard(
                   service: svc,
                   onTap: () {
@@ -95,19 +102,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Other Resident Services',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+              child: FigmaCard(
+                padding: const EdgeInsets.all(16),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -118,43 +116,45 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     ),
                   );
                 },
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: AppColors.amberSoft,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.gavel_rounded, color: AppColors.amberDark),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'File Blotter / Mediation Request',
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.ink,
-                              ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Blotter / Mediation Request',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
                             ),
-                            SizedBox(height: 3),
-                            Text(
-                              'Submit an official barangay blotter complaint for Lupon review and mediation.',
-                              style: TextStyle(fontSize: 12, color: AppColors.muted, height: 1.35),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                      const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-                    ],
-                  ),
+                        StatusBadge(label: 'Lupon', tone: StatusTone.warning),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Submit an official barangay blotter complaint for staff verification and mediation scheduling.',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.4),
+                    ),
+                    const SizedBox(height: 12),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Fee: FREE · Staff verification',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 22),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -180,53 +180,49 @@ class _ServiceCard extends StatelessWidget {
       _ => StatusTone.neutral,
     };
 
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return FigmaCard(
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      service.type,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
-                    ),
+              Expanded(
+                child: Text(
+                  service.type,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
                   ),
-                  StatusBadge(label: service.badge, tone: tone),
-                ],
+                ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                service.summary,
-                style: const TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.4),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Fee: ${service.feeLabel} · ${service.turnaround}',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-                ],
-              ),
+              const SizedBox(width: 8),
+              StatusBadge(label: service.badge, tone: tone),
             ],
           ),
-        ),
+          const SizedBox(height: 6),
+          Text(
+            service.summary,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Fee: ${service.feeLabel} · ${service.turnaround} release',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 22),
+            ],
+          ),
+        ],
       ),
     );
   }

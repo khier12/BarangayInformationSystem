@@ -5,7 +5,6 @@ import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../incidents/views/report_incident_screen.dart';
-import '../../services/views/certificate_detail_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -34,20 +33,14 @@ class HomeScreen extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Deep Forest Hero Header (Matches Figma Screen 02)
+          // Deep Forest Hero Header (1:1 match to Screens/02_Home_Dashboard.png)
           Container(
-            decoration: const BoxDecoration(
-              color: AppColors.deepForest,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(24),
-                bottomRight: Radius.circular(24),
-              ),
-            ),
+            color: AppColors.deepForest,
             padding: EdgeInsets.fromLTRB(
               20,
-              MediaQuery.of(context).padding.top + 16,
+              MediaQuery.of(context).padding.top + 18,
               20,
-              22,
+              20,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,20 +55,20 @@ class HomeScreen extends StatelessWidget {
                             'Magandang araw, ${user?.firstName ?? 'Resident'}!',
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 21,
+                              fontSize: 22,
                               fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
+                              letterSpacing: -0.35,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             resident?.household != null
-                                ? '${resident!.address} · ${resident.household!.householdNumber}'
+                                ? '${resident!.address} · Verified Resident (${resident.household!.householdNumber})'
                                 : (resident?.address ?? 'Verified Resident · Barangay Kay-Anlog'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Color(0xFFAECFC2),
+                              color: Color(0xFFB5D1C5),
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
@@ -83,37 +76,45 @@ class HomeScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: 'Refresh Live Data',
-                      onPressed: () => controller.refreshAll(),
-                      icon: const Icon(Icons.notifications_active_outlined, color: Colors.white, size: 22),
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    const SizedBox(width: 10),
+                    Material(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => controller.refreshAll(),
+                        child: const SizedBox(
+                          width: 42,
+                          height: 42,
+                          child: Icon(
+                            Icons.notifications_none_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                InkWell(
+                Material(
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
-                  onTap: () => onNavigateTab(1),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.search_rounded, color: AppColors.muted, size: 20),
-                        SizedBox(width: 10),
-                        Text(
-                          'Search clearances, forms, or requests...',
-                          style: TextStyle(color: Color(0xFF7B8E83), fontSize: 13.5),
-                        ),
-                      ],
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => onNavigateTab(1),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      child: Row(
+                        children: [
+                          Icon(Icons.search_rounded, color: Color(0xFF7B8E83), size: 20),
+                          SizedBox(width: 10),
+                          Text(
+                            'Search clearances, forms, or requests...',
+                            style: TextStyle(color: Color(0xFF7B8E83), fontSize: 13.5),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -145,28 +146,29 @@ class HomeScreen extends StatelessWidget {
                 const Text(
                   'Quick Barangay Services',
                   style: TextStyle(
-                    fontSize: 15.5,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 const SizedBox(height: 12),
 
-                // 2x2 Quick Services Grid (Matches Figma Screen 02)
+                // 2x2 Quick Services Grid (1:1 match to Screens/02_Home_Dashboard.png)
                 GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 1.38,
+                  childAspectRatio: 1.28,
                   children: [
                     _QuickTile(
                       icon: Icons.description_outlined,
                       iconBg: AppColors.primarySoft,
                       iconColor: AppColors.primary,
                       title: 'Certificates',
-                      subtitle: '${dash?.services.length ?? 4} official docs',
+                      subtitle: 'Clearance & IDs',
                       onTap: () => onNavigateTab(1),
                     ),
                     _QuickTile(
@@ -178,11 +180,11 @@ class HomeScreen extends StatelessWidget {
                       onTap: () => onNavigateTab(2),
                     ),
                     _QuickTile(
-                      icon: Icons.report_gmailerrorred_rounded,
+                      icon: Icons.gpp_maybe_outlined,
                       iconBg: AppColors.amberSoft,
                       iconColor: AppColors.amberDark,
                       title: 'Report Issue',
-                      subtitle: 'Tanod & Incident',
+                      subtitle: 'Blotter & Tanod',
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -196,8 +198,8 @@ class HomeScreen extends StatelessWidget {
                     ),
                     _QuickTile(
                       icon: Icons.badge_outlined,
-                      iconBg: const Color(0xFFE6F4EE),
-                      iconColor: AppColors.deepForest,
+                      iconBg: AppColors.primarySoft,
+                      iconColor: AppColors.primary,
                       title: 'My Digital ID',
                       subtitle: resident?.residentCode ?? 'Verified ID',
                       onTap: () => onNavigateTab(3),
@@ -207,16 +209,17 @@ class HomeScreen extends StatelessWidget {
 
                 const SizedBox(height: 22),
 
-                // Active Request Section
+                // Active Request Header
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
                       'Active Request',
                       style: TextStyle(
-                        fontSize: 15.5,
+                        fontSize: 16,
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,
+                        letterSpacing: -0.2,
                       ),
                     ),
                     TextButton(
@@ -245,82 +248,68 @@ class HomeScreen extends StatelessWidget {
                     onTap: () => onOpenRequestDetail(activeReq),
                   )
                 else
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.primary),
+                  FigmaCard(
+                    borderColor: AppColors.primaryBorder,
+                    borderWidth: 1.3,
+                    padding: const EdgeInsets.all(16),
+                    onTap: () => onNavigateTab(1),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'No Pending Requests',
-                                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
-                                ),
-                                SizedBox(height: 2),
-                                Text(
-                                  'Need a Barangay Clearance or Certificate? Tap Certificates to start.',
-                                  style: TextStyle(fontSize: 12, color: AppColors.muted),
-                                ),
-                              ],
-                            ),
+                          child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.primary),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'No Active Requests',
+                                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Need a Barangay Clearance or Certificate? Tap here to request online.',
+                                style: TextStyle(fontSize: 12, color: AppColors.muted),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
 
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
 
-                // Barangay Advisory & Live Community Pulse Card
+                // Barangay Advisory Card (1:1 match to Screens/02_Home_Dashboard.png)
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFCDE6D6)),
+                    border: Border.all(color: AppColors.primaryBorder),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.campaign_rounded, size: 18, color: AppColors.primary),
-                          const SizedBox(width: 6),
-                          const Text(
-                            'BARANGAY KAY-ANLOG · LIVE SYSTEM SYNC',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
                       const Text(
-                        'Online Portal Connected to Barangay Hall',
+                        'BARANGAY ADVISORY · LIVE PORTAL SYNC',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Barangay Kay-Anlog Online E-Services Active',
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w800,
@@ -329,88 +318,12 @@ class HomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'All certificate requests and incident reports submitted here sync instantly with Barangay Kay-Anlog staff (${dash?.totalResidents ?? 0} residents · ${dash?.totalHouseholds ?? 0} households · ${dash?.totalCertificates ?? 0} issued certificates).',
-                        style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.4),
+                        'Bring your Kay-Anlog Digital ID for priority lane at Window 2. Serving ${dash?.totalResidents ?? 0} registered residents across ${dash?.totalHouseholds ?? 0} households.',
+                        style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.42),
                       ),
                     ],
                   ),
                 ),
-
-                if (dash != null && dash.services.isNotEmpty) ...[
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Popular Documents',
-                    style: TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ...dash.services.take(2).map(
-                        (svc) => Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Card(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => CertificateDetailScreen(
-                                      controller: controller,
-                                      service: svc,
-                                      onGoToRequests: () => onNavigateTab(2),
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primarySoft,
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Icon(Icons.article_outlined, color: AppColors.primary),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            svc.type,
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.ink,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            'Fee: ${svc.feeLabel} · ${svc.turnaround}',
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: AppColors.primary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                ],
               ],
             ),
           ),
@@ -439,48 +352,43 @@ class _QuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
+    return FigmaCard(
+      padding: const EdgeInsets.all(15),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, color: iconColor, size: 22),
+          ),
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(10),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
                 ),
-                child: Icon(icon, color: iconColor, size: 20),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
-                  ),
-                ],
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -494,66 +402,46 @@ class _ActiveRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = (request.progressStep / 3).clamp(0.25, 1.0);
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final progress = (request.progressStep / 3).clamp(0.32, 1.0);
+    return FigmaCard(
+      borderColor: AppColors.primaryBorder,
+      borderWidth: 1.4,
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      request.title,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
+              Expanded(
+                child: Text(
+                  request.title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
                   ),
-                  StatusBadge(label: request.status),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Text(
-                'Ref #${request.referenceNumber} · ${request.feeLabel}',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 7,
-                  backgroundColor: AppColors.primarySoft,
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    request.isAwaitingPayment
-                        ? 'Action Needed: Select payment method'
-                        : 'Tap to view live status & Digital QR Pass',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: request.isAwaitingPayment ? AppColors.amberDark : AppColors.primary,
-                    ),
-                  ),
-                  const Icon(Icons.arrow_forward_rounded, size: 15, color: AppColors.primary),
-                ],
-              ),
+              StatusBadge(label: request.status),
             ],
           ),
-        ),
+          const SizedBox(height: 5),
+          Text(
+            'Ref #${request.referenceNumber} · ${request.feeLabel}',
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 7,
+              backgroundColor: const Color(0xFFECF1ED),
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+            ),
+          ),
+        ],
       ),
     );
   }
