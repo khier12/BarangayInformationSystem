@@ -24,68 +24,134 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        contentPadding: const EdgeInsets.all(20),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+      builder: (ctx) => Dialog(
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const BrandSeal(size: 32),
-                const SizedBox(width: 8),
-                Text(
-                  'DIGITAL RESIDENT ID',
-                  style: AppText.fieldLabel.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                    color: AppColors.deepForest,
+                // Deep Forest Header Strip
+                Container(
+                  color: AppColors.deepForest,
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                  child: Row(
+                    children: [
+                      const BrandSeal(size: 36),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'DIGITAL RESIDENT ID',
+                              style: AppText.overline.copyWith(
+                                color: AppColors.onDarkMuted,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Barangay Kay-Anlog',
+                              style: AppText.cardTitle.copyWith(color: AppColors.onDark),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          'Verified',
+                          style: AppText.badge.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: SizedBox(
+                          width: 184,
+                          height: 184,
+                          child: QrImageView(
+                            data:
+                                'KAY-ANLOG-ID|${res.residentCode}|${res.fullName}|HH:${res.household?.householdNumber ?? 'N/A'}',
+                            size: 184,
+                            eyeStyle: const QrEyeStyle(
+                              eyeShape: QrEyeShape.square,
+                              color: AppColors.deepForest,
+                            ),
+                            dataModuleStyle: const QrDataModuleStyle(
+                              dataModuleShape: QrDataModuleShape.square,
+                              color: AppColors.deepForest,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        res.fullName,
+                        textAlign: TextAlign.center,
+                        style: AppText.appBar,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${res.residentCode} · ${res.isVoter ? 'Registered Voter' : 'Verified Resident'}',
+                        textAlign: TextAlign.center,
+                        style: AppText.captionBold.copyWith(color: AppColors.primary),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        res.address,
+                        textAlign: TextAlign.center,
+                        style: AppText.caption,
+                      ),
+                      if (res.household != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Household ${res.household!.householdNumber}',
+                          textAlign: TextAlign.center,
+                          style: AppText.caption,
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: const Text('Done'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: QrImageView(
-                data: 'KAY-ANLOG-ID|${res.residentCode}|${res.fullName}|HH:${res.household?.householdNumber ?? 'N/A'}',
-                size: 180,
-                eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
-                dataModuleStyle:
-                    const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deepForest),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              res.fullName,
-              textAlign: TextAlign.center,
-              style: AppText.section,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '${res.residentCode} · ${res.isVoter ? 'Registered Voter' : 'Verified Resident'}',
-              style: AppText.captionBold.copyWith(color: AppColors.primary),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              res.address,
-              textAlign: TextAlign.center,
-              style: AppText.caption,
-            ),
-          ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Done'),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -242,89 +308,96 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           children: [
             // Deep Forest Verified Digital Resident ID Card (1:1 match to Screens/09)
-            InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => _showDigitalIdQr(context),
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: AppColors.deepForest,
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.deepForest.withValues(alpha: 0.2),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.deepForest.withValues(alpha: 0.2),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: AppColors.deepForest,
+                borderRadius: BorderRadius.circular(18),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _showDigitalIdQr(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'BARANGAY KAY-ANLOG DIGITAL ID',
-                          style: AppText.overline.copyWith(
-                            color: AppColors.onDarkMuted,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            'Verified',
-                            style: AppText.badge.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w800,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'BARANGAY KAY-ANLOG DIGITAL ID',
+                              style: AppText.overline.copyWith(
+                                color: AppColors.onDarkMuted,
+                                letterSpacing: 0.8,
+                              ),
                             ),
-                          ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppColors.primarySoft,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                'Verified',
+                                style: AppText.badge.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 28,
-                          backgroundColor: AppColors.primary,
-                          child: Text(
-                            res?.initials ?? 'KA',
-                            style: AppText.appBar.copyWith(color: AppColors.onDark),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                res?.fullName ?? user?.name ?? 'Verified Resident',
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 28,
+                              backgroundColor: AppColors.primary,
+                              child: Text(
+                                res?.initials ?? 'KA',
                                 style: AppText.appBar.copyWith(color: AppColors.onDark),
                               ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${res?.residentCode ?? 'RES-VERIFIED'} · ${(res?.isVoter ?? false) ? 'Registered Voter' : 'Resident'}',
-                                style: AppText.caption.copyWith(color: AppColors.onDarkSubtle),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    res?.fullName ?? user?.name ?? 'Verified Resident',
+                                    style: AppText.appBar.copyWith(color: AppColors.onDark),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${res?.residentCode ?? 'RES-VERIFIED'} · ${(res?.isVoter ?? false) ? 'Registered Voter' : 'Resident'}',
+                                    style: AppText.caption.copyWith(color: AppColors.onDarkSubtle),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    res?.address ?? 'Barangay Kay-Anlog, Calamba City',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                res?.address ?? 'Barangay Kay-Anlog, Calamba City',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
-                              ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.qr_code_2_rounded, color: AppColors.onDarkMuted, size: 26),
+                          ],
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

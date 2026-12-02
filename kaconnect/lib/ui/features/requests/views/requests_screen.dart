@@ -490,12 +490,18 @@ Future<void> showRequestDetailSheet(
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  QrImageView(
-                    data: current.qrPayload,
-                    size: 136,
-                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
-                    dataModuleStyle:
-                        const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.deepForest),
+                  SizedBox(
+                    width: 136,
+                    height: 136,
+                    child: QrImageView(
+                      data: current.qrPayload,
+                      size: 136,
+                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: AppColors.deepForest,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
