@@ -281,7 +281,7 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('BARANGAY ADVISORY · LIVE PORTAL SYNC', style: AppText.overline),
+                      const Text('BARANGAY KAY-ANLOG ADVISORY', style: AppText.overline),
                       const SizedBox(height: 6),
                       const Text(
                         'Barangay Kay-Anlog Online E-Services Active',

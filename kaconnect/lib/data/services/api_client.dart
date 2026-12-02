@@ -97,7 +97,7 @@ class ApiClient {
     }
 
     final message = (decoded['message'] as String?) ??
-        'Request failed (HTTP ${response.statusCode}). Please check server connection.';
+        'Something went wrong (HTTP ${response.statusCode}). Please try again.';
     throw ApiException(message, statusCode: response.statusCode, fieldErrors: fieldErrors);
   }
 
@@ -109,14 +109,16 @@ class ApiClient {
       rethrow;
     } on TimeoutException {
       throw const ApiException(
-        'Connection timed out. Make sure the Laravel server is running and reachable.',
+        'Connection timed out. Please check your internet connection and try again.',
       );
     } on SocketException {
-      throw ApiException(
-        'Cannot reach $_baseUrl. Start Laravel with "php artisan serve --host=0.0.0.0 --port=8000" or check Server URL.',
+      throw const ApiException(
+        'Unable to connect right now. Please check your internet connection and try again.',
       );
-    } on http.ClientException catch (e) {
-      throw ApiException('Network error: ${e.message}. Check your Server URL ($_baseUrl).');
+    } on http.ClientException {
+      throw const ApiException(
+        'A network error occurred. Please check your internet connection and try again.',
+      );
     }
   }
 
@@ -366,11 +368,11 @@ class ApiClient {
     } on ApiException {
       rethrow;
     } on TimeoutException {
-      throw const ApiException('Upload timed out. Please try again.');
+      throw const ApiException('Upload timed out. Please check your connection and try again.');
     } on SocketException {
-      throw ApiException('Cannot reach $_baseUrl. Please check your Server URL.');
-    } on http.ClientException catch (e) {
-      throw ApiException('Network error: ${e.message}');
+      throw const ApiException('Unable to connect right now. Please check your internet connection and try again.');
+    } on http.ClientException {
+      throw const ApiException('A network error occurred while uploading. Please try again.');
     }
   }
 }

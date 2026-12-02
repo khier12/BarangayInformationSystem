@@ -3,8 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class SessionStorage {
   static const _tokenKey = 'kaconnect_api_token';
-  static const _baseUrlKey = 'kaconnect_base_url';
 
+  /// Configured at build time via `--dart-define=API_BASE_URL=https://...`.
+  /// Defaults to the local development backend when omitted.
   static String get defaultBaseUrl {
     const envUrl = String.fromEnvironment('API_BASE_URL');
     if (envUrl.isNotEmpty) {
@@ -37,21 +38,5 @@ class SessionStorage {
   Future<void> clearToken() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
-  }
-
-  Future<String> readBaseUrl() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_baseUrlKey);
-    if (saved == null || saved.trim().isEmpty) {
-      return defaultBaseUrl;
-    }
-    return _normalize(saved);
-  }
-
-  Future<String> saveBaseUrl(String url) async {
-    final normalized = _normalize(url);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_baseUrlKey, normalized);
-    return normalized;
   }
 }

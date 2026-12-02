@@ -391,7 +391,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const Divider(height: 1, color: AppColors.border),
                   _cleanMenuRow(
                     title: 'Change Account Password',
-                    subtitle: 'Synced with web portal sign-in',
+                    subtitle: 'Update your account password',
                     onTap: () => _showChangePasswordDialog(context),
                   ),
                   const Divider(height: 1, color: AppColors.border),
@@ -399,12 +399,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     title: 'Data Privacy (RA 10173)',
                     subtitle: 'View Policy',
                     onTap: () => _showPrivacyModal(context),
-                  ),
-                  const Divider(height: 1, color: AppColors.border),
-                  _cleanMenuRow(
-                    title: 'Server Connection',
-                    subtitle: widget.controller.baseUrl,
-                    onTap: () => showServerConfigDialog(context, widget.controller),
                   ),
                 ],
               ),

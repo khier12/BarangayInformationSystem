@@ -26,7 +26,6 @@ class AppController extends ChangeNotifier {
   bool get isInitializing => _initializing;
   bool get isLoadingDashboard => _loadingDashboard;
   String? get error => _error;
-  String get baseUrl => _api.baseUrl;
   bool get isAuthenticated => _user != null;
   bool get isVerifiedResident => _user?.isVerifiedResident ?? false;
   UserModel? get user => _user;
@@ -37,9 +36,6 @@ class AppController extends ChangeNotifier {
   Future<void> initialize() async {
     _initializing = true;
     notifyListeners();
-
-    final savedUrl = await _storage.readBaseUrl();
-    _api.updateBaseUrl(savedUrl);
 
     final savedToken = await _storage.readToken();
     if (savedToken != null && savedToken.isNotEmpty) {
@@ -58,13 +54,6 @@ class AppController extends ChangeNotifier {
 
     _initializing = false;
     notifyListeners();
-  }
-
-  Future<Map<String, dynamic>> testConnection(String candidateUrl) async {
-    final normalized = await _storage.saveBaseUrl(candidateUrl);
-    _api.updateBaseUrl(normalized);
-    notifyListeners();
-    return _api.checkHealth();
   }
 
   Future<void> login({required String email, required String password}) async {

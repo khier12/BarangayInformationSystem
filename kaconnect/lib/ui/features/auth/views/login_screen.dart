@@ -113,15 +113,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Server Settings',
-                        onPressed: () => showServerConfigDialog(context, widget.controller),
-                        icon: const Icon(Icons.settings_ethernet_rounded, color: AppColors.onDarkMuted, size: 22),
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          backgroundColor: Colors.white.withValues(alpha: 0.08),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 24),
