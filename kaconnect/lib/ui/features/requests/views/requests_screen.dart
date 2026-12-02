@@ -247,15 +247,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Recent Request History',
-                    style: TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
+                  const Text('Recent Request History', style: AppText.section),
                   const SizedBox(height: 10),
                   if (historyEntries.isEmpty && featured == null)
                     FigmaCard(
@@ -266,7 +258,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                           const SizedBox(height: 8),
                           Text(
                             _filter == 'All' ? 'No requests or incidents yet.' : 'No "$_filter" records.',
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                            style: AppText.fieldLabel,
                           ),
                         ],
                       ),
@@ -276,7 +268,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                       padding: EdgeInsets.only(bottom: 10),
                       child: Text(
                         'No older requests in this filter.',
-                        style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                        style: AppText.caption,
                       ),
                     )
                   else
@@ -292,19 +284,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      item.title,
-                                      style: const TextStyle(
-                                        fontSize: 14.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.ink,
-                                      ),
-                                    ),
+                                    Text(item.title, style: AppText.cardTitle),
                                     const SizedBox(height: 3),
-                                    Text(
-                                      item.subtitle,
-                                      style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
-                                    ),
+                                    Text(item.subtitle, style: AppText.caption),
                                   ],
                                 ),
                               ),
@@ -375,10 +357,7 @@ class _FeaturedStepperCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  request.title,
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink),
-                ),
+                child: Text(request.title, style: AppText.section),
               ),
               StatusBadge(label: request.status),
             ],
@@ -386,7 +365,7 @@ class _FeaturedStepperCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Ref #${request.referenceNumber} · Submitted ${formatShortDate(request.createdAt)}',
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            style: AppText.caption,
           ),
           const SizedBox(height: 14),
           Row(
@@ -403,9 +382,7 @@ class _FeaturedStepperCard extends StatelessWidget {
             request.isAwaitingPayment
                 ? 'Tap to settle fee (${request.feeLabel}) & view Digital QR Pass →'
                 : 'Tap to view Digital QR Pass →',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+            style: AppText.captionBold.copyWith(
               color: request.isAwaitingPayment ? AppColors.amberDark : AppColors.primary,
             ),
           ),
@@ -426,15 +403,13 @@ class _StepPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
       decoration: BoxDecoration(
-        color: active ? AppColors.primarySoft : const Color(0xFFEDF1EE),
+        color: active ? AppColors.primarySoft : AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
+        style: AppText.badge.copyWith(
           color: active ? AppColors.primary : AppColors.muted,
         ),
       ),
@@ -448,13 +423,13 @@ Widget _kv(String k, String v) {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(k, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        Text(k, style: AppText.caption),
         const SizedBox(width: 12),
         Flexible(
           child: Text(
             v,
             textAlign: TextAlign.right,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink),
+            style: AppText.captionBold,
           ),
         ),
       ],
@@ -497,10 +472,7 @@ Future<void> showRequestDetailSheet(
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    current.title,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
-                  ),
+                  child: Text(current.title, style: AppText.appBar),
                 ),
                 StatusBadge(label: current.status),
               ],
@@ -508,7 +480,7 @@ Future<void> showRequestDetailSheet(
             const SizedBox(height: 4),
             Text(
               'Ref #${current.referenceNumber} · ${formatShortDate(current.createdAt)}',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              style: AppText.caption,
             ),
             const SizedBox(height: 16),
 
@@ -528,12 +500,12 @@ Future<void> showRequestDetailSheet(
                   const SizedBox(height: 8),
                   Text(
                     current.referenceNumber,
-                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.primary),
+                    style: AppText.section.copyWith(color: AppColors.primary),
                   ),
                   const SizedBox(height: 2),
                   const Text(
                     'Present this QR pass at Barangay Kay-Anlog Window 2',
-                    style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                    style: AppText.caption,
                   ),
                 ],
               ),
@@ -558,9 +530,9 @@ Future<void> showRequestDetailSheet(
                   ],
                   if (current.responseNote != null && current.responseNote!.isNotEmpty) ...[
                     const Divider(height: 18),
-                    const Text('Staff Note', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    Text('Staff Note', style: AppText.captionBold.copyWith(color: AppColors.primary)),
                     const SizedBox(height: 4),
-                    Text(current.responseNote!, style: const TextStyle(fontSize: 13, color: AppColors.ink)),
+                    Text(current.responseNote!, style: AppText.body),
                   ],
                 ],
               ),
@@ -568,9 +540,9 @@ Future<void> showRequestDetailSheet(
 
             if (current.isAwaitingPayment) ...[
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Settle Certificate Fee',
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink),
+                style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               FilledButton.icon(
