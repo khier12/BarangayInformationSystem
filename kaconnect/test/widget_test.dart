@@ -1,30 +1,46 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:kaconnect/data/models/models.dart';
 import 'package:kaconnect/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Kay-Anlog Connect boots to Resident Sign In screen', (tester) async {
+    SharedPreferences.setMockInitialValues({});
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(const KayAnlogConnectApp());
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('KAY-ANLOG CONNECT'), findsOneWidget);
+    expect(find.text('Resident Sign In'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsOneWidget);
+    expect(find.text('Sign In to Kay-Anlog Connect'), findsOneWidget);
+    expect(find.text('Create Verified Resident Account'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Forgot Password'), findsOneWidget);
+    expect(find.text('Send Reset Link'), findsOneWidget);
+  });
+
+  test('ServiceRequestModel parses API JSON cleanly', () {
+    final model = ServiceRequestModel.fromJson({
+      'id': 12,
+      'reference_number': 'REQ-2026-0012',
+      'type': 'certificate',
+      'title': 'Barangay Clearance',
+      'certificate_type': 'Barangay Clearance',
+      'purpose': 'Employment',
+      'fee_amount': 50.0,
+      'fee_label': '₱50.00',
+      'status': 'Awaiting Payment',
+      'progress_step': 2,
+      'qr_payload': 'KAY-ANLOG-CONNECT|REQ-2026-0012|REQ_ID:12|STATUS:Awaiting Payment',
+    });
+
+    expect(model.referenceNumber, 'REQ-2026-0012');
+    expect(model.isAwaitingPayment, isTrue);
+    expect(model.progressStep, 2);
   });
 }

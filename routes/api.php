@@ -1,0 +1,64 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\IncidentReportController;
+use App\Http\Controllers\Api\ServiceRequestController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->name('api.v1.')->group(function (): void {
+    Route::get('/health', [DashboardController::class, 'health'])->name('health');
+    Route::get('/services', [DashboardController::class, 'services'])->name('services');
+
+    Route::post('/auth/login', [AuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('auth.login');
+    Route::post('/auth/register', [AuthController::class, 'register'])
+        ->middleware('throttle:10,1')
+        ->name('auth.register');
+    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])
+        ->middleware('throttle:3,1')
+        ->name('auth.forgot-password');
+    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])
+        ->middleware('throttle:5,1')
+        ->name('auth.reset-password');
+
+    Route::middleware('auth.mobile')->group(function (): void {
+        Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
+        Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::post('/account/verify', [AuthController::class, 'verify'])
+            ->middleware('throttle:10,1')
+            ->name('account.verify');
+
+        Route::middleware('resident.verified')->group(function (): void {
+            Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+            Route::patch('/profile/password', [AuthController::class, 'updatePassword'])
+                ->middleware('throttle:5,1')
+                ->name('profile.password');
+
+            Route::get('/requests', [ServiceRequestController::class, 'index'])->name('requests.index');
+            Route::post('/requests/certificate', [ServiceRequestController::class, 'storeCertificate'])
+                ->middleware('throttle:10,1')
+                ->name('requests.certificate.store');
+            Route::post('/requests/blotter', [ServiceRequestController::class, 'storeBlotter'])
+                ->middleware('throttle:10,1')
+                ->name('requests.blotter.store');
+            Route::get('/requests/{serviceRequest}', [ServiceRequestController::class, 'show'])->name('requests.show');
+            Route::post('/requests/{serviceRequest}/cash-payment', [ServiceRequestController::class, 'selectCashPayment'])
+                ->middleware('throttle:10,1')
+                ->name('requests.payment.cash');
+            Route::post('/requests/{serviceRequest}/online-payment', [ServiceRequestController::class, 'startOnlinePayment'])
+                ->middleware('throttle:10,1')
+                ->name('requests.payment.online');
+            Route::get('/payments/{payment}/status', [ServiceRequestController::class, 'paymentStatus'])
+                ->middleware('throttle:30,1')
+                ->name('payments.status');
+
+            Route::get('/incidents', [IncidentReportController::class, 'index'])->name('incidents.index');
+            Route::post('/incidents', [IncidentReportController::class, 'store'])
+                ->middleware('throttle:10,1')
+                ->name('incidents.store');
+            Route::get('/incidents/{incidentReport}', [IncidentReportController::class, 'show'])->name('incidents.show');
+        });
+    });
+});
