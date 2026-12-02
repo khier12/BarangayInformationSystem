@@ -33,6 +33,7 @@ class NewPasswordController extends Controller
                 ])->setRememberToken(Str::random(60));
 
                 $user->save();
+                $user->mobileApiTokens()->delete();
 
                 event(new PasswordReset($user));
             },

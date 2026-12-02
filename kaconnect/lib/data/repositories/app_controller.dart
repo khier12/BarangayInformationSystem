@@ -217,20 +217,6 @@ class AppController extends ChangeNotifier {
     return _api.requestPasswordReset(email);
   }
 
-  Future<String> resetPassword({
-    required String email,
-    required String token,
-    required String password,
-    required String passwordConfirmation,
-  }) {
-    return _api.resetPassword(
-      email: email,
-      token: token,
-      password: password,
-      passwordConfirmation: passwordConfirmation,
-    );
-  }
-
   Future<void> logout() async {
     await _api.logout();
     await _storage.clearToken();

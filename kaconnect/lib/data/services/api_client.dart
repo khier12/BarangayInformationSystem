@@ -221,26 +221,6 @@ class ApiClient {
         'A password reset link has been sent to your email address.';
   }
 
-  Future<String> resetPassword({
-    required String email,
-    required String token,
-    required String password,
-    required String passwordConfirmation,
-  }) async {
-    final data = await _wrapRequest(() => _client.post(
-          _uri('/auth/reset-password'),
-          headers: _headers(),
-          body: jsonEncode({
-            'email': email.trim(),
-            'token': token.trim(),
-            'password': password,
-            'password_confirmation': passwordConfirmation,
-          }),
-        ));
-    return (data['message'] as String?) ??
-        'Your password has been reset. You can now sign in.';
-  }
-
   Future<DashboardData> fetchDashboard() async {
     final data = await _wrapRequest(
       () => _client.get(_uri('/dashboard'), headers: _headers(jsonBody: false)),

@@ -17,6 +17,8 @@ void main() {
     expect(find.text('Sign In to Kay-Anlog Connect'), findsOneWidget);
     expect(find.text('Create Verified Resident Account'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Forgot password?'));
     await tester.pumpAndSettle();
 

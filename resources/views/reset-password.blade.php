@@ -28,20 +28,35 @@
     </div>
     <p class="auth-panel-intro">Enter and confirm the new password you want to use for this account.</p>
 
+    @php
+        $resolvedEmail = old('email', $email);
+    @endphp
+
+    @error('email')
+        <div class="auth-alert auth-alert--error" id="reset-email-error" role="alert">{{ $message }}</div>
+    @enderror
+
     <form class="auth-form" method="POST" action="{{ route('password.update') }}" aria-labelledby="reset-password-title">
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">
 
-        <div class="auth-field">
-            <label class="auth-label" for="email">Email address <span class="auth-required" aria-hidden="true">*</span></label>
-            <input class="auth-input" id="email" name="email" type="email" value="{{ old('email', $email) }}" required autocomplete="username" inputmode="email" placeholder="you@example.com" @if ($errors->has('email')) aria-invalid="true" aria-describedby="reset-email-error" @endif>
-            @error('email')<p class="auth-error" id="reset-email-error" role="alert">{{ $message }}</p>@enderror
-        </div>
+        @if (filled($resolvedEmail))
+            <input type="hidden" name="email" value="{{ $resolvedEmail }}">
+            <div class="auth-recovery-note" style="margin-top: 0; margin-bottom: 1rem;">
+                <i data-lucide="mail" aria-hidden="true"></i>
+                <p><strong>Account</strong><span>Resetting password for {{ $resolvedEmail }}</span></p>
+            </div>
+        @else
+            <div class="auth-field">
+                <label class="auth-label" for="email">Email address <span class="auth-required" aria-hidden="true">*</span></label>
+                <input class="auth-input" id="email" name="email" type="email" value="{{ $resolvedEmail }}" required autocomplete="username" inputmode="email" placeholder="you@example.com" @if ($errors->has('email')) aria-invalid="true" aria-describedby="reset-email-error" @endif>
+            </div>
+        @endif
 
         <div class="auth-field">
             <label class="auth-label" for="password">New password <span class="auth-required" aria-hidden="true">*</span></label>
             <div class="auth-password-wrap">
-                <input class="auth-input" id="password" name="password" type="password" required autocomplete="new-password" placeholder="At least 8 characters" @if ($errors->has('password')) aria-invalid="true" aria-describedby="new-password-error new-password-help" @else aria-describedby="new-password-help" @endif>
+                <input class="auth-input" id="password" name="password" type="password" required @if (filled($resolvedEmail)) autofocus @endif autocomplete="new-password" placeholder="At least 8 characters" @if ($errors->has('password')) aria-invalid="true" aria-describedby="new-password-error new-password-help" @else aria-describedby="new-password-help" @endif>
                 <button class="auth-password-toggle" type="button" data-password-toggle="password" data-password-label="new password" aria-label="Show new password" aria-pressed="false">Show</button>
             </div>
             @error('password')<p class="auth-error" id="new-password-error" role="alert">{{ $message }}</p>@enderror
