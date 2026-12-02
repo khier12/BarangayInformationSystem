@@ -62,16 +62,18 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   final selected = cat == _selectedCategory;
                   final label = cat == 'All' ? 'All (${services.length})' : cat;
                   return Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: 10),
                     child: ChoiceChip(
                       label: Text(label),
                       selected: selected,
                       onSelected: (_) => setState(() => _selectedCategory = cat),
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surface,
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       labelStyle: TextStyle(
                         color: selected ? Colors.white : AppColors.muted,
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
                       side: BorderSide(color: selected ? AppColors.primary : AppColors.border),

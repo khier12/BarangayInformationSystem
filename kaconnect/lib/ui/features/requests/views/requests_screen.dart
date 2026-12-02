@@ -211,16 +211,18 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   final selected = f == _filter;
                   final label = f == 'All' ? 'All ($totalCount)' : f;
                   return Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: 10),
                     child: ChoiceChip(
                       label: Text(label),
                       selected: selected,
                       onSelected: (_) => setState(() => _filter = f),
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surface,
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       labelStyle: TextStyle(
                         color: selected ? Colors.white : AppColors.muted,
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
                       side: BorderSide(color: selected ? AppColors.primary : AppColors.border),

@@ -105,26 +105,30 @@ class _KayAnlogBottomNav extends StatelessWidget {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => onSelect(i),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              icon,
-                              size: 21,
-                              color: selected ? AppColors.primary : const Color(0xFF6B7F74),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              label,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 54),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                icon,
+                                size: 22,
                                 color: selected ? AppColors.primary : const Color(0xFF6B7F74),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 3),
+                              Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                                  color: selected ? AppColors.primary : const Color(0xFF6B7F74),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

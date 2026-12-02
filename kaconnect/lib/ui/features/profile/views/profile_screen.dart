@@ -430,18 +430,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             // Soft-pink centered Sign Out button (1:1 match to Screens/09)
             SizedBox(
-              height: 48,
+              height: 52,
               child: OutlinedButton(
                 onPressed: () => widget.controller.logout(),
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AppColors.dangerSoft,
                   foregroundColor: AppColors.danger,
                   side: const BorderSide(color: Color(0xFFF3C4C2)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                 ),
                 child: const Text(
                   'Sign Out of Account',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -459,30 +459,33 @@ Widget _cleanMenuRow({
 }) {
   return InkWell(
     onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                ),
-              ],
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 60),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.ink),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
-        ],
+            const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 22),
+          ],
+        ),
       ),
     ),
   );

@@ -168,17 +168,17 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                     ),
                     Material(
                       color: AppColors.danger,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         onTap: () {
                           final digits = tanodPhone.replaceAll(RegExp(r'[^0-9+]'), '');
                           launchUrl(Uri.parse('tel:$digits'));
                         },
                         child: const SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: Icon(Icons.phone_in_talk_rounded, color: Colors.white, size: 20),
+                          width: 48,
+                          height: 48,
+                          child: Icon(Icons.phone_in_talk_rounded, color: Colors.white, size: 22),
                         ),
                       ),
                     ),
@@ -205,8 +205,8 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
               const Text('Incident Category *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
               const SizedBox(height: 8),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 10,
+                runSpacing: 10,
                 children: categories.map((cat) {
                   final selected = cat.key == _selectedCategory;
                   return ChoiceChip(
@@ -215,9 +215,11 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                     onSelected: (_) => setState(() => _selectedCategory = cat.key),
                     selectedColor: AppColors.primary,
                     backgroundColor: AppColors.surface,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     labelStyle: TextStyle(
                       color: selected ? Colors.white : AppColors.muted,
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                     ),
                     side: BorderSide(color: selected ? AppColors.primary : AppColors.border),

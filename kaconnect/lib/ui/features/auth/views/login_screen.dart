@@ -61,9 +61,22 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Deep Forest Hero Header (1:1 match to Screens/01_Welcome_Login.png)
+            // Deep Forest Hero Header with smooth rounded bottom corners
             Container(
-              color: AppColors.deepForest,
+              decoration: BoxDecoration(
+                color: AppColors.deepForest,
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(24),
+                  bottomRight: Radius.circular(24),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.deepForest.withValues(alpha: 0.14),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
               padding: EdgeInsets.fromLTRB(
                 24,
                 MediaQuery.of(context).padding.top + 22,
@@ -105,8 +118,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       IconButton(
                         tooltip: 'Server Settings',
                         onPressed: () => showServerConfigDialog(context, widget.controller),
-                        icon: const Icon(Icons.settings_ethernet_rounded, color: Color(0xFFAECFC2), size: 20),
+                        icon: const Icon(Icons.settings_ethernet_rounded, color: Color(0xFFAECFC2), size: 22),
                         style: IconButton.styleFrom(
+                          minimumSize: const Size(48, 48),
                           backgroundColor: Colors.white.withValues(alpha: 0.08),
                         ),
                       ),
@@ -225,11 +239,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: AppColors.muted),
                         suffixIcon: TextButton(
                           onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(60, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
                           child: Text(
                             _obscurePassword ? 'Show' : 'Hide',
                             style: const TextStyle(
                               color: AppColors.primary,
-                              fontSize: 12.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -238,7 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       validator: (v) =>
                           (v == null || v.isEmpty) ? 'Please enter your password.' : null,
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
@@ -255,21 +273,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                 );
                               },
                         style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          minimumSize: const Size(48, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                         ),
                         child: const Text(
                           'Forgot password?',
                           style: TextStyle(
                             color: AppColors.primary,
-                            fontSize: 12.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                     FilledButton(
                       onPressed: _submitting ? null : _submit,
                       child: _submitting

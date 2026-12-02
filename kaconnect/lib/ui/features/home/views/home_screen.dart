@@ -33,9 +33,22 @@ class HomeScreen extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Deep Forest Hero Header (1:1 match to Screens/02_Home_Dashboard.png)
+          // Deep Forest Hero Header with smooth rounded bottom corners
           Container(
-            color: AppColors.deepForest,
+            decoration: BoxDecoration(
+              color: AppColors.deepForest,
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(24),
+                bottomRight: Radius.circular(24),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.deepForest.withValues(alpha: 0.14),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
             padding: EdgeInsets.fromLTRB(
               20,
               MediaQuery.of(context).padding.top + 18,
@@ -79,17 +92,17 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Material(
                       color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(13),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(13),
                         onTap: () => controller.refreshAll(),
                         child: const SizedBox(
-                          width: 42,
-                          height: 42,
+                          width: 48,
+                          height: 48,
                           child: Icon(
                             Icons.notifications_none_rounded,
                             color: Colors.white,
-                            size: 22,
+                            size: 24,
                           ),
                         ),
                       ),
@@ -103,17 +116,20 @@ class HomeScreen extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: () => onNavigateTab(1),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      child: Row(
-                        children: [
-                          Icon(Icons.search_rounded, color: Color(0xFF7B8E83), size: 20),
-                          SizedBox(width: 10),
-                          Text(
-                            'Search clearances, forms, or requests...',
-                            style: TextStyle(color: Color(0xFF7B8E83), fontSize: 13.5),
-                          ),
-                        ],
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        child: Row(
+                          children: [
+                            Icon(Icons.search_rounded, color: Color(0xFF7B8E83), size: 20),
+                            SizedBox(width: 10),
+                            Text(
+                              'Search clearances, forms, or requests...',
+                              style: TextStyle(color: Color(0xFF7B8E83), fontSize: 13.5),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -225,15 +241,14 @@ class HomeScreen extends StatelessWidget {
                     TextButton(
                       onPressed: () => onNavigateTab(2),
                       style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: const Size(48, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                       ),
                       child: const Text(
                         'View all →',
                         style: TextStyle(
                           color: AppColors.primary,
-                          fontSize: 12.5,
+                          fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

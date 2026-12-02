@@ -20,7 +20,7 @@ class KayAnlogAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
 
   @override
-  Size get preferredSize => const Size.fromHeight(60);
+  Size get preferredSize => const Size.fromHeight(64);
 
   @override
   Widget build(BuildContext context) {
@@ -32,25 +32,25 @@ class KayAnlogAppBar extends StatelessWidget implements PreferredSizeWidget {
       child: SafeArea(
         bottom: false,
         child: SizedBox(
-          height: 59,
+          height: 63,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
                 if (showBackButton) ...[
                   Material(
                     color: const Color(0xFFECF1ED),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       onTap: onBack ?? () => Navigator.of(context).maybePop(),
                       child: const SizedBox(
-                        width: 36,
-                        height: 36,
+                        width: 44,
+                        height: 44,
                         child: Icon(
                           Icons.chevron_left_rounded,
                           color: AppColors.ink,
-                          size: 24,
+                          size: 26,
                         ),
                       ),
                     ),
