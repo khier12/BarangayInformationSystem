@@ -90,25 +90,23 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       const BrandSeal(size: 52),
                       const SizedBox(width: 14),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'KAY-ANLOG CONNECT',
-                              style: TextStyle(
+                              style: AppText.cardTitle.copyWith(
                                 color: AppColors.onDark,
-                                fontSize: 15,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.7,
                               ),
                             ),
-                            SizedBox(height: 3),
+                            const SizedBox(height: 3),
                             Text(
                               'Barangay Kay-Anlog · Calamba City',
-                              style: TextStyle(
+                              style: AppText.caption.copyWith(
                                 color: AppColors.onDarkMuted,
-                                fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

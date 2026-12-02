@@ -142,7 +142,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.dangerSoft,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE07A76), width: 1.2),
+                  border: Border.all(color: AppColors.dangerBorder, width: 1.2),
                 ),
                 child: Row(
                   children: [
@@ -150,18 +150,17 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             '24/7 Barangay Tanod Emergency',
-                            style: TextStyle(
+                            style: AppText.fieldLabel.copyWith(
                               color: AppColors.danger,
-                              fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'For urgent threats, call $tanodPhone',
-                            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                            style: AppText.caption,
                           ),
                         ],
                       ),
@@ -178,7 +177,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                         child: const SizedBox(
                           width: 48,
                           height: 48,
-                          child: Icon(Icons.phone_in_talk_rounded, color: Colors.white, size: 22),
+                          child: Icon(Icons.phone_in_talk_rounded, color: AppColors.onDark, size: 22),
                         ),
                       ),
                     ),
@@ -196,13 +195,13 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                   ),
                   child: Text(
                     _error!,
-                    style: const TextStyle(color: AppColors.danger, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    style: AppText.captionBold.copyWith(color: AppColors.danger, fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(height: 14),
               ],
 
-              const Text('Incident Category *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              const Text('Incident Category *', style: AppText.fieldLabel),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 10,
@@ -217,9 +216,8 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                     backgroundColor: AppColors.surface,
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    labelStyle: TextStyle(
-                      color: selected ? Colors.white : AppColors.muted,
-                      fontSize: 12.5,
+                    labelStyle: AppText.captionBold.copyWith(
+                      color: selected ? AppColors.onDark : AppColors.muted,
                       fontWeight: FontWeight.w600,
                     ),
                     side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
@@ -230,7 +228,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
               ),
               const SizedBox(height: 16),
 
-              const Text('Location / Purok *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              const Text('Location / Purok *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _locationController,
@@ -244,7 +242,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
               ),
               const SizedBox(height: 16),
 
-              const Text('Describe What Happened *', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+              const Text('Describe What Happened *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _descriptionController,
@@ -263,7 +261,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
 
               // Attach Photo Evidence Box (1:1 match to Screens/08)
               Material(
-                color: _evidence != null ? AppColors.primarySoft : const Color(0xFFEDF2EE),
+                color: _evidence != null ? AppColors.primarySoft : AppColors.surfaceMuted,
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
@@ -273,7 +271,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: _evidence != null ? AppColors.primary : const Color(0xFFC5D3CA),
+                        color: _evidence != null ? AppColors.primary : AppColors.border,
                         width: 1.2,
                       ),
                     ),
@@ -290,16 +288,12 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                               ? 'Attached: ${_evidence!.name}'
                               : 'Attach Photo Evidence (Optional)',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
-                          ),
+                          style: AppText.fieldLabel,
                         ),
                         const SizedBox(height: 3),
                         Text(
                           _evidence != null ? 'Tap to change photo' : 'JPG or PNG · Max 20 MB',
-                          style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+                          style: AppText.caption,
                         ),
                       ],
                     ),
@@ -315,13 +309,10 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                   value: _confidential,
                   onChanged: (v) => setState(() => _confidential = v),
                   activeTrackColor: AppColors.primary,
-                  title: const Text(
-                    'Keep my identity confidential',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink),
-                  ),
+                  title: const Text('Keep my identity confidential', style: AppText.fieldLabel),
                   subtitle: const Text(
                     'Hide your name from field responders when appropriate.',
-                    style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                    style: AppText.caption,
                   ),
                 ),
               ),
@@ -343,7 +334,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
                             )
                           : const Text('Submit Report'),
                     ),

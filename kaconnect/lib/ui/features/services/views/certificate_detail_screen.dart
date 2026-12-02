@@ -144,19 +144,15 @@ class CertificateDetailScreen extends StatelessWidget {
                             backgroundColor: AppColors.primary,
                             child: Text(
                               '${i + 1}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
+                              style: AppText.badge.copyWith(
+                                color: AppColors.onDark,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              service.steps[i],
-                              style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
-                            ),
+                            child: Text(service.steps[i], style: AppText.bodyMuted),
                           ),
                         ],
                       ),

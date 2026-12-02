@@ -82,14 +82,14 @@ class _KayAnlogConnectAppState extends State<KayAnlogConnectApp> {
         listenable: _controller,
         builder: (context, _) {
           if (_controller.isInitializing) {
-            return const Scaffold(
+            return Scaffold(
               backgroundColor: AppColors.deepForest,
               body: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    BrandSeal(size: 72),
-                    SizedBox(height: 16),
+                    const BrandSeal(size: 72),
+                    const SizedBox(height: 16),
                     Text(
                       'Kay-Anlog Connect',
                       style: AppText.pageTitle.copyWith(color: AppColors.onDark),

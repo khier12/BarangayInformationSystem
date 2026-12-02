@@ -30,15 +30,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                BrandSeal(size: 32),
-                SizedBox(width: 8),
+                const BrandSeal(size: 32),
+                const SizedBox(width: 8),
                 Text(
                   'DIGITAL RESIDENT ID',
-                  style: TextStyle(
-                    fontSize: 13,
+                  style: AppText.fieldLabel.copyWith(
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
                     color: AppColors.deepForest,
@@ -50,7 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.border),
               ),
@@ -66,18 +65,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(
               res.fullName,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink),
+              style: AppText.section,
             ),
             const SizedBox(height: 2),
             Text(
               '${res.residentCode} · ${res.isVoter ? 'Registered Voter' : 'Verified Resident'}',
-              style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w700),
+              style: AppText.captionBold.copyWith(color: AppColors.primary),
             ),
             const SizedBox(height: 4),
             Text(
               res.address,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+              style: AppText.caption,
             ),
           ],
         ),
@@ -104,7 +103,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Personal Details & Contact', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const Text('Personal Details & Contact', style: AppText.appBar),
             const SizedBox(height: 14),
             _infoRow('Full Name', res?.fullName ?? user?.name ?? '-'),
             _infoRow('Resident Code', res?.residentCode ?? '-'),
@@ -132,7 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('Change Account Password', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          title: const Text('Change Account Password', style: AppText.section),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -141,7 +140,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(color: AppColors.dangerSoft, borderRadius: BorderRadius.circular(10)),
-                    child: Text(error!, style: const TextStyle(color: AppColors.danger, fontSize: 12)),
+                    child: Text(error!, style: AppText.caption.copyWith(color: AppColors.danger)),
                   ),
                   const SizedBox(height: 10),
                 ],
@@ -198,7 +197,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
                     )
                   : const Text('Update Password'),
             ),
@@ -213,10 +212,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Data Privacy (RA 10173)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        title: const Text('Data Privacy (RA 10173)', style: AppText.section),
         content: const Text(
           'Barangay Kay-Anlog processes your resident profile, certificate requests, and incident reports solely for official barangay civic services under the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).',
-          style: TextStyle(fontSize: 13, height: 1.45, color: AppColors.muted),
+          style: AppText.bodyMuted,
         ),
         actions: [
           FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Understood')),
@@ -265,12 +264,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'BARANGAY KAY-ANLOG DIGITAL ID',
-                          style: TextStyle(
-                            color: Color(0xFFB5D1C5),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
+                          style: AppText.overline.copyWith(
+                            color: AppColors.onDarkMuted,
                             letterSpacing: 0.8,
                           ),
                         ),
@@ -280,11 +277,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             color: AppColors.primarySoft,
                             borderRadius: BorderRadius.circular(99),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Verified',
-                            style: TextStyle(
+                            style: AppText.badge.copyWith(
                               color: AppColors.primary,
-                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -299,11 +295,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           backgroundColor: AppColors.primary,
                           child: Text(
                             res?.initials ?? 'KA',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
+                            style: AppText.appBar.copyWith(color: AppColors.onDark),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -313,24 +305,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             children: [
                               Text(
                                 res?.fullName ?? user?.name ?? 'Verified Resident',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
-                                ),
+                                style: AppText.appBar.copyWith(color: AppColors.onDark),
                               ),
                               const SizedBox(height: 3),
                               Text(
                                 '${res?.residentCode ?? 'RES-VERIFIED'} · ${(res?.isVoter ?? false) ? 'Registered Voter' : 'Resident'}',
-                                style: const TextStyle(color: Color(0xFFC5DDD2), fontSize: 12),
+                                style: AppText.caption.copyWith(color: AppColors.onDarkSubtle),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 res?.address ?? 'Barangay Kay-Anlog, Calamba City',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Color(0xFF9AC5B4), fontSize: 11.5),
+                                style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
                               ),
                             ],
                           ),
@@ -355,14 +342,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         Text(
                           hh != null ? 'Household ${hh.householdNumber}' : 'Household Record',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink),
+                          style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           hh != null
                               ? '${hh.membersCount ?? 1} registered family members · Head: ${hh.householdHead}'
                               : 'Linked to Barangay Kay-Anlog census',
-                          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                          style: AppText.caption,
                         ),
                       ],
                     ),
@@ -374,10 +361,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
 
             const SizedBox(height: 20),
-            const Text(
-              'Account & Preferences',
-              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AppColors.ink, letterSpacing: -0.2),
-            ),
+            const Text('Account & Preferences', style: AppText.section),
             const SizedBox(height: 10),
 
             // Clean Minimal Grouped Preferences Card (1:1 match to Screens/09)
@@ -436,13 +420,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AppColors.dangerSoft,
                   foregroundColor: AppColors.danger,
-                  side: const BorderSide(color: Color(0xFFF3C4C2)),
+                  side: const BorderSide(color: AppColors.dangerBorder),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                 ),
-                child: const Text(
-                  'Sign Out of Account',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
+                child: const Text('Sign Out of Account'),
               ),
             ),
           ],
@@ -469,16 +450,13 @@ Widget _cleanMenuRow({
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.ink),
-                  ),
+                  Text(title, style: AppText.cardTitle),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                    style: AppText.caption,
                   ),
                 ],
               ),
@@ -498,13 +476,13 @@ Widget _infoRow(String label, String value) {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+        Text(label, style: AppText.caption),
         const SizedBox(width: 14),
         Flexible(
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink),
+            style: AppText.fieldLabel,
           ),
         ),
       ],

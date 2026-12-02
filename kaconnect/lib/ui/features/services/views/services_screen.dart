@@ -50,7 +50,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 'Select an official barangay document to view requirements and request online.',
-                style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
+                style: AppText.bodyMuted,
               ),
             ),
             const SizedBox(height: 14),
@@ -119,19 +119,15 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Expanded(
                           child: Text(
                             'Blotter / Mediation Request',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.ink,
-                            ),
+                            style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
                           ),
                         ),
-                        StatusBadge(label: 'Lupon', tone: StatusTone.warning),
+                        const StatusBadge(label: 'Lupon', tone: StatusTone.warning),
                       ],
                     ),
                     const SizedBox(height: 6),

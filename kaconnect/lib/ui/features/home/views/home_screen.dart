@@ -109,15 +109,15 @@ class HomeScreen extends StatelessWidget {
                     onTap: () => onNavigateTab(1),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 48),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                         child: Row(
                           children: [
-                            Icon(Icons.search_rounded, color: AppColors.hint, size: 20),
-                            SizedBox(width: 10),
+                            const Icon(Icons.search_rounded, color: AppColors.hint, size: 20),
+                            const SizedBox(width: 10),
                             Text(
                               'Search clearances, forms, or requests...',
-                              style: TextStyle(color: AppColors.hint, fontSize: 13),
+                              style: AppText.bodyMuted.copyWith(color: AppColors.hint),
                             ),
                           ],
                         ),
@@ -140,7 +140,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 child: Text(
                   controller.error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 12),
+                  style: AppText.caption.copyWith(color: AppColors.danger),
                 ),
               ),
             ),
@@ -150,15 +150,7 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Quick Barangay Services',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
-                    letterSpacing: -0.2,
-                  ),
-                ),
+                const Text('Quick Barangay Services', style: AppText.section),
                 const SizedBox(height: 12),
 
                 // 2x2 Quick Services Grid (1:1 match to Screens/02_Home_Dashboard.png)
@@ -220,28 +212,16 @@ class HomeScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Active Request',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
+                    const Text('Active Request', style: AppText.section),
                     TextButton(
                       onPressed: () => onNavigateTab(2),
                       style: TextButton.styleFrom(
                         minimumSize: const Size(48, 44),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                       ),
-                      child: const Text(
+                      child: Text(
                         'View all →',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppText.fieldLabel.copyWith(color: AppColors.primary),
                       ),
                     ),
                   ],
@@ -275,14 +255,11 @@ class HomeScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'No Active Requests',
-                                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
-                              ),
+                              Text('No Active Requests', style: AppText.cardTitle),
                               SizedBox(height: 2),
                               Text(
                                 'Need a Barangay Clearance or Certificate? Tap here to request online.',
-                                style: TextStyle(fontSize: 12, color: AppColors.muted),
+                                style: AppText.caption,
                               ),
                             ],
                           ),
@@ -403,11 +380,7 @@ class _ActiveRequestCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   request.title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
-                  ),
+                  style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               StatusBadge(label: request.status),
@@ -416,7 +389,7 @@ class _ActiveRequestCard extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             'Ref #${request.referenceNumber} · ${request.feeLabel}',
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            style: AppText.caption,
           ),
           const SizedBox(height: 12),
           ClipRRect(

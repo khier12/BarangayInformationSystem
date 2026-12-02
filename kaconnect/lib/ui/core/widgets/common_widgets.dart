@@ -324,8 +324,7 @@ Future<void> showServerConfigDialog(BuildContext context, AppController controll
                     Expanded(
                       child: Text(
                         statusMsg!,
-                        style: TextStyle(
-                          fontSize: 12,
+                        style: AppText.captionBold.copyWith(
                           color: isOk ? AppColors.primary : AppColors.danger,
                           fontWeight: FontWeight.w600,
                         ),
