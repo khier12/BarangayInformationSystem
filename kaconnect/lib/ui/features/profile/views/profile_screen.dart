@@ -161,116 +161,228 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final res = user?.resident;
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Personal Details & Contact', style: AppText.appBar),
-            const SizedBox(height: 14),
-            _infoRow('Full Name', res?.fullName ?? user?.name ?? '-'),
-            _infoRow('Resident Code', res?.residentCode ?? '-'),
-            _infoRow('Email', user?.email ?? '-'),
-            _infoRow('Mobile Number', res?.contactNumber ?? 'Not set'),
-            _infoRow('Address', res?.address ?? '-'),
-            _infoRow('Gender / Civil Status', '${res?.gender ?? '-'} · ${res?.civilStatus ?? '-'}'),
-            _infoRow('Birthdate', res?.birthdate ?? '-'),
-            _infoRow('Voter Status', (res?.isVoter ?? false) ? 'Registered Voter' : 'Non-Voter'),
-          ],
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('Personal Details & Contact', style: AppText.appBar),
+              const SizedBox(height: 14),
+              FigmaCard(
+                padding: const EdgeInsets.all(15),
+                child: Column(
+                  children: [
+                    _infoRow('Full Name', res?.fullName ?? user?.name ?? '-'),
+                    _infoRow('Resident Code', res?.residentCode ?? '-'),
+                    _infoRow('Email', user?.email ?? '-'),
+                    _infoRow('Mobile Number', res?.contactNumber ?? 'Not set'),
+                    _infoRow('Address', res?.address ?? '-'),
+                    _infoRow('Gender / Civil Status', '${res?.gender ?? '-'} · ${res?.civilStatus ?? '-'}'),
+                    _infoRow('Birthdate', res?.birthdate ?? '-'),
+                    _infoRow('Voter Status', (res?.isVoter ?? false) ? 'Registered Voter' : 'Non-Voter'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Done'),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  void _showChangePasswordDialog(BuildContext context) {
+  Future<void> _showChangePasswordDialog(BuildContext context) async {
     final currentCtrl = TextEditingController();
     final newCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
     String? error;
     bool saving = false;
+    bool obscureCurrent = true;
+    bool obscureNew = true;
+    bool obscureConfirm = true;
 
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('Change Account Password', style: AppText.section),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (error != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: AppColors.dangerSoft, borderRadius: BorderRadius.circular(10)),
-                    child: Text(error!, style: AppText.caption.copyWith(color: AppColors.danger)),
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: const Text('Change Account Password', style: AppText.section),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (error != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.dangerSoft,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.dangerBorder),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 16),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(error!, style: AppText.caption.copyWith(color: AppColors.danger)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextField(
+                    controller: currentCtrl,
+                    obscureText: obscureCurrent,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: 'Current Password',
+                      suffixIcon: IconButton(
+                        tooltip: obscureCurrent ? 'Show password' : 'Hide password',
+                        onPressed: () => setState(() => obscureCurrent = !obscureCurrent),
+                        icon: Icon(
+                          obscureCurrent ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          size: 20,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 10),
+                  TextField(
+                    controller: newCtrl,
+                    obscureText: obscureNew,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: 'New Password (min. 8 chars)',
+                      suffixIcon: IconButton(
+                        tooltip: obscureNew ? 'Show password' : 'Hide password',
+                        onPressed: () => setState(() => obscureNew = !obscureNew),
+                        icon: Icon(
+                          obscureNew ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          size: 20,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: confirmCtrl,
+                    obscureText: obscureConfirm,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      labelText: 'Confirm New Password',
+                      suffixIcon: IconButton(
+                        tooltip: obscureConfirm ? 'Show password' : 'Hide password',
+                        onPressed: () => setState(() => obscureConfirm = !obscureConfirm),
+                        icon: Icon(
+                          obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          size: 20,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
-                TextField(
-                  controller: currentCtrl,
-                  obscureText: true,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Current Password'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: newCtrl,
-                  obscureText: true,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'New Password (min. 8 chars)'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: confirmCtrl,
-                  obscureText: true,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(labelText: 'Confirm New Password'),
-                ),
-              ],
+              ),
             ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-            FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setState(() {
-                        saving = true;
-                        error = null;
-                      });
-                      try {
-                        final msg = await widget.controller.updatePassword(
-                          currentPassword: currentCtrl.text,
-                          password: newCtrl.text,
-                          passwordConfirmation: confirmCtrl.text,
-                        );
-                        if (ctx.mounted) {
-                          Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+              FilledButton(
+                onPressed: saving
+                    ? null
+                    : () async {
+                        setState(() {
+                          saving = true;
+                          error = null;
+                        });
+                        try {
+                          final msg = await widget.controller.updatePassword(
+                            currentPassword: currentCtrl.text,
+                            password: newCtrl.text,
+                            passwordConfirmation: confirmCtrl.text,
+                          );
+                          if (ctx.mounted) {
+                            Navigator.of(ctx).pop();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+                            }
+                          }
+                        } catch (e) {
+                          setState(() => error = e.toString());
+                        } finally {
+                          if (ctx.mounted) setState(() => saving = false);
                         }
-                      } catch (e) {
-                        setState(() => error = e.toString());
-                      } finally {
-                        if (ctx.mounted) setState(() => saving = false);
-                      }
-                    },
-              child: saving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
-                    )
-                  : const Text('Update Password'),
-            ),
-          ],
+                      },
+                child: saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
+                      )
+                    : const Text('Update Password'),
+              ),
+            ],
+          ),
         ),
+      );
+    } finally {
+      currentCtrl.dispose();
+      newCtrl.dispose();
+      confirmCtrl.dispose();
+    }
+  }
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Sign Out of Account?', style: AppText.section),
+        content: const Text(
+          'You will need to sign in again to access your Digital Resident ID, certificate requests, and incident reports.',
+          style: AppText.bodyMuted,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Sign Out'),
+          ),
+        ],
       ),
     );
+    if (confirmed == true) {
+      await widget.controller.logout();
+    }
   }
 
   void _showPrivacyModal(BuildContext context) {
@@ -460,9 +572,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: () => _showPersonalDetails(context),
                   ),
                   const Divider(height: 1, color: AppColors.border),
-                  _cleanMenuRow(
-                    title: 'SMS & Push Request Alerts',
-                    subtitle: _alertsEnabled ? 'Enabled' : 'Paused',
+                  InkWell(
                     onTap: () {
                       setState(() => _alertsEnabled = !_alertsEnabled);
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -473,6 +583,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       );
                     },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 60),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('SMS & Push Request Alerts', style: AppText.cardTitle),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _alertsEnabled ? 'Enabled for status & pickup updates' : 'Paused',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppText.caption,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Switch.adaptive(
+                              value: _alertsEnabled,
+                              activeTrackColor: AppColors.primary,
+                              onChanged: (val) {
+                                setState(() => _alertsEnabled = val);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      _alertsEnabled ? 'Request alerts enabled.' : 'Request alerts paused.',
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                   const Divider(height: 1, color: AppColors.border),
                   _cleanMenuRow(
@@ -492,11 +642,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             const SizedBox(height: 20),
 
-            // Soft-pink centered Sign Out button (1:1 match to Screens/09)
+            // Soft-pink centered Sign Out button with confirmation dialog
             SizedBox(
               height: 52,
               child: OutlinedButton(
-                onPressed: () => widget.controller.logout(),
+                onPressed: () => _confirmSignOut(context),
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AppColors.dangerSoft,
                   foregroundColor: AppColors.danger,

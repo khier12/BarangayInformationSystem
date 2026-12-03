@@ -18,6 +18,184 @@ class HomeScreen extends StatelessWidget {
   final void Function(int tabIndex) onNavigateTab;
   final void Function(ServiceRequestModel request) onOpenRequestDetail;
 
+  void _showNotificationsSheet(BuildContext context) {
+    final requests = controller.requests;
+    final incidents = controller.incidents;
+    final recentItems = <({
+      String title,
+      String subtitle,
+      String status,
+      IconData icon,
+      Color iconBg,
+      Color iconColor,
+      VoidCallback onTap,
+    })>[
+      for (final r in requests.take(5))
+        (
+          title: r.title,
+          subtitle: r.isAwaitingPayment
+              ? 'Fee payable (${r.feeLabel}) · Ref #${r.referenceNumber}'
+              : 'Status: ${r.status} · ${formatShortDate(r.updatedAt ?? r.createdAt)}',
+          status: r.status,
+          icon: r.isCertificate ? Icons.description_outlined : Icons.gavel_rounded,
+          iconBg: r.isCertificate ? AppColors.primarySoft : AppColors.amberSoft,
+          iconColor: r.isCertificate ? AppColors.primary : AppColors.amberDark,
+          onTap: () {
+            Navigator.of(context).pop();
+            onOpenRequestDetail(r);
+          },
+        ),
+      for (final inc in incidents.take(3))
+        (
+          title: 'Incident Report (${inc.categoryLabel})',
+          subtitle: inc.updates.isNotEmpty
+              ? inc.updates.first.message
+              : '${inc.location} · ${formatShortDate(inc.createdAt)}',
+          status: inc.status,
+          icon: Icons.report_problem_outlined,
+          iconBg: AppColors.dangerSoft,
+          iconColor: AppColors.danger,
+          onTap: () {
+            Navigator.of(context).pop();
+            onNavigateTab(2);
+          },
+        ),
+    ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.62,
+        maxChildSize: 0.9,
+        builder: (_, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Recent Updates', style: AppText.appBar),
+                      SizedBox(height: 2),
+                      Text('Latest status of your requests and reports', style: AppText.caption),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'Refresh updates',
+                  onPressed: () {
+                    controller.refreshAll();
+                    Navigator.of(ctx).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Refreshing latest barangay updates...')),
+                    );
+                  },
+                  icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.primarySoft,
+                    minimumSize: const Size(44, 44),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (recentItems.isEmpty)
+              FigmaCard(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(Icons.notifications_none_rounded, color: AppColors.primary, size: 26),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text("You're all caught up", style: AppText.cardTitle),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Status updates for your certificates, payments, and incident reports will appear here.',
+                      textAlign: TextAlign.center,
+                      style: AppText.caption,
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...recentItems.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: FigmaCard(
+                    padding: const EdgeInsets.all(14),
+                    onTap: item.onTap,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: item.iconBg,
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(item.icon, color: item.iconColor, size: 21),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.cardTitle,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                item.subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.caption,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        StatusBadge(label: item.status),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final dash = controller.dashboard;
@@ -26,6 +204,7 @@ class HomeScreen extends StatelessWidget {
     final activeReq = dash?.activeRequest;
     final activeCount =
         (dash?.requestCounts['pending'] ?? 0) + (dash?.requestCounts['awaiting_payment'] ?? 0);
+    final hasAttention = activeCount > 0 || controller.incidents.any((i) => i.status != 'Resolved');
 
     return RefreshIndicator(
       color: AppColors.primary,
@@ -86,14 +265,33 @@ class HomeScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(13),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(13),
-                        onTap: () => controller.refreshAll(),
-                        child: const SizedBox(
+                        onTap: () => _showNotificationsSheet(context),
+                        child: SizedBox(
                           width: 48,
                           height: 48,
-                          child: Icon(
-                            Icons.notifications_none_rounded,
-                            color: Colors.white,
-                            size: 24,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              const Icon(
+                                Icons.notifications_none_rounded,
+                                color: AppColors.onDark,
+                                size: 24,
+                              ),
+                              if (hasAttention)
+                                Positioned(
+                                  top: 11,
+                                  right: 11,
+                                  child: Container(
+                                    width: 9,
+                                    height: 9,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.amber,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: AppColors.primary, width: 1.5),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
@@ -115,9 +313,13 @@ class HomeScreen extends StatelessWidget {
                           children: [
                             const Icon(Icons.search_rounded, color: AppColors.hint, size: 20),
                             const SizedBox(width: 10),
-                            Text(
-                              'Search clearances, forms, or requests...',
-                              style: AppText.bodyMuted.copyWith(color: AppColors.hint),
+                            Expanded(
+                              child: Text(
+                                'Search clearances, forms, or requests...',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.bodyMuted.copyWith(color: AppColors.hint),
+                              ),
                             ),
                           ],
                         ),
@@ -160,7 +362,7 @@ class HomeScreen extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 1.28,
+                  childAspectRatio: 1.18,
                   children: [
                     _QuickTile(
                       icon: Icons.description_outlined,
@@ -190,6 +392,7 @@ class HomeScreen extends StatelessWidget {
                             builder: (_) => ReportIncidentScreen(
                               controller: controller,
                               onGoToRequests: () => onNavigateTab(2),
+                              onGoToHome: () => onNavigateTab(0),
                             ),
                           ),
                         );
@@ -210,9 +413,15 @@ class HomeScreen extends StatelessWidget {
 
                 // Active Request Header
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Active Request', style: AppText.section),
+                    const Expanded(
+                      child: Text(
+                        'Active Request',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.section,
+                      ),
+                    ),
                     TextButton(
                       onPressed: () => onNavigateTab(2),
                       style: TextButton.styleFrom(
@@ -342,7 +551,12 @@ class _QuickTile extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppText.cardTitle),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.cardTitle,
+              ),
               const SizedBox(height: 2),
               Text(
                 subtitle,
@@ -367,8 +581,10 @@ class _ActiveRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = (request.progressStep / 3).clamp(0.32, 1.0);
+    final needsPay = request.isAwaitingPayment;
+
     return FigmaCard(
-      borderColor: AppColors.primaryBorder,
+      borderColor: needsPay ? AppColors.amber : AppColors.primaryBorder,
       borderWidth: 1.4,
       padding: const EdgeInsets.all(16),
       onTap: onTap,
@@ -380,9 +596,12 @@ class _ActiveRequestCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   request.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
+              const SizedBox(width: 8),
               StatusBadge(label: request.status),
             ],
           ),
@@ -398,8 +617,38 @@ class _ActiveRequestCard extends StatelessWidget {
               value: progress,
               minHeight: 7,
               backgroundColor: AppColors.surfaceMuted,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                needsPay ? AppColors.amber : AppColors.primary,
+              ),
             ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(
+                needsPay ? Icons.payments_outlined : Icons.qr_code_2_rounded,
+                size: 16,
+                color: needsPay ? AppColors.amberDark : AppColors.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  needsPay
+                      ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass'
+                      : 'Tap to view progress & Digital QR Pass',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.captionBold.copyWith(
+                    color: needsPay ? AppColors.amberDark : AppColors.primary,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_rounded,
+                size: 16,
+                color: needsPay ? AppColors.amberDark : AppColors.primary,
+              ),
+            ],
           ),
         ],
       ),

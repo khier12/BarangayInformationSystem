@@ -7,8 +7,12 @@ import 'package:kaconnect/data/models/models.dart';
 import 'package:kaconnect/data/repositories/app_controller.dart';
 import 'package:kaconnect/main.dart';
 import 'package:kaconnect/ui/core/theme/app_theme.dart';
+import 'package:kaconnect/ui/features/home/views/home_screen.dart';
+import 'package:kaconnect/ui/features/incidents/views/report_incident_screen.dart';
 import 'package:kaconnect/ui/features/profile/views/profile_screen.dart';
 import 'package:kaconnect/ui/features/requests/views/requests_screen.dart';
+import 'package:kaconnect/ui/features/services/views/request_blotter_screen.dart';
+import 'package:kaconnect/ui/features/services/views/request_certificate_screen.dart';
 import 'package:kaconnect/ui/features/services/views/services_screen.dart';
 
 class _TestProfileController extends AppController {
@@ -310,5 +314,153 @@ void main() {
 
     expect(find.text('DIGITAL QR PICKUP PASS'), findsOneWidget);
     expect(find.byType(QrImageView), findsOneWidget);
+  });
+
+  testWidgets('Home bell opens Recent Updates sheet and Profile Sign Out asks confirmation on 390x844',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const user = UserModel(
+      id: 1,
+      name: 'Kiervin Dixon',
+      email: 'kiervin@example.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+      resident: ResidentModel(
+        id: 43,
+        residentCode: 'KA-2026-0043',
+        firstName: 'Kiervin',
+        lastName: 'Dixon',
+        fullName: 'Kiervin P. Dixon',
+        address: 'Purok 4, Barangay Kay-Anlog',
+        contactNumber: '09171234567',
+        isVoter: true,
+      ),
+    );
+
+    final req = ServiceRequestModel.fromJson({
+      'id': 10,
+      'reference_number': 'REQ-2026-0419',
+      'type': 'certificate',
+      'title': 'Barangay Clearance',
+      'fee_amount': 50.0,
+      'fee_label': '₱50.00',
+      'status': 'Awaiting Payment',
+      'progress_step': 2,
+      'qr_payload': 'KAY-ANLOG|REQ-2026-0419',
+    });
+
+    final controller = _TestProfileController(
+      user,
+      fakeDashboard: DashboardData(
+        user: user,
+        requestCounts: const {'pending': 0, 'awaiting_payment': 1},
+        incidentCounts: const {},
+        activeRequest: req,
+        recentRequests: [req],
+        recentIncidents: const [],
+        services: const [
+          ServiceCatalogItem(
+            type: 'Barangay Clearance',
+            feeAmount: 50,
+            feeLabel: '₱50.00',
+            category: 'Clearance',
+            badge: 'Most Requested',
+            subtitle: 'General clearance',
+            summary: 'Required for local employment and IDs.',
+            turnaround: 'Same-day',
+            validity: '6 Months',
+            requirements: ['Valid ID'],
+            steps: ['Submit', 'Claim'],
+          ),
+        ],
+        incidentCategories: const [],
+        tanodName: 'Tanod Desk',
+        tanodPhone: '(049) 545-8120',
+        totalResidents: 1200,
+        totalHouseholds: 350,
+        totalCertificates: 410,
+        officials: const [],
+      ),
+      fakeRequests: [req],
+    );
+
+    // 1. Home bell opens Recent Updates sheet
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: Scaffold(
+          body: HomeScreen(
+            controller: controller,
+            onNavigateTab: (_) {},
+            onOpenRequestDetail: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.notifications_none_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent Updates'), findsOneWidget);
+
+    // 2. Profile has inline alerts Switch & Sign Out confirmation dialog
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: AppTheme.build(),
+        home: ProfileScreen(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Switch), findsOneWidget);
+    await tester.ensureVisible(find.text('Sign Out of Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign Out of Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign Out of Account?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // 3. Forms render cleanly at 390x844 without overflow
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: AppTheme.build(),
+        home: RequestCertificateScreen(controller: controller, onGoToRequests: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm Certificate Details'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: AppTheme.build(),
+        home: RequestBlotterScreen(controller: controller, onGoToRequests: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Lupon Tagapamayapa · Free Filing'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        theme: AppTheme.build(),
+        home: ReportIncidentScreen(controller: controller, onGoToRequests: () {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Attach Photo Evidence (Optional)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Attach Photo Evidence (Optional)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Take Photo with Camera'), findsOneWidget);
+    expect(find.text('Choose from Photo Gallery'), findsOneWidget);
   });
 }

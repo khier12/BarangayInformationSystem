@@ -12,11 +12,22 @@ class CertificateDetailScreen extends StatelessWidget {
     required this.controller,
     required this.service,
     required this.onGoToRequests,
+    this.onGoToHome,
   });
 
   final AppController controller;
   final ServiceCatalogItem service;
   final VoidCallback onGoToRequests;
+  final VoidCallback? onGoToHome;
+
+  IconData _categoryIcon(String category) {
+    return switch (category.toLowerCase()) {
+      'residency' => Icons.home_work_outlined,
+      'indigency' => Icons.volunteer_activism_outlined,
+      'business' => Icons.storefront_outlined,
+      _ => Icons.verified_user_outlined,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +64,7 @@ class CertificateDetailScreen extends StatelessWidget {
                           color: AppColors.primary,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.description_outlined, color: Colors.white, size: 22),
+                        child: Icon(_categoryIcon(service.category), color: AppColors.onDark, size: 22),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -172,6 +183,7 @@ class CertificateDetailScreen extends StatelessWidget {
                       controller: controller,
                       initialType: service.type,
                       onGoToRequests: onGoToRequests,
+                      onGoToHome: onGoToHome,
                     ),
                   ),
                 );
@@ -209,11 +221,15 @@ class _HeroStat extends StatelessWidget {
         children: [
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppText.overline.copyWith(color: AppColors.onDarkSubtle, letterSpacing: 0.4),
           ),
           const SizedBox(height: 3),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppText.fieldLabel.copyWith(color: AppColors.onDark),
           ),
         ],

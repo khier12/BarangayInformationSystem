@@ -32,6 +32,11 @@ class _MainShellState extends State<MainShell> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
+        final awaitingPay = widget.controller.requests.any((r) => r.isAwaitingPayment);
+        final activeRequests = widget.controller.requests
+            .where((r) => r.status == 'Pending' || r.status == 'Awaiting Payment')
+            .length;
+
         final pages = [
           HomeScreen(
             controller: widget.controller,
@@ -55,6 +60,8 @@ class _MainShellState extends State<MainShell> {
           body: IndexedStack(index: _tabIndex, children: pages),
           bottomNavigationBar: _KayAnlogBottomNav(
             currentIndex: _tabIndex,
+            requestsBadgeCount: activeRequests,
+            hasPaymentDue: awaitingPay,
             onSelect: _selectTab,
           ),
         );
@@ -64,21 +71,25 @@ class _MainShellState extends State<MainShell> {
 }
 
 /// Custom Bottom Navigation Bar matching the exact Kay-Anlog Connect Figma BottomNav
-/// (full rounded #E8F5ED active card wrapping both icon and emerald label).
+/// with active filled icons and subtle Requests status indicator dot.
 class _KayAnlogBottomNav extends StatelessWidget {
   const _KayAnlogBottomNav({
     required this.currentIndex,
+    required this.requestsBadgeCount,
+    required this.hasPaymentDue,
     required this.onSelect,
   });
 
   final int currentIndex;
+  final int requestsBadgeCount;
+  final bool hasPaymentDue;
   final void Function(int index) onSelect;
 
   static const _items = [
-    (Icons.home_outlined, 'Home'),
-    (Icons.description_outlined, 'Services'),
-    (Icons.schedule_outlined, 'Requests'),
-    (Icons.person_outline_rounded, 'Profile'),
+    (Icons.home_outlined, Icons.home_rounded, 'Home'),
+    (Icons.description_outlined, Icons.description_rounded, 'Services'),
+    (Icons.schedule_outlined, Icons.schedule_rounded, 'Requests'),
+    (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
   ];
 
   @override
@@ -94,8 +105,9 @@ class _KayAnlogBottomNav extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
           child: Row(
             children: List.generate(_items.length, (i) {
-              final (icon, label) = _items[i];
+              final (outlinedIcon, filledIcon, label) = _items[i];
               final selected = i == currentIndex;
+              final showBadge = i == 2 && requestsBadgeCount > 0;
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -113,10 +125,32 @@ class _KayAnlogBottomNav extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                icon,
-                                size: 22,
-                                color: selected ? AppColors.primary : AppColors.muted,
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Icon(
+                                    selected ? filledIcon : outlinedIcon,
+                                    size: 22,
+                                    color: selected ? AppColors.primary : AppColors.muted,
+                                  ),
+                                  if (showBadge)
+                                    Positioned(
+                                      top: -2,
+                                      right: -5,
+                                      child: Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: hasPaymentDue ? AppColors.amber : AppColors.primary,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: selected ? AppColors.primarySoft : AppColors.surface,
+                                            width: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                               const SizedBox(height: 3),
                               Text(

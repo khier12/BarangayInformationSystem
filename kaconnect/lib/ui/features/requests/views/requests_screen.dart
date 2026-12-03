@@ -545,6 +545,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                           builder: (_) => RequestCertificateScreen(
                             controller: widget.controller,
                             onGoToRequests: widget.onGoToRequests,
+                            onGoToHome: widget.onBackToHome,
                           ),
                         ),
                       );
@@ -560,6 +561,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                           builder: (_) => ReportIncidentScreen(
                             controller: widget.controller,
                             onGoToRequests: widget.onGoToRequests,
+                            onGoToHome: widget.onBackToHome,
                           ),
                         ),
                       );

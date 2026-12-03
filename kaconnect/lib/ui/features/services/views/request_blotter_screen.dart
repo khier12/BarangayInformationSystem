@@ -10,10 +10,12 @@ class RequestBlotterScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onGoToRequests,
+    this.onGoToHome,
   });
 
   final AppController controller;
   final VoidCallback onGoToRequests;
+  final VoidCallback? onGoToHome;
 
   @override
   State<RequestBlotterScreen> createState() => _RequestBlotterScreenState();
@@ -52,7 +54,7 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
           builder: (_) => ConfirmationScreen(
             title: 'Blotter Submitted!',
             subtitle:
-                'Your blotter report has been recorded in the Barangay Kay-Anlog staff dashboard for review.',
+                'Your blotter report has been logged with Barangay Kay-Anlog for staff verification and mediation scheduling.',
             referenceNumber: created.referenceNumber,
             itemTitle: created.title,
             residentName: resident?.fullName ?? widget.controller.user?.name ?? 'Resident',
@@ -64,6 +66,7 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
               ('Filing Fee', 'Free'),
             ],
             onTrackPressed: widget.onGoToRequests,
+            onHomePressed: widget.onGoToHome,
           ),
         ),
       );
@@ -76,15 +79,85 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final resident = widget.controller.user?.resident;
+
     return Scaffold(
       appBar: const KayAnlogAppBar(title: 'File Blotter Request'),
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Lupon Mediation Info Banner
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.amberSoft,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.amber.withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.gavel_rounded, color: AppColors.amberDark, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Lupon Tagapamayapa · Free Filing',
+                            style: AppText.fieldLabel.copyWith(color: AppColors.amberDark),
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Barangay staff will verify your filing and schedule an official mediation session at the Barangay Hall.',
+                            style: AppText.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Verified Complainant Card
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.primaryBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Complainant: ${resident?.fullName ?? widget.controller.user?.name ?? ''}',
+                      style: AppText.cardTitle,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${resident?.residentCode ?? 'Verified'} · ${resident?.address ?? 'Barangay Kay-Anlog'}',
+                      style: AppText.caption.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
               if (_error != null) ...[
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -93,7 +166,19 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.dangerBorder),
                   ),
-                  child: Text(_error!, style: AppText.captionBold.copyWith(color: AppColors.danger)),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _error!,
+                          style: AppText.captionBold.copyWith(color: AppColors.danger),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 14),
               ],
@@ -104,7 +189,7 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   hintText: 'Leave blank if unknown',
-                  prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
+                  prefixIcon: Icon(Icons.person_outline_rounded, size: 20, color: AppColors.muted),
                 ),
               ),
               const SizedBox(height: 16),
@@ -140,7 +225,7 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
                             )
                           : const Text('Submit Blotter'),
                     ),

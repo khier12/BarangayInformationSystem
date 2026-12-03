@@ -282,6 +282,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                             controller: widget.controller,
                             service: svc,
                             onGoToRequests: widget.onGoToRequests,
+                            onGoToHome: widget.onBackToHome,
                           ),
                         ),
                       );
@@ -318,6 +319,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         builder: (_) => RequestBlotterScreen(
                           controller: widget.controller,
                           onGoToRequests: widget.onGoToRequests,
+                          onGoToHome: widget.onBackToHome,
                         ),
                       ),
                     );
@@ -345,6 +347,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         builder: (_) => ReportIncidentScreen(
                           controller: widget.controller,
                           onGoToRequests: widget.onGoToRequests,
+                          onGoToHome: widget.onBackToHome,
                         ),
                       ),
                     );

@@ -13,10 +13,12 @@ class ReportIncidentScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onGoToRequests,
+    this.onGoToHome,
   });
 
   final AppController controller;
   final VoidCallback onGoToRequests;
+  final VoidCallback? onGoToHome;
 
   @override
   State<ReportIncidentScreen> createState() => _ReportIncidentScreenState();
@@ -53,9 +55,9 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
     super.dispose();
   }
 
-  Future<void> _pickPhoto() async {
+  Future<void> _pickPhotoFrom(ImageSource source) async {
     try {
-      final picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+      final picked = await _picker.pickImage(source: source, imageQuality: 80);
       if (picked != null && mounted) {
         setState(() => _evidence = picked);
       }
@@ -65,6 +67,55 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
           SnackBar(content: Text('Could not select photo: $e')),
         );
       }
+    }
+  }
+
+  Future<void> _choosePhotoSource() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('Attach Photo Evidence', style: AppText.section),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(ctx).pop(ImageSource.camera),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: const Text('Take Photo with Camera'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(ctx).pop(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
+                label: const Text('Choose from Photo Gallery'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source != null) {
+      await _pickPhotoFrom(source);
     }
   }
 
@@ -104,6 +155,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
               ('Photo Evidence', report.hasEvidence ? (report.evidenceOriginalName ?? 'Attached') : 'None'),
             ],
             onTrackPressed: widget.onGoToRequests,
+            onHomePressed: widget.onGoToHome,
           ),
         ),
       );
@@ -192,10 +244,20 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                   decoration: BoxDecoration(
                     color: AppColors.dangerSoft,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.dangerBorder),
                   ),
-                  child: Text(
-                    _error!,
-                    style: AppText.captionBold.copyWith(color: AppColors.danger, fontWeight: FontWeight.w600),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _error!,
+                          style: AppText.captionBold.copyWith(color: AppColors.danger, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -259,15 +321,16 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Attach Photo Evidence Box (1:1 match to Screens/08)
+              // Attach Photo Evidence Box with Camera/Gallery picker & Remove action
               Material(
                 color: _evidence != null ? AppColors.primarySoft : AppColors.surfaceMuted,
                 borderRadius: BorderRadius.circular(14),
+                clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(14),
-                  onTap: _pickPhoto,
+                  onTap: _choosePhotoSource,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
@@ -288,13 +351,28 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                               ? 'Attached: ${_evidence!.name}'
                               : 'Attach Photo Evidence (Optional)',
                           textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: AppText.fieldLabel,
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          _evidence != null ? 'Tap to change photo' : 'JPG or PNG · Max 20 MB',
+                          _evidence != null
+                              ? 'Tap to replace · Camera or Gallery'
+                              : 'Camera or Gallery · JPG/PNG up to 20 MB',
                           style: AppText.caption,
                         ),
+                        if (_evidence != null) ...[
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: () => setState(() => _evidence = null),
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.danger),
+                            label: Text(
+                              'Remove Photo',
+                              style: AppText.captionBold.copyWith(color: AppColors.danger),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

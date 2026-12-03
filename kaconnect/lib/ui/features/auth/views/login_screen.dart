@@ -163,7 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    const Text('Official Email or Mobile Number', style: AppText.fieldLabel),
+                    const Text('Email Address', style: AppText.fieldLabel),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _emailController,
@@ -238,7 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.onDark),
                             )
                           : const Text('Sign In to Kay-Anlog Connect'),
                     ),

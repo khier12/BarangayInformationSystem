@@ -19,6 +19,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  bool _obscurePassword = true;
+  bool _obscureConfirm = true;
   bool _submitting = false;
   String? _errorMessage;
 
@@ -64,6 +66,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       appBar: const KayAnlogAppBar(title: 'Create Verified Account'),
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(20),
         child: Form(
           key: _formKey,
@@ -100,9 +103,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.dangerBorder),
                   ),
-                  child: Text(
-                    _errorMessage!,
-                    style: AppText.captionBold.copyWith(color: AppColors.danger),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: AppText.captionBold.copyWith(color: AppColors.danger),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -144,11 +156,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 6),
               TextFormField(
                 controller: _passwordController,
-                obscureText: true,
+                obscureText: _obscurePassword,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Create a strong password',
-                  prefixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: AppColors.muted),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: AppColors.muted),
+                  suffixIcon: TextButton(
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(60, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: Text(
+                      _obscurePassword ? 'Show' : 'Hide',
+                      style: AppText.fieldLabel.copyWith(color: AppColors.primary),
+                    ),
+                  ),
                 ),
                 validator: (v) =>
                     (v == null || v.length < 8) ? 'Password must be at least 8 characters.' : null,
@@ -158,12 +181,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 6),
               TextFormField(
                 controller: _confirmController,
-                obscureText: true,
+                obscureText: _obscureConfirm,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Re-enter your password',
-                  prefixIcon: Icon(Icons.lock_reset_rounded, size: 20, color: AppColors.muted),
+                  prefixIcon: const Icon(Icons.lock_reset_rounded, size: 20, color: AppColors.muted),
+                  suffixIcon: TextButton(
+                    onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(60, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: Text(
+                      _obscureConfirm ? 'Show' : 'Hide',
+                      style: AppText.fieldLabel.copyWith(color: AppColors.primary),
+                    ),
+                  ),
                 ),
                 validator: (v) =>
                     v != _passwordController.text ? 'Passwords do not match.' : null,
@@ -175,7 +209,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.onDark),
                       )
                     : const Text('Verify & Create Account'),
               ),

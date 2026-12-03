@@ -16,6 +16,7 @@ class ConfirmationScreen extends StatelessWidget {
     required this.qrPayload,
     required this.details,
     required this.onTrackPressed,
+    this.onHomePressed,
   });
 
   final String title;
@@ -27,6 +28,7 @@ class ConfirmationScreen extends StatelessWidget {
   final String qrPayload;
   final List<(String, String)> details;
   final VoidCallback onTrackPressed;
+  final VoidCallback? onHomePressed;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +57,7 @@ class ConfirmationScreen extends StatelessWidget {
                         color: AppColors.primary,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.check_rounded, color: Colors.white, size: 32),
+                      child: const Icon(Icons.check_rounded, color: AppColors.onDark, size: 32),
                     ),
                   ),
                 ),
@@ -75,9 +77,16 @@ class ConfirmationScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('DIGITAL PICKUP PASS', style: AppText.overline),
+                        const Expanded(
+                          child: Text(
+                            'DIGITAL PICKUP PASS',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.overline,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         StatusBadge(label: statusLabel, tone: StatusTone.success),
                       ],
                     ),
@@ -162,7 +171,10 @@ class ConfirmationScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               OutlinedButton(
-                onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                onPressed: () {
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                  onHomePressed?.call();
+                },
                 child: const Text('Back to Home Dashboard'),
               ),
             ],

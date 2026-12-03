@@ -12,11 +12,13 @@ class RequestCertificateScreen extends StatefulWidget {
     required this.controller,
     this.initialType,
     required this.onGoToRequests,
+    this.onGoToHome,
   });
 
   final AppController controller;
   final String? initialType;
   final VoidCallback onGoToRequests;
+  final VoidCallback? onGoToHome;
 
   @override
   State<RequestCertificateScreen> createState() => _RequestCertificateScreenState();
@@ -111,6 +113,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
               ('SMS Updates', resident?.contactNumber ?? widget.controller.user?.email ?? '-'),
             ],
             onTrackPressed: widget.onGoToRequests,
+            onHomePressed: widget.onGoToHome,
           ),
         ),
       );
@@ -142,12 +145,18 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Step 2 of 2 · Confirm Details',
-                    style: AppText.captionBold.copyWith(color: AppColors.primary),
+                  Expanded(
+                    child: Text(
+                      widget.initialType != null
+                          ? 'Step 2 of 2 · Confirm Details'
+                          : 'Confirm Certificate Details',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.captionBold.copyWith(color: AppColors.primary),
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   const StatusBadge(label: 'Verified Profile', tone: StatusTone.success),
                 ],
               ),
@@ -186,9 +195,18 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.dangerBorder),
                   ),
-                  child: Text(
-                    _error!,
-                    style: AppText.captionBold.copyWith(color: AppColors.danger),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _error!,
+                          style: AppText.captionBold.copyWith(color: AppColors.danger),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -197,12 +215,13 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
               const Text('Document Type *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: services.any((s) => s.type == _selectedType) ? _selectedType : null,
                 items: services
                     .map(
                       (s) => DropdownMenuItem<String>(
                         value: s.type,
-                        child: Text(s.type),
+                        child: Text(s.type, overflow: TextOverflow.ellipsis),
                       ),
                     )
                     .toList(),
@@ -218,9 +237,15 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
               const Text('Purpose of Request *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _selectedPurpose,
                 items: _purposeOptions
-                    .map((p) => DropdownMenuItem<String>(value: p, child: Text(p)))
+                    .map(
+                      (p) => DropdownMenuItem<String>(
+                        value: p,
+                        child: Text(p, overflow: TextOverflow.ellipsis),
+                      ),
+                    )
                     .toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedPurpose = val);
@@ -241,9 +266,15 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
               const Text('Claim Option *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _selectedClaimOption,
                 items: _claimOptions
-                    .map((c) => DropdownMenuItem<String>(value: c, child: Text(c)))
+                    .map(
+                      (c) => DropdownMenuItem<String>(
+                        value: c,
+                        child: Text(c, overflow: TextOverflow.ellipsis),
+                      ),
+                    )
                     .toList(),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedClaimOption = val);
@@ -310,7 +341,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
                             )
                           : const Text('Submit Request'),
                     ),
