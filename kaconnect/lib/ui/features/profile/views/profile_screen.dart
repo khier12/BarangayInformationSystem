@@ -407,253 +407,440 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = widget.controller.user;
     final res = user?.resident;
     final hh = res?.household;
+    final totalRequests = widget.controller.requests.length;
+    final totalIncidents = widget.controller.incidents.length;
 
     return Scaffold(
-      appBar: const KayAnlogAppBar(
-        title: 'My Profile & Digital ID',
-        showBackButton: false,
-      ),
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: () => widget.controller.refreshAll(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          padding: const EdgeInsets.only(bottom: 28),
           children: [
-            // Deep Forest Verified Digital Resident ID Card (1:1 match to Screens/09)
+            // Rounded Deep Forest Hero Header with Embedded Official Digital Resident ID
             Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
+                color: AppColors.deepForest,
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(24),
+                  bottomRight: Radius.circular(24),
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.deepForest.withValues(alpha: 0.2),
+                    color: AppColors.deepForest.withValues(alpha: 0.16),
                     blurRadius: 16,
                     offset: const Offset(0, 6),
                   ),
                 ],
               ),
-              child: Material(
-                color: AppColors.deepForest,
-                borderRadius: BorderRadius.circular(18),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => _showDigitalIdQr(context),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  const BrandSeal(size: 22),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      'BARANGAY KAY-ANLOG DIGITAL ID',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppText.overline.copyWith(
-                                        color: AppColors.onDarkMuted,
-                                        letterSpacing: 0.7,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppColors.primarySoft,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Text(
-                                'Verified',
-                                style: AppText.badge.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 28,
-                              backgroundColor: AppColors.primary,
-                              child: Text(
-                                res?.initials ?? 'KA',
-                                style: AppText.appBar.copyWith(color: AppColors.onDark),
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    res?.fullName ?? user?.name ?? 'Verified Resident',
-                                    style: AppText.appBar.copyWith(color: AppColors.onDark),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    '${res?.residentCode ?? 'RES-VERIFIED'} · ${(res?.isVoter ?? false) ? 'Registered Voter' : 'Resident'}',
-                                    style: AppText.caption.copyWith(color: AppColors.onDarkSubtle),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    res?.address ?? 'Barangay Kay-Anlog, Calamba City',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.qr_code_2_rounded, color: AppColors.onDarkMuted, size: 26),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                MediaQuery.of(context).padding.top + 18,
+                20,
+                22,
               ),
-            ),
-
-            const SizedBox(height: 14),
-
-            // Household Record Card (1:1 match to Screens/09)
-            FigmaCard(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          hh != null ? 'Household ${hh.householdNumber}' : 'Household Record',
-                          style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          hh != null
-                              ? '${hh.membersCount ?? 1} registered family members · Head: ${hh.householdHead}'
-                              : 'Linked to Barangay Kay-Anlog census',
-                          style: AppText.caption,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const StatusBadge(label: 'Active', tone: StatusTone.info),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 20),
-            const Text('Account & Preferences', style: AppText.section),
-            const SizedBox(height: 10),
-
-            // Clean Minimal Grouped Preferences Card (1:1 match to Screens/09)
-            FigmaCard(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _cleanMenuRow(
-                    title: 'Personal Details & Contact',
-                    subtitle: res?.contactNumber ?? user?.email ?? '',
-                    onTap: () => _showPersonalDetails(context),
-                  ),
-                  const Divider(height: 1, color: AppColors.border),
-                  InkWell(
-                    onTap: () {
-                      setState(() => _alertsEnabled = !_alertsEnabled);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            _alertsEnabled ? 'Request alerts enabled.' : 'Request alerts paused.',
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'My Profile',
+                              style: AppText.pageTitle.copyWith(color: AppColors.onDark),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Verified Barangay Kay-Anlog Resident',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.caption.copyWith(
+                                color: AppColors.onDarkMuted,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Material(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(13),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(13),
+                          onTap: () => _showDigitalIdQr(context),
+                          child: const SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Icon(
+                              Icons.qr_code_2_rounded,
+                              color: AppColors.onDark,
+                              size: 24,
+                            ),
                           ),
                         ),
-                      );
-                    },
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 60),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        child: Row(
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Embedded Official Digital Resident ID Card
+                  Material(
+                    color: AppColors.onDark.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(18),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => _showDigitalIdQr(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: AppColors.primaryBorder.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('SMS & Push Request Alerts', style: AppText.cardTitle),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    _alertsEnabled ? 'Enabled for status & pickup updates' : 'Paused',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppText.caption,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      const BrandSeal(size: 24),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          'BARANGAY KAY-ANLOG DIGITAL ID',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppText.overline.copyWith(
+                                            color: AppColors.onDarkMuted,
+                                            letterSpacing: 0.7,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Switch.adaptive(
-                              value: _alertsEnabled,
-                              activeTrackColor: AppColors.primary,
-                              onChanged: (val) {
-                                setState(() => _alertsEnabled = val);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      _alertsEnabled ? 'Request alerts enabled.' : 'Request alerts paused.',
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primarySoft,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    'Verified',
+                                    style: AppText.badge.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                );
-                              },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 15),
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(2.5),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: AppColors.primaryBorder.withValues(alpha: 0.6),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: CircleAvatar(
+                                    radius: 26,
+                                    backgroundColor: AppColors.primary,
+                                    child: Text(
+                                      res?.initials ?? 'KA',
+                                      style: AppText.appBar.copyWith(color: AppColors.onDark),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        res?.fullName ?? user?.name ?? 'Verified Resident',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppText.appBar.copyWith(color: AppColors.onDark),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        '${res?.residentCode ?? 'RES-VERIFIED'} · ${(res?.isVoter ?? false) ? 'Registered Voter' : 'Resident'}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppText.caption.copyWith(color: AppColors.onDarkSubtle),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        res?.address ?? 'Barangay Kay-Anlog, Calamba City',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.qr_code_scanner_rounded, color: AppColors.onDark, size: 17),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Tap to display scannable Digital QR ID',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.captionBold.copyWith(color: AppColors.onDark),
+                                    ),
+                                  ),
+                                  const Icon(Icons.arrow_forward_rounded, color: AppColors.onDark, size: 16),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.border),
-                  _cleanMenuRow(
-                    title: 'Change Account Password',
-                    subtitle: 'Update your account password',
-                    onTap: () => _showChangePasswordDialog(context),
-                  ),
-                  const Divider(height: 1, color: AppColors.border),
-                  _cleanMenuRow(
-                    title: 'Data Privacy (RA 10173)',
-                    subtitle: 'View Policy',
-                    onTap: () => _showPrivacyModal(context),
-                  ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Quick Resident Summary Strip
+                  FigmaCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _ProfileStatItem(
+                            icon: Icons.description_outlined,
+                            iconColor: AppColors.primary,
+                            value: '$totalRequests',
+                            label: 'Requests',
+                          ),
+                        ),
+                        Container(width: 1, height: 34, color: AppColors.border),
+                        Expanded(
+                          child: _ProfileStatItem(
+                            icon: Icons.campaign_outlined,
+                            iconColor: AppColors.amberDark,
+                            value: '$totalIncidents',
+                            label: 'Incidents',
+                          ),
+                        ),
+                        Container(width: 1, height: 34, color: AppColors.border),
+                        Expanded(
+                          child: _ProfileStatItem(
+                            icon: Icons.how_to_vote_outlined,
+                            iconColor: AppColors.info,
+                            value: (res?.isVoter ?? false) ? 'Voter' : 'Non-Voter',
+                            label: 'Status',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
-            // Soft-pink centered Sign Out button with confirmation dialog
-            SizedBox(
-              height: 52,
-              child: OutlinedButton(
-                onPressed: () => _confirmSignOut(context),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: AppColors.dangerSoft,
-                  foregroundColor: AppColors.danger,
-                  side: const BorderSide(color: AppColors.dangerBorder),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-                ),
-                child: const Text('Sign Out of Account'),
+                  const SizedBox(height: 14),
+
+                  // Household Record Card with Icon Badge
+                  FigmaCard(
+                    padding: const EdgeInsets.all(15),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: AppColors.infoSoft,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(Icons.home_work_outlined, color: AppColors.info, size: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                hh != null ? 'Household ${hh.householdNumber}' : 'Household Record',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                hh != null
+                                    ? '${hh.membersCount ?? 1} registered family members · Head: ${hh.householdHead}'
+                                    : 'Linked to Barangay Kay-Anlog census',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.caption,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const StatusBadge(label: 'Active', tone: StatusTone.info),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 22),
+                  const Text('Account & Preferences', style: AppText.section),
+                  const SizedBox(height: 10),
+
+                  // Grouped Preferences Card with Color-Coded Icons
+                  FigmaCard(
+                    child: Column(
+                      children: [
+                        _cleanMenuRow(
+                          icon: Icons.person_outline_rounded,
+                          iconBg: AppColors.primarySoft,
+                          iconColor: AppColors.primary,
+                          title: 'Personal Details & Contact',
+                          subtitle: res?.contactNumber ?? user?.email ?? '',
+                          onTap: () => _showPersonalDetails(context),
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        InkWell(
+                          onTap: () {
+                            setState(() => _alertsEnabled = !_alertsEnabled);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  _alertsEnabled ? 'Request alerts enabled.' : 'Request alerts paused.',
+                                ),
+                              ),
+                            );
+                          },
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 62),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.infoSoft,
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    child: const Icon(
+                                      Icons.notifications_active_outlined,
+                                      color: AppColors.info,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('SMS & Push Request Alerts', style: AppText.cardTitle),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _alertsEnabled ? 'Enabled for status & pickup updates' : 'Paused',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppText.caption,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Switch.adaptive(
+                                    value: _alertsEnabled,
+                                    activeTrackColor: AppColors.primary,
+                                    onChanged: (val) {
+                                      setState(() => _alertsEnabled = val);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            _alertsEnabled ? 'Request alerts enabled.' : 'Request alerts paused.',
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        _cleanMenuRow(
+                          icon: Icons.lock_outline_rounded,
+                          iconBg: AppColors.amberSoft,
+                          iconColor: AppColors.amberDark,
+                          title: 'Change Account Password',
+                          subtitle: 'Update your account password',
+                          onTap: () => _showChangePasswordDialog(context),
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        _cleanMenuRow(
+                          icon: Icons.verified_user_outlined,
+                          iconBg: AppColors.primarySoft,
+                          iconColor: AppColors.primary,
+                          title: 'Data Privacy (RA 10173)',
+                          subtitle: 'View Barangay Kay-Anlog privacy policy',
+                          onTap: () => _showPrivacyModal(context),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Soft-pink centered Sign Out button with icon & confirmation dialog
+                  SizedBox(
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _confirmSignOut(context),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: AppColors.dangerSoft,
+                        foregroundColor: AppColors.danger,
+                        side: const BorderSide(color: AppColors.dangerBorder),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                      ),
+                      icon: const Icon(Icons.logout_rounded, size: 20),
+                      label: const Text('Sign Out of Account'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Kay-Anlog Connect · Barangay Kay-Anlog, Calamba City',
+                    textAlign: TextAlign.center,
+                    style: AppText.caption,
+                  ),
+                ],
               ),
             ),
           ],
@@ -663,7 +850,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+class _ProfileStatItem extends StatelessWidget {
+  const _ProfileStatItem({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.label,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18, color: iconColor),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.badge.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500),
+        ),
+      ],
+    );
+  }
+}
+
 Widget _cleanMenuRow({
+  required IconData icon,
+  required Color iconBg,
+  required Color iconColor,
   required String title,
   required String subtitle,
   required VoidCallback onTap,
@@ -671,11 +899,21 @@ Widget _cleanMenuRow({
   return InkWell(
     onTap: onTap,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 60),
+      constraints: const BoxConstraints(minHeight: 62),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         child: Row(
           children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: iconColor, size: 20),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
