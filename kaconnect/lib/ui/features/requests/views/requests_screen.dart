@@ -6,7 +6,6 @@ import '../../../../data/models/models.dart';
 import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
-import '../../incidents/views/report_incident_screen.dart';
 import '../../services/views/request_certificate_screen.dart';
 
 class RequestsScreen extends StatefulWidget {
@@ -42,7 +41,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
       ),
       builder: (_) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.74,
+        initialChildSize: 0.72,
         maxChildSize: 0.92,
         builder: (_, scroll) => ListView(
           controller: scroll,
@@ -62,16 +61,6 @@ class _RequestsScreenState extends State<RequestsScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerSoft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.report_problem_outlined, color: AppColors.danger, size: 22),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,7 +78,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 StatusBadge(label: incident.status),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             FigmaCard(
               padding: const EdgeInsets.all(15),
               child: Column(
@@ -100,7 +89,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   _kv('Confidentiality', incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard'),
                   if (incident.hasEvidence) _kv('Evidence', incident.evidenceOriginalName ?? 'Attached'),
                   const Divider(height: 20, color: AppColors.border),
-                  Text('Incident Details', style: AppText.captionBold.copyWith(color: AppColors.muted)),
+                  Text('Details', style: AppText.captionBold.copyWith(color: AppColors.muted)),
                   const SizedBox(height: 5),
                   Text(incident.description, style: AppText.body),
                 ],
@@ -108,7 +97,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
             ),
             if (incident.updates.isNotEmpty) ...[
               const SizedBox(height: 18),
-              const Text('Live Response Timeline', style: AppText.section),
+              const Text('Response Timeline', style: AppText.section),
               const SizedBox(height: 10),
               FigmaCard(
                 padding: const EdgeInsets.all(14),
@@ -122,10 +111,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: const EdgeInsets.only(top: 4),
+                            padding: const EdgeInsets.only(top: 5),
                             child: Container(
-                              width: 10,
-                              height: 10,
+                              width: 8,
+                              height: 8,
                               decoration: BoxDecoration(
                                 color: i == 0 ? AppColors.primary : AppColors.primaryBorder,
                                 shape: BoxShape.circle,
@@ -194,7 +183,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
       }
     }
 
-    // Unified Recent Activity (requests + incidents sorted by most recent)
+    // Unified Recent History (requests + incidents sorted by most recent)
     final historyEntries = <_HistoryEntry>[];
     if (_filter != 'Incidents') {
       for (final r in requests) {
@@ -246,7 +235,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 28),
           children: [
-            // Rounded Deep Forest Hero Header with Interactive Status KPI Strip
+            // Clean Compact Rounded Deep Forest Header
             Container(
               decoration: BoxDecoration(
                 color: AppColors.deepForest,
@@ -268,95 +257,57 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 20,
                 20,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'My Requests',
-                              style: AppText.pageTitle.copyWith(color: AppColors.onDark),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Track document progress, fees & incident reports',
-                              style: AppText.caption.copyWith(
-                                color: AppColors.onDarkMuted,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'My Requests',
+                          style: AppText.pageTitle.copyWith(color: AppColors.onDark),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Material(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(13),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(13),
-                          onTap: () => widget.controller.refreshAll(),
-                          child: SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: widget.controller.isLoadingDashboard
-                                ? const Center(
-                                    child: SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.2,
-                                        color: AppColors.onDark,
-                                      ),
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.refresh_rounded,
-                                    color: AppColors.onDark,
-                                    size: 24,
-                                  ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Track your certificates, payments & reports',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.caption.copyWith(
+                            color: AppColors.onDarkMuted,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  // 3-Column Interactive Status Summary Strip
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _StatusKpiTile(
-                          label: 'In Review',
-                          count: inReviewCount,
-                          dotColor: AppColors.amber,
-                          selected: _filter == 'In Review',
-                          onTap: () => setState(() => _filter = _filter == 'In Review' ? 'All' : 'In Review'),
-                        ),
+                  const SizedBox(width: 10),
+                  Material(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(13),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(13),
+                      onTap: () => widget.controller.refreshAll(),
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: widget.controller.isLoadingDashboard
+                            ? const Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: AppColors.onDark,
+                                  ),
+                                ),
+                              )
+                            : const Icon(
+                                Icons.refresh_rounded,
+                                color: AppColors.onDark,
+                                size: 22,
+                              ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _StatusKpiTile(
-                          label: 'Ready / Pay',
-                          count: readyCount,
-                          dotColor: AppColors.infoSoft,
-                          selected: _filter == 'Ready',
-                          onTap: () => setState(() => _filter = _filter == 'Ready' ? 'All' : 'Ready'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _StatusKpiTile(
-                          label: 'Completed',
-                          count: completedCount,
-                          dotColor: AppColors.primaryBorder,
-                          selected: _filter == 'Completed',
-                          onTap: () => setState(() => _filter = _filter == 'Completed' ? 'All' : 'Completed'),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -364,7 +315,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
             const SizedBox(height: 16),
 
-            // Horizontal Filter Chips with Live Counts
+            // Single Clean Filter Row with Counts
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -374,7 +325,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   final selected = key == _filter;
                   final label = count > 0 || key == 'All' ? '$key ($count)' : key;
                   return Padding(
-                    padding: const EdgeInsets.only(right: 10),
+                    padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
                       label: Text(label),
                       selected: selected,
@@ -394,72 +345,44 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 }).toList(),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
 
-            // Featured Active Request Card with Visual Stepper
             if (featured != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
                 child: _FeaturedStepperCard(
                   request: featured,
                   onTap: () => _openRequestDetail(featured!),
                 ),
               ),
 
-            // Recent Activity Section
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Recent Activity',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.section,
-                        ),
-                      ),
-                      if (historyEntries.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        Text(
-                          '${historyEntries.length} ${historyEntries.length == 1 ? 'record' : 'records'}',
-                          style: AppText.caption,
-                        ),
-                      ],
-                    ],
-                  ),
+                  const Text('Recent Activity', style: AppText.section),
                   const SizedBox(height: 10),
                   if (historyEntries.isEmpty && featured == null)
                     FigmaCard(
                       padding: const EdgeInsets.all(24),
                       child: Column(
                         children: [
-                          Container(
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Icon(
-                              _filter == 'All' ? Icons.assignment_outlined : Icons.filter_alt_off_outlined,
-                              size: 28,
-                              color: AppColors.primary,
-                            ),
+                          Icon(
+                            _filter == 'All' ? Icons.assignment_outlined : Icons.filter_alt_off_outlined,
+                            size: 32,
+                            color: AppColors.muted,
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           Text(
-                            _filter == 'All' ? 'No requests or reports yet' : 'No "$_filter" records',
+                            _filter == 'All' ? 'No requests yet' : 'No "$_filter" records',
                             style: AppText.cardTitle,
                           ),
                           const SizedBox(height: 4),
                           Text(
                             _filter == 'All'
-                                ? 'Your submitted barangay certificates, blotters, and incident reports will appear here.'
-                                : 'Try switching back to All to see your other barangay records.',
+                                ? 'Submitted certificates, blotters, and incident reports appear here.'
+                                : 'Switch back to All to view your other records.',
                             textAlign: TextAlign.center,
                             style: AppText.caption,
                           ),
@@ -467,26 +390,18 @@ class _RequestsScreenState extends State<RequestsScreen> {
                             const SizedBox(height: 14),
                             OutlinedButton(
                               onPressed: () => setState(() => _filter = 'All'),
-                              child: const Text('Show All Records'),
+                              child: const Text('Show All'),
                             ),
                           ],
                         ],
                       ),
                     )
                   else if (historyEntries.isEmpty)
-                    FigmaCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.check_circle_outline_rounded, color: AppColors.primary, size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Your latest matching request is highlighted above.',
-                              style: AppText.caption,
-                            ),
-                          ),
-                        ],
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        'No older requests in this filter.',
+                        style: AppText.caption,
                       ),
                     )
                   else
@@ -499,13 +414,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
                           child: Row(
                             children: [
                               Container(
-                                width: 44,
-                                height: 44,
+                                width: 42,
+                                height: 42,
                                 decoration: BoxDecoration(
                                   color: item.iconBg,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(11),
                                 ),
-                                child: Icon(item.icon, color: item.iconColor, size: 22),
+                                child: Icon(item.icon, color: item.iconColor, size: 20),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -530,15 +445,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
                               ),
                               const SizedBox(width: 8),
                               StatusBadge(label: item.status),
-                              const SizedBox(width: 4),
-                              const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
                             ],
                           ),
                         ),
                       ),
                     ),
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
+                  const SizedBox(height: 12),
+                  FilledButton(
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -550,98 +463,12 @@ class _RequestsScreenState extends State<RequestsScreen> {
                         ),
                       );
                     },
-                    icon: const Icon(Icons.add_circle_outline_rounded, size: 20),
-                    label: const Text('Request New Certificate'),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ReportIncidentScreen(
-                            controller: widget.controller,
-                            onGoToRequests: widget.onGoToRequests,
-                            onGoToHome: widget.onBackToHome,
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.campaign_outlined, size: 20, color: AppColors.primary),
-                    label: const Text('Report Community Incident'),
+                    child: const Text('+ Request New Certificate'),
                   ),
                 ],
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusKpiTile extends StatelessWidget {
-  const _StatusKpiTile({
-    required this.label,
-    required this.count,
-    required this.dotColor,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final int count;
-  final Color dotColor;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? AppColors.primary
-          : AppColors.onDark.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primaryBorder
-                  : AppColors.onDark.withValues(alpha: 0.12),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.badge.copyWith(color: AppColors.onDarkSubtle),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '$count',
-                style: AppText.appBar.copyWith(color: AppColors.onDark),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -692,65 +519,21 @@ class _FeaturedStepperCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: needsPay ? AppColors.amber : AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'ACTIVE REQUEST',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.overline.copyWith(
-                          color: needsPay ? AppColors.amberDark : AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  request.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.section,
                 ),
               ),
               const SizedBox(width: 8),
               StatusBadge(label: request.status),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: request.isCertificate ? AppColors.primarySoft : AppColors.amberSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  request.isCertificate ? Icons.description_outlined : Icons.gavel_rounded,
-                  color: request.isCertificate ? AppColors.primary : AppColors.amberDark,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(request.title, style: AppText.section),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Ref #${request.referenceNumber} · ${formatShortDate(request.createdAt)}',
-                      style: AppText.caption,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const SizedBox(height: 3),
+          Text(
+            'Ref #${request.referenceNumber} · ${formatShortDate(request.createdAt)}',
+            style: AppText.caption,
           ),
           const SizedBox(height: 16),
           _ProgressStepper(
@@ -758,36 +541,12 @@ class _FeaturedStepperCard extends StatelessWidget {
             readyLabel: request.status == 'Completed' ? 'Released' : 'Ready',
           ),
           const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: needsPay ? AppColors.amberSoft : AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  needsPay ? Icons.payments_outlined : Icons.qr_code_2_rounded,
-                  size: 18,
-                  color: needsPay ? AppColors.amberDark : AppColors.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    needsPay
-                        ? 'Settle fee (${request.feeLabel}) & open QR Pass'
-                        : 'Open Digital QR Pickup Pass',
-                    style: AppText.captionBold.copyWith(
-                      color: needsPay ? AppColors.amberDark : AppColors.primary,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 17,
-                  color: needsPay ? AppColors.amberDark : AppColors.primary,
-                ),
-              ],
+          Text(
+            needsPay
+                ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
+                : 'Tap to view Digital QR Pass →',
+            style: AppText.captionBold.copyWith(
+              color: needsPay ? AppColors.amberDark : AppColors.primary,
             ),
           ),
         ],
@@ -796,7 +555,7 @@ class _FeaturedStepperCard extends StatelessWidget {
   }
 }
 
-/// Connected 3-step visual progress indicator shared by the featured card and detail sheet.
+/// Clean connected 3-step visual progress indicator.
 class _ProgressStepper extends StatelessWidget {
   const _ProgressStepper({required this.step, this.readyLabel = 'Ready'});
 
@@ -813,8 +572,8 @@ class _ProgressStepper extends StatelessWidget {
       return Column(
         children: [
           Container(
-            width: 26,
-            height: 26,
+            width: 24,
+            height: 24,
             decoration: BoxDecoration(
               color: completed
                   ? AppColors.primary
@@ -827,7 +586,7 @@ class _ProgressStepper extends StatelessWidget {
             ),
             child: Center(
               child: completed
-                  ? const Icon(Icons.check_rounded, size: 15, color: AppColors.onDark)
+                  ? const Icon(Icons.check_rounded, size: 14, color: AppColors.onDark)
                   : Text(
                       '$index',
                       style: AppText.badge.copyWith(
@@ -836,7 +595,7 @@ class _ProgressStepper extends StatelessWidget {
                     ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 5),
           Text(
             label,
             textAlign: TextAlign.center,
@@ -852,9 +611,9 @@ class _ProgressStepper extends StatelessWidget {
     Widget connector(bool filled) {
       return Expanded(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.only(bottom: 18),
           child: Container(
-            height: 3,
+            height: 2.5,
             decoration: BoxDecoration(
               color: filled ? AppColors.primary : AppColors.surfaceMuted,
               borderRadius: BorderRadius.circular(99),
@@ -915,7 +674,7 @@ Future<void> showRequestDetailSheet(
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.8,
+        initialChildSize: 0.78,
         maxChildSize: 0.94,
         builder: (_, scroll) => ListView(
           controller: scroll,
@@ -969,24 +728,16 @@ Future<void> showRequestDetailSheet(
                 children: [
                   const Text('DIGITAL QR PICKUP PASS', style: AppText.overline),
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: SizedBox(
-                      width: 140,
-                      height: 140,
-                      child: QrImageView(
-                        data: current.qrPayload,
-                        size: 140,
-                        eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
-                        dataModuleStyle: const QrDataModuleStyle(
-                          dataModuleShape: QrDataModuleShape.square,
-                          color: AppColors.deepForest,
-                        ),
+                  SizedBox(
+                    width: 140,
+                    height: 140,
+                    child: QrImageView(
+                      data: current.qrPayload,
+                      size: 140,
+                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: AppColors.deepForest,
                       ),
                     ),
                   ),

@@ -91,49 +91,7 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Lupon Mediation Info Banner
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.amberSoft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.amber.withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.gavel_rounded, color: AppColors.amberDark, size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Lupon Tagapamayapa · Free Filing',
-                            style: AppText.fieldLabel.copyWith(color: AppColors.amberDark),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Barangay staff will verify your filing and schedule an official mediation session at the Barangay Hall.',
-                            style: AppText.caption,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Verified Complainant Card
+              // Single Clean Complainant & Free Filing Card
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -144,14 +102,24 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Complainant: ${resident?.fullName ?? widget.controller.user?.name ?? ''}',
-                      style: AppText.cardTitle,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            resident?.fullName ?? widget.controller.user?.name ?? 'Verified Resident',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.cardTitle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const StatusBadge(label: 'Free Filing', tone: StatusTone.success),
+                      ],
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      '${resident?.residentCode ?? 'Verified'} · ${resident?.address ?? 'Barangay Kay-Anlog'}',
-                      style: AppText.caption.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+                    const Text(
+                      'Reviewed by Barangay Kay-Anlog Lupon for official mediation scheduling.',
+                      style: AppText.caption,
                     ),
                   ],
                 ),
@@ -209,28 +177,15 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
                 },
               ),
               const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _submitting ? null : _submit,
-                      child: _submitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
-                            )
-                          : const Text('Submit Blotter'),
-                    ),
-                  ),
-                ],
+              FilledButton(
+                onPressed: _submitting ? null : _submit,
+                child: _submitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
+                      )
+                    : const Text('Submit Blotter'),
               ),
             ],
           ),

@@ -4,7 +4,6 @@ import '../../../../data/models/models.dart';
 import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
-import '../../incidents/views/report_incident_screen.dart';
 import 'certificate_detail_screen.dart';
 import 'request_blotter_screen.dart';
 
@@ -59,12 +58,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
           s.subtitle.toLowerCase().contains(q);
     }).toList();
 
-    final showCommunitySection = _selectedCategory == 'All' &&
+    final showBlotter = _selectedCategory == 'All' &&
         (q.isEmpty ||
-            'blotter mediation lupon dispute complaint incident report tanod'.contains(q) ||
+            'blotter mediation lupon dispute complaint'.contains(q) ||
             q.contains('blotter') ||
-            q.contains('incident') ||
-            q.contains('report') ||
             q.contains('mediation'));
 
     return Scaffold(
@@ -75,7 +72,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.only(bottom: 28),
           children: [
-            // Rounded Deep Forest Hero Header (cohesive with Home Dashboard)
+            // Clean Rounded Deep Forest Header with Live Search
             Container(
               decoration: BoxDecoration(
                 color: AppColors.deepForest,
@@ -100,40 +97,26 @@ class _ServicesScreenState extends State<ServicesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Barangay Services',
-                              style: AppText.pageTitle.copyWith(color: AppColors.onDark),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Official certificates, clearances & community filing',
-                              style: AppText.caption.copyWith(
-                                color: AppColors.onDarkMuted,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const BrandSeal(size: 44),
-                    ],
+                  Text(
+                    'Barangay Services',
+                    style: AppText.pageTitle.copyWith(color: AppColors.onDark),
                   ),
-                  const SizedBox(height: 16),
-                  // Live Service Search Bar
+                  const SizedBox(height: 4),
+                  Text(
+                    'Choose a document to view requirements and request online',
+                    style: AppText.caption.copyWith(
+                      color: AppColors.onDarkMuted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: _searchController,
                     onChanged: (value) => setState(() => _query = value),
                     textInputAction: TextInputAction.search,
                     style: AppText.body,
                     decoration: InputDecoration(
-                      hintText: 'Search clearance, residency, indigency, blotter...',
+                      hintText: 'Search clearance, residency, indigency...',
                       hintStyle: AppText.bodyMuted.copyWith(color: AppColors.hint),
                       filled: true,
                       fillColor: AppColors.surface,
@@ -169,19 +152,16 @@ class _ServicesScreenState extends State<ServicesScreen> {
 
             const SizedBox(height: 16),
 
-            // Horizontal Category Filter Pills
+            // Category Filter Pills
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: categories.map((cat) {
                   final selected = cat == _selectedCategory;
-                  final count = cat == 'All'
-                      ? services.length
-                      : services.where((s) => s.category == cat).length;
-                  final label = cat == 'All' ? 'All ($count)' : cat;
+                  final label = cat == 'All' ? 'All (${services.length})' : cat;
                   return Padding(
-                    padding: const EdgeInsets.only(right: 10),
+                    padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
                       label: Text(label),
                       selected: selected,
@@ -202,37 +182,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               ),
             ),
 
-            const SizedBox(height: 18),
-
-            // Certificates & Clearances Section Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Certificates & Clearances',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.section,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      '${filtered.length} available',
-                      style: AppText.badge.copyWith(color: AppColors.primary),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
 
             if (filtered.isEmpty)
               Padding(
@@ -241,22 +191,14 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   padding: const EdgeInsets.all(22),
                   child: Column(
                     children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceMuted,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(Icons.search_off_rounded, color: AppColors.muted, size: 26),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text('No matching certificates', style: AppText.cardTitle),
+                      const Icon(Icons.search_off_rounded, color: AppColors.muted, size: 32),
+                      const SizedBox(height: 10),
+                      const Text('No matching services', style: AppText.cardTitle),
                       const SizedBox(height: 4),
                       Text(
                         _query.isNotEmpty
-                            ? 'We could not find any service matching "$_query".'
-                            : 'No services listed under "$_selectedCategory" yet.',
+                            ? 'No results for "$_query".'
+                            : 'No documents under "$_selectedCategory".',
                         textAlign: TextAlign.center,
                         style: AppText.caption,
                       ),
@@ -273,7 +215,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
               ...filtered.map(
                 (svc) => Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                  child: _ServiceCard(
+                  child: _CleanServiceCard(
                     service: svc,
                     onTap: () {
                       Navigator.of(context).push(
@@ -291,28 +233,17 @@ class _ServicesScreenState extends State<ServicesScreen> {
                 ),
               ),
 
-            if (showCommunitySection) ...[
-              const SizedBox(height: 10),
+            if (showBlotter) ...[
+              const SizedBox(height: 6),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Text('Community & Dispute Filing', style: AppText.section),
+                child: Text('Dispute & Mediation', style: AppText.section),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: _ActionServiceCard(
-                  icon: Icons.gavel_rounded,
-                  iconBg: AppColors.amberSoft,
-                  iconColor: AppColors.amberDark,
-                  title: 'Blotter / Mediation Request',
-                  badgeLabel: 'Lupon',
-                  badgeTone: StatusTone.warning,
-                  description:
-                      'Submit an official barangay blotter complaint for staff verification and mediation scheduling.',
-                  metaLeftIcon: Icons.payments_outlined,
-                  metaLeftLabel: 'FREE',
-                  metaRightIcon: Icons.verified_outlined,
-                  metaRightLabel: 'Staff verification',
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: FigmaCard(
+                  padding: const EdgeInsets.all(15),
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -324,81 +255,41 @@ class _ServicesScreenState extends State<ServicesScreen> {
                       ),
                     );
                   },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: _ActionServiceCard(
-                  icon: Icons.campaign_outlined,
-                  iconBg: AppColors.dangerSoft,
-                  iconColor: AppColors.danger,
-                  title: 'Report a Community Incident',
-                  badgeLabel: '24/7 Tanod',
-                  badgeTone: StatusTone.danger,
-                  description:
-                      'Report noise complaints, streetlight issues, or urgent safety concerns with optional photo evidence.',
-                  metaLeftIcon: Icons.shield_outlined,
-                  metaLeftLabel: 'Confidential option',
-                  metaRightIcon: Icons.bolt_rounded,
-                  metaRightLabel: 'Direct dispatch',
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ReportIncidentScreen(
-                          controller: widget.controller,
-                          onGoToRequests: widget.onGoToRequests,
-                          onGoToHome: widget.onBackToHome,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.amberSoft,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.gavel_rounded, color: AppColors.amberDark, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Blotter / Mediation Request', style: AppText.cardTitle),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Free · Official Lupon staff verification',
+                              style: AppText.caption.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  },
+                      const SizedBox(width: 8),
+                      const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 22),
+                    ],
+                  ),
                 ),
               ),
             ],
-
-            // Compact Barangay Hall Claiming Guide
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.primaryBorder),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.location_city_rounded, color: AppColors.primary, size: 18),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Claiming at Barangay Hall',
-                            style: AppText.captionBold.copyWith(color: AppColors.primary),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Approved certificates can be claimed at Window 2 (Mon–Fri, 8:00 AM – 5:00 PM) with your Digital QR Pass.',
-                            style: AppText.caption,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -415,8 +306,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
   };
 }
 
-class _ServiceCard extends StatelessWidget {
-  const _ServiceCard({required this.service, required this.onTap});
+class _CleanServiceCard extends StatelessWidget {
+  const _CleanServiceCard({required this.service, required this.onTap});
 
   final ServiceCatalogItem service;
   final VoidCallback onTap;
@@ -431,172 +322,62 @@ class _ServiceCard extends StatelessWidget {
       _ => StatusTone.neutral,
     };
 
-    return _ActionServiceCard(
-      icon: icon,
-      iconBg: iconBg,
-      iconColor: iconColor,
-      title: service.type,
-      badgeLabel: service.badge,
-      badgeTone: tone,
-      description: service.summary,
-      metaLeftIcon: Icons.payments_outlined,
-      metaLeftLabel: service.feeAmount <= 0 ? 'FREE' : service.feeLabel,
-      metaRightIcon: Icons.schedule_rounded,
-      metaRightLabel: service.turnaround,
-      onTap: onTap,
-    );
-  }
-}
-
-class _ActionServiceCard extends StatelessWidget {
-  const _ActionServiceCard({
-    required this.icon,
-    required this.iconBg,
-    required this.iconColor,
-    required this.title,
-    required this.badgeLabel,
-    required this.badgeTone,
-    required this.description,
-    required this.metaLeftIcon,
-    required this.metaLeftLabel,
-    required this.metaRightIcon,
-    required this.metaRightLabel,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Color iconBg;
-  final Color iconColor;
-  final String title;
-  final String badgeLabel;
-  final StatusTone badgeTone;
-  final String description;
-  final IconData metaLeftIcon;
-  final String metaLeftLabel;
-  final IconData metaRightIcon;
-  final String metaRightLabel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
     return FigmaCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       onTap: onTap,
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(icon, color: iconColor, size: 23),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: iconColor, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(title, style: AppText.cardTitle),
-                        ),
-                        const SizedBox(width: 8),
-                        StatusBadge(label: badgeLabel, tone: badgeTone),
-                      ],
+                    Expanded(
+                      child: Text(
+                        service.type,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.cardTitle,
+                      ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.caption,
-                    ),
+                    const SizedBox(width: 8),
+                    StatusBadge(label: service.badge, tone: tone),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 1, color: AppColors.border),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
+                const SizedBox(height: 4),
+                Text(
+                  service.summary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption,
+                ),
+                const SizedBox(height: 8),
+                Row(
                   children: [
-                    _MetaPill(
-                      icon: metaLeftIcon,
-                      label: metaLeftLabel,
-                      highlight: true,
+                    Expanded(
+                      child: Text(
+                        '${service.feeAmount <= 0 ? 'Free' : service.feeLabel} · ${service.turnaround}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.captionBold.copyWith(color: AppColors.primary),
+                      ),
                     ),
-                    _MetaPill(
-                      icon: metaRightIcon,
-                      label: metaRightLabel,
-                    ),
+                    const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.arrow_forward_rounded, color: AppColors.primary, size: 18),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MetaPill extends StatelessWidget {
-  const _MetaPill({
-    required this.icon,
-    required this.label,
-    this.highlight = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool highlight;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: highlight ? AppColors.primarySoft : AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 13,
-            color: highlight ? AppColors.primary : AppColors.muted,
-          ),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: AppText.badge.copyWith(
-              color: highlight ? AppColors.primary : AppColors.muted,
+              ],
             ),
           ),
         ],

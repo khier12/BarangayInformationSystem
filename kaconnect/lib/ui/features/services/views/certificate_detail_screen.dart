@@ -190,11 +190,6 @@ class CertificateDetailScreen extends StatelessWidget {
               },
               child: const Text('Request This Document'),
             ),
-            const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Back to Services'),
-            ),
           ],
         ),
       ),

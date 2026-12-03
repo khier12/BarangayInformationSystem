@@ -305,11 +305,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('My Requests'), findsOneWidget);
-    expect(find.text('ACTIVE REQUEST'), findsOneWidget);
     expect(find.text('Barangay Clearance'), findsOneWidget);
     expect(find.text('Certificate of Residency'), findsOneWidget);
 
-    await tester.tap(find.text('ACTIVE REQUEST'));
+    await tester.tap(find.text('Barangay Clearance'));
     await tester.pumpAndSettle();
 
     expect(find.text('DIGITAL QR PICKUP PASS'), findsOneWidget);
@@ -446,7 +445,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Lupon Tagapamayapa · Free Filing'), findsOneWidget);
+    expect(find.text('Free Filing'), findsOneWidget);
 
     await tester.pumpWidget(
       MaterialApp(

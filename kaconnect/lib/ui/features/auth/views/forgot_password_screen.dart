@@ -69,29 +69,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.primaryBorder),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.mark_email_read_outlined, color: AppColors.primary, size: 22),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Enter your registered email address and we will send a password reset link to your inbox. Open the link to choose a new password, then return here to sign in.',
-                      style: AppText.body,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
             if (_statusMessage != null) ...[
               Container(
                 padding: const EdgeInsets.all(14),
@@ -126,6 +103,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 16),
+            ] else ...[
+              const Text(
+                'Enter your registered email address and we will send a password reset link to your inbox.',
+                style: AppText.bodyMuted,
               ),
               const SizedBox(height: 16),
             ],
@@ -191,11 +174,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
                               )
                             : const Text('Send Reset Link'),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton(
-                        onPressed: _sending ? null : () => Navigator.of(context).pop(),
-                        child: const Text('Back to Sign In'),
                       ),
                     ],
                   ),
