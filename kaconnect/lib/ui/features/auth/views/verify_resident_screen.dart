@@ -62,7 +62,7 @@ class _VerifyResidentScreenState extends State<VerifyResidentScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Center(child: BrandSeal(size: 64)),
+            const Center(child: BrandSeal(size: 68)),
             const SizedBox(height: 16),
             Text(
               'Welcome, ${user?.name ?? 'Resident'}',

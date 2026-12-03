@@ -121,78 +121,55 @@ class FigmaCard extends StatelessWidget {
   }
 }
 
-/// Custom-painted shield emblem matching the exact Kay-Anlog Connect Figma BrandSeal.
+/// Official circular Barangay Kay-Anlog seal shared with the web portal.
 class BrandSeal extends StatelessWidget {
   const BrandSeal({super.key, this.size = 50});
 
   final double size;
 
+  static const assetPath = 'assets/images/logo_kay_anlog.jpg';
+
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _BrandSealPainter(),
+    final borderWidth = (size * 0.045).clamp(1.2, 2.5);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.surface,
+        border: Border.all(
+          color: AppColors.surface.withValues(alpha: 0.92),
+          width: borderWidth,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.deepForest.withValues(alpha: 0.18),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipOval(
+        child: Image.asset(
+          assetPath,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, _, _) => Container(
+            color: AppColors.primary,
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.verified_user_rounded,
+              color: AppColors.onDark,
+              size: size * 0.52,
+            ),
+          ),
+        ),
+      ),
     );
   }
-}
-
-class _BrandSealPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / 56.0;
-    final outerRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, 56 * s, 56 * s),
-      Radius.circular(16 * s),
-    );
-    canvas.drawRRect(outerRect, Paint()..color = AppColors.primary);
-
-    final ringRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(2.5 * s, 2.5 * s, 51 * s, 51 * s),
-      Radius.circular(13.5 * s),
-    );
-    canvas.drawRRect(
-      ringRect,
-      Paint()
-        ..color = AppColors.amber
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2 * s,
-    );
-
-    final shield = Path()
-      ..moveTo(28 * s, 12 * s)
-      ..lineTo(42 * s, 19 * s)
-      ..lineTo(42 * s, 30 * s)
-      ..cubicTo(42 * s, 37.8 * s, 36 * s, 43.8 * s, 28 * s, 46 * s)
-      ..cubicTo(20 * s, 43.8 * s, 14 * s, 37.8 * s, 14 * s, 30 * s)
-      ..lineTo(14 * s, 19 * s)
-      ..close();
-
-    canvas.drawPath(shield, Paint()..color = AppColors.deepForest);
-    canvas.drawPath(
-      shield,
-      Paint()
-        ..color = AppColors.primarySoft
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0 * s,
-    );
-
-    final check = Path()
-      ..moveTo(22.5 * s, 29 * s)
-      ..lineTo(26.2 * s, 32.8 * s)
-      ..lineTo(34.5 * s, 24.5 * s);
-    canvas.drawPath(
-      check,
-      Paint()
-        ..color = AppColors.amber
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.2 * s
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class StatusBadge extends StatelessWidget {

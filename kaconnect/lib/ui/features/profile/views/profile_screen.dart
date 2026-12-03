@@ -42,7 +42,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                   child: Row(
                     children: [
-                      const BrandSeal(size: 36),
+                      const BrandSeal(size: 40),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -333,13 +333,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'BARANGAY KAY-ANLOG DIGITAL ID',
-                              style: AppText.overline.copyWith(
-                                color: AppColors.onDarkMuted,
-                                letterSpacing: 0.8,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  const BrandSeal(size: 22),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      'BARANGAY KAY-ANLOG DIGITAL ID',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppText.overline.copyWith(
+                                        color: AppColors.onDarkMuted,
+                                        letterSpacing: 0.7,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
                               decoration: BoxDecoration(

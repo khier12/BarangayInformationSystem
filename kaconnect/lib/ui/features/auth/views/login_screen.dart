@@ -88,7 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Row(
                     children: [
-                      const BrandSeal(size: 52),
+                      const BrandSeal(size: 56),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(

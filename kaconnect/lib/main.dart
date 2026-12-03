@@ -88,7 +88,7 @@ class _KayAnlogConnectAppState extends State<KayAnlogConnectApp> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const BrandSeal(size: 72),
+                    const BrandSeal(size: 80),
                     const SizedBox(height: 16),
                     Text(
                       'Kay-Anlog Connect',
