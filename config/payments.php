@@ -1,11 +1,12 @@
 <?php
 
 return [
-    'public_url' => env('PAYMENT_PUBLIC_URL'),
+    'public_url' => env('PAYMENT_PUBLIC_URL', env('APP_URL', 'http://localhost:8000')),
     'expires_minutes' => (int) env('PAYMENT_EXPIRES_MINUTES', 60),
-    'paymongo' => [
-        'mode' => env('PAYMONGO_MODE', 'live'),
-        'secret_key' => env('PAYMONGO_SECRET_KEY'),
-        'webhook_secret' => env('PAYMONGO_WEBHOOK_SECRET'),
+    'paypal' => [
+        'mode' => env('PAYPAL_MODE', 'sandbox'),
+        'client_id' => env('PAYPAL_CLIENT_ID'),
+        'client_secret' => env('PAYPAL_CLIENT_SECRET'),
+        'webhook_id' => env('PAYPAL_WEBHOOK_ID'),
     ],
 ];

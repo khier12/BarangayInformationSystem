@@ -172,6 +172,14 @@ class AppController extends ChangeNotifier {
     return result;
   }
 
+  Future<({String status, bool checkingAvailable, ServiceRequestModel request})> checkPaymentStatus(
+    String paymentPublicId,
+  ) async {
+    final result = await _api.checkPaymentStatus(paymentPublicId);
+    await refreshAll(silent: true);
+    return result;
+  }
+
   Future<IncidentReportModel> submitIncidentReport({
     required String category,
     required String location,

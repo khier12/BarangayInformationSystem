@@ -222,8 +222,7 @@ class PaymentModel {
   String get providerLabel {
     return switch (provider) {
       'cash' => 'Cash at Barangay Hall',
-      'paymongo_qrph' => 'Online QRPh (PayMongo)',
-      'demo_qrph' => 'QRPh',
+      'paypal' => 'PayPal',
       _ => provider,
     };
   }

@@ -168,7 +168,7 @@ class DashboardController extends Controller
                 'steps' => [
                     'Fill in your purpose and submit your request online in under 1 minute.',
                     'Barangay Secretary reviews your resident record and approves release.',
-                    'Settle the fee (QRPh or Cash at Window 2) and claim with your QR pass.',
+                    'Settle the fee (PayPal or Cash at Window 2) and claim with your QR pass.',
                 ],
             ],
             'Certificate of Residency' => [

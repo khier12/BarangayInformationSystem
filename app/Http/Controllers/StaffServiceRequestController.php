@@ -116,7 +116,7 @@ class StaffServiceRequestController extends Controller
 
         return redirect()->route('service-requests.show', $serviceRequest)
             ->with('success', match ($outcome) {
-                'awaiting-payment' => 'Request approved. The resident can now generate the QRPH payment.',
+                'awaiting-payment' => 'Request approved. The resident can now settle the fee via PayPal or cash.',
                 'completed' => 'Request completed and the official record was created.',
                 default => 'Request declined. The resident can see your response.',
             });

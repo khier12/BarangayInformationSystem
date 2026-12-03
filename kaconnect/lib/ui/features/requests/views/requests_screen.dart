@@ -201,8 +201,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
               subtitle: '#${r.referenceNumber} · ${formatShortDate(r.createdAt)}',
               status: r.status,
               icon: r.isCertificate ? Icons.description_outlined : Icons.gavel_rounded,
-              iconBg: r.isCertificate ? AppColors.primarySoft : AppColors.amberSoft,
-              iconColor: r.isCertificate ? AppColors.primary : AppColors.amberDark,
+              iconBg: AppColors.primarySoft,
+              iconColor: AppColors.primary,
               sortDate: r.updatedAt ?? r.createdAt ?? DateTime(2000),
               onTap: () => _openRequestDetail(r),
             ),
@@ -235,28 +235,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 28),
           children: [
-            // Clean Compact Rounded Deep Forest Header
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.deepForest,
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.deepForest.withValues(alpha: 0.14),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.of(context).padding.top + 18,
-                20,
-                20,
-              ),
+            // Clean Rounded Deep Forest Header (30% secondary brand surface)
+            BrandHeroHeader(
               child: Row(
                 children: [
                   Expanded(
@@ -509,8 +489,8 @@ class _FeaturedStepperCard extends StatelessWidget {
     final needsPay = request.isAwaitingPayment;
 
     return FigmaCard(
-      borderColor: needsPay ? AppColors.amber : AppColors.primary,
-      borderWidth: 1.5,
+      borderColor: AppColors.primary,
+      borderWidth: 1.4,
       padding: const EdgeInsets.all(16),
       onTap: onTap,
       child: Column(
@@ -545,9 +525,7 @@ class _FeaturedStepperCard extends StatelessWidget {
             needsPay
                 ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
                 : 'Tap to view Digital QR Pass →',
-            style: AppText.captionBold.copyWith(
-              color: needsPay ? AppColors.amberDark : AppColors.primary,
-            ),
+            style: AppText.captionBold.copyWith(color: AppColors.primary),
           ),
         ],
       ),
@@ -661,9 +639,6 @@ Future<void> showRequestDetailSheet(
   AppController controller,
   ServiceRequestModel initialRequest,
 ) async {
-  var current = initialRequest;
-  bool loadingPayment = false;
-
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -671,175 +646,281 @@ Future<void> showRequestDetailSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.78,
-        maxChildSize: 0.94,
-        builder: (_, scroll) => ListView(
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(99)),
-              ),
+    builder: (_) => _RequestDetailSheet(
+      controller: controller,
+      initialRequest: initialRequest,
+    ),
+  );
+}
+
+class _RequestDetailSheet extends StatefulWidget {
+  const _RequestDetailSheet({
+    required this.controller,
+    required this.initialRequest,
+  });
+
+  final AppController controller;
+  final ServiceRequestModel initialRequest;
+
+  @override
+  State<_RequestDetailSheet> createState() => _RequestDetailSheetState();
+}
+
+class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBindingObserver {
+  late ServiceRequestModel _current;
+  bool _loadingPayment = false;
+  bool _awaitingPayPalReturn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _current = widget.initialRequest;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _awaitingPayPalReturn &&
+        !_loadingPayment &&
+        _current.isAwaitingPayment &&
+        _current.latestPayment?.provider == 'paypal' &&
+        _current.latestPayment?.status == 'pending' &&
+        _current.latestPayment!.publicId.isNotEmpty) {
+      _awaitingPayPalReturn = false;
+      _checkPayPalStatus(silentIfPending: true);
+    }
+  }
+
+  Future<void> _checkPayPalStatus({bool silentIfPending = false}) async {
+    final publicId = _current.latestPayment?.publicId ?? '';
+    if (publicId.isEmpty || _loadingPayment) return;
+
+    setState(() => _loadingPayment = true);
+    try {
+      final res = await widget.controller.checkPaymentStatus(publicId);
+      if (!mounted) return;
+      setState(() => _current = res.request);
+      final paid = res.status == 'paid';
+      if (paid || !silentIfPending) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              paid
+                  ? 'PayPal payment confirmed! Your certificate has been issued.'
+                  : 'Still waiting for PayPal confirmation. Complete checkout in your browser first.',
             ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(current.title, style: AppText.appBar),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Ref #${current.referenceNumber} · ${formatShortDate(current.createdAt)}',
-                        style: AppText.caption,
-                      ),
-                    ],
-                  ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted && !silentIfPending) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingPayment = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = _current;
+    final hasPendingPayPal = current.latestPayment?.provider == 'paypal' &&
+        current.latestPayment?.status == 'pending' &&
+        current.latestPayment!.publicId.isNotEmpty;
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.78,
+      maxChildSize: 0.94,
+      builder: (_, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(99)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(current.title, style: AppText.appBar),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Ref #${current.referenceNumber} · ${formatShortDate(current.createdAt)}',
+                      style: AppText.caption,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                StatusBadge(label: current.status),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Progress Stepper
-            FigmaCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: _ProgressStepper(
-                step: current.progressStep,
-                readyLabel: current.status == 'Completed' ? 'Released' : 'Ready',
               ),
-            ),
-            const SizedBox(height: 14),
+              const SizedBox(width: 8),
+              StatusBadge(label: current.status),
+            ],
+          ),
+          const SizedBox(height: 16),
 
-            // Scannable Digital QR Pickup Pass
-            FigmaCard(
-              borderColor: AppColors.primaryBorder,
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  const Text('DIGITAL QR PICKUP PASS', style: AppText.overline),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: 140,
-                    height: 140,
-                    child: QrImageView(
-                      data: current.qrPayload,
-                      size: 140,
-                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
-                      dataModuleStyle: const QrDataModuleStyle(
-                        dataModuleShape: QrDataModuleShape.square,
-                        color: AppColors.deepForest,
-                      ),
+          // Progress Stepper
+          FigmaCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: _ProgressStepper(
+              step: current.progressStep,
+              readyLabel: current.status == 'Completed' ? 'Released' : 'Ready',
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Scannable Digital QR Pickup Pass
+          FigmaCard(
+            borderColor: AppColors.primaryBorder,
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              children: [
+                const Text('DIGITAL QR PICKUP PASS', style: AppText.overline),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: 140,
+                  height: 140,
+                  child: QrImageView(
+                    data: current.qrPayload,
+                    size: 140,
+                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: AppColors.deepForest,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    current.referenceNumber,
-                    style: AppText.section.copyWith(color: AppColors.primary),
-                  ),
-                  const SizedBox(height: 3),
-                  const Text(
-                    'Present this QR pass at Barangay Kay-Anlog Window 2',
-                    textAlign: TextAlign.center,
-                    style: AppText.caption,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  current.referenceNumber,
+                  style: AppText.section.copyWith(color: AppColors.primary),
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  'Present this QR pass at Barangay Kay-Anlog Window 2',
+                  textAlign: TextAlign.center,
+                  style: AppText.caption,
+                ),
+              ],
             ),
-            const SizedBox(height: 14),
+          ),
+          const SizedBox(height: 14),
 
-            FigmaCard(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _kv('Type', current.isCertificate ? 'Certificate Request' : 'Blotter / Mediation'),
-                  if (current.purpose != null) _kv('Purpose', current.purpose!),
-                  if (current.respondent != null) _kv('Respondent', current.respondent!),
-                  if (current.incident != null) _kv('Incident', current.incident!),
-                  _kv('Fee', current.feeLabel),
-                  if (current.latestPayment != null) ...[
-                    _kv('Payment Method', current.latestPayment!.providerLabel),
-                    _kv('Payment Status', current.latestPayment!.status.toUpperCase()),
-                    if (current.latestPayment!.receiptNumber != null)
-                      _kv('OR / Receipt #', current.latestPayment!.receiptNumber!),
-                  ],
-                  if (current.responseNote != null && current.responseNote!.isNotEmpty) ...[
-                    const Divider(height: 18, color: AppColors.border),
-                    Text('Staff Note', style: AppText.captionBold.copyWith(color: AppColors.primary)),
-                    const SizedBox(height: 4),
-                    Text(current.responseNote!, style: AppText.body),
-                  ],
+          FigmaCard(
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _kv('Type', current.isCertificate ? 'Certificate Request' : 'Blotter / Mediation'),
+                if (current.purpose != null) _kv('Purpose', current.purpose!),
+                if (current.respondent != null) _kv('Respondent', current.respondent!),
+                if (current.incident != null) _kv('Incident', current.incident!),
+                _kv('Fee', current.feeLabel),
+                if (current.latestPayment != null) ...[
+                  _kv('Payment Method', current.latestPayment!.providerLabel),
+                  _kv('Payment Status', current.latestPayment!.status.toUpperCase()),
+                  if (current.latestPayment!.receiptNumber != null)
+                    _kv('OR / Receipt #', current.latestPayment!.receiptNumber!),
                 ],
-              ),
+                if (current.responseNote != null && current.responseNote!.isNotEmpty) ...[
+                  const Divider(height: 18, color: AppColors.border),
+                  Text('Staff Note', style: AppText.captionBold.copyWith(color: AppColors.primary)),
+                  const SizedBox(height: 4),
+                  Text(current.responseNote!, style: AppText.body),
+                ],
+              ],
             ),
+          ),
 
-            if (current.isAwaitingPayment) ...[
-              const SizedBox(height: 18),
-              const Text('Settle Certificate Fee', style: AppText.section),
-              const SizedBox(height: 10),
-              FilledButton.icon(
-                onPressed: loadingPayment
-                    ? null
-                    : () async {
-                        setState(() => loadingPayment = true);
-                        try {
-                          final res = await controller.selectCashPayment(current.id);
-                          setState(() => current = res.request);
-                          if (ctx.mounted) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(res.message)));
-                          }
-                        } catch (e) {
-                          if (ctx.mounted) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
-                            );
-                          }
-                        } finally {
-                          if (ctx.mounted) setState(() => loadingPayment = false);
+          if (current.isAwaitingPayment) ...[
+            const SizedBox(height: 18),
+            const Text('Settle Certificate Fee', style: AppText.section),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: _loadingPayment
+                  ? null
+                  : () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      setState(() => _loadingPayment = true);
+                      try {
+                        final res = await widget.controller.selectCashPayment(current.id);
+                        if (!mounted) return;
+                        setState(() => _current = res.request);
+                        messenger.showSnackBar(SnackBar(content: Text(res.message)));
+                      } catch (e) {
+                        if (mounted) {
+                          messenger.showSnackBar(
+                            SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
+                          );
                         }
-                      },
-                icon: const Icon(Icons.payments_outlined),
-                label: Text('Pay Cash at Barangay Hall (${current.feeLabel})'),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: loadingPayment
-                    ? null
-                    : () async {
-                        setState(() => loadingPayment = true);
-                        try {
-                          final res = await controller.startOnlinePayment(current.id);
-                          setState(() => current = res.request);
-                          if (res.checkoutUrl != null) {
-                            await launchUrl(Uri.parse(res.checkoutUrl!), mode: LaunchMode.externalApplication);
-                          }
-                        } catch (e) {
-                          if (ctx.mounted) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
-                            );
-                          }
-                        } finally {
-                          if (ctx.mounted) setState(() => loadingPayment = false);
+                      } finally {
+                        if (mounted) setState(() => _loadingPayment = false);
+                      }
+                    },
+              icon: const Icon(Icons.payments_outlined),
+              label: Text('Pay Cash at Barangay Hall (${current.feeLabel})'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _loadingPayment
+                  ? null
+                  : () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      setState(() => _loadingPayment = true);
+                      try {
+                        final res = await widget.controller.startOnlinePayment(current.id);
+                        if (!mounted) return;
+                        setState(() {
+                          _current = res.request;
+                          _awaitingPayPalReturn = true;
+                        });
+                        if (res.checkoutUrl != null) {
+                          await launchUrl(Uri.parse(res.checkoutUrl!), mode: LaunchMode.externalApplication);
                         }
-                      },
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: const Text('Pay Online via QRPh (PayMongo)'),
+                      } catch (e) {
+                        if (mounted) {
+                          messenger.showSnackBar(
+                            SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => _loadingPayment = false);
+                      }
+                    },
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              label: Text(hasPendingPayPal ? 'Continue to PayPal' : 'Pay Online via PayPal'),
+            ),
+            if (hasPendingPayPal) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 48),
+                  foregroundColor: AppColors.primary,
+                ),
+                onPressed: _loadingPayment ? null : () => _checkPayPalStatus(),
+                icon: const Icon(Icons.sync_rounded, size: 18),
+                label: const Text('Check PayPal Payment Status'),
               ),
             ],
           ],
-        ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }

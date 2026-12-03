@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->preventRequestForgery(except: ['payments/webhook/paymongo']);
+        $middleware->preventRequestForgery(except: ['payments/webhook/paypal']);
 
         $middleware->alias([
             'auth.mobile' => AuthenticateMobileToken::class,

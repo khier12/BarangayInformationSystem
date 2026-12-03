@@ -328,7 +328,7 @@ class ProjectChatbotTest extends TestCase
                 && str_contains($facts, '/households/create page remains available and uses the same shared Blade form')
                 && str_contains($facts, 'Pending, Awaiting Payment, Completed, or Declined')
                 && str_contains($facts, 'Only verified provider confirmation marks the payment Paid')
-                && str_contains($facts, 'QR Ph through PayMongo, not a direct GCash checkout')
+                && str_contains($facts, 'Pay Online via PayPal')
                 && str_contains($facts, 'Selecting cash alone does not mark it Paid')
                 && str_contains($facts, 'Completed blotter request means the case was recorded, not that the case was settled')
                 && str_contains($facts, 'Pending, Accepted, Scheduled, Mediation (displayed as Under Mediation), Settled, and Dismissed')

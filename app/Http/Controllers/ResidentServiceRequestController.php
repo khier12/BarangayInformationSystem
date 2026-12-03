@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\PayMongo;
+use App\Http\PayPal;
 use App\Http\Requests\StoreResidentBlotterRequest;
 use App\Http\Requests\StoreResidentCertificateRequest;
 use App\Models\ServiceRequest;
@@ -87,7 +87,7 @@ class ResidentServiceRequestController extends Controller
             ->with('success', 'Your blotter report has been submitted for staff review.');
     }
 
-    public function show(Request $request, ServiceRequest $serviceRequest, PayMongo $gateway): View
+    public function show(Request $request, ServiceRequest $serviceRequest, PayPal $gateway): View
     {
         abort_unless($serviceRequest->resident_id === $request->user()->resident_id, 404);
         $serviceRequest->load(['blotter.updates', 'latestPayment']);

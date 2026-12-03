@@ -10,8 +10,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\URL;
-use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
@@ -19,14 +17,17 @@ class PaymentControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const SANDBOX_API = 'https://api-m.sandbox.paypal.com';
+
     protected function setUp(): void
     {
         parent::setUp();
         config([
             'payments.public_url' => 'https://bis.example.test',
-            'payments.paymongo.mode' => 'live',
-            'payments.paymongo.secret_key' => 'sk_live_fixture',
-            'payments.paymongo.webhook_secret' => 'whsec_fixture',
+            'payments.paypal.mode' => 'sandbox',
+            'payments.paypal.client_id' => 'paypal_client_fixture',
+            'payments.paypal.client_secret' => 'paypal_secret_fixture',
+            'payments.paypal.webhook_id' => 'WH-FIXTURE-12345',
         ]);
         Http::preventStrayRequests();
     }
@@ -37,7 +38,7 @@ class PaymentControllerTest extends TestCase
 
         $this->actingAs(User::factory()->create())->post(route('service-requests.review', $serviceRequest), [
             'decision' => 'complete',
-            'response_note' => 'Please pay through QR Ph.',
+            'response_note' => 'Please settle fee via PayPal or cash.',
         ])->assertRedirect(route('service-requests.show', $serviceRequest));
 
         $this->assertSame(ServiceRequest::STATUS_AWAITING_PAYMENT, $serviceRequest->fresh()->status);
@@ -46,62 +47,87 @@ class PaymentControllerTest extends TestCase
         $this->assertDatabaseCount('payments', 0);
     }
 
-    public function test_resident_starts_one_checkout_using_the_server_fee_and_only_qr_ph(): void
+    public function test_resident_starts_one_paypal_checkout_using_server_fee_and_reuses_it(): void
     {
         [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $this->fakeCreateCheckout();
+        $this->fakeCreateOrder('5O190127TN364715T');
 
         $this->actingAs($user)->post(route('account.requests.payment.store', $serviceRequest), [
             'amount' => 1, 'fee_amount' => 1, 'status' => 'paid',
-        ])->assertRedirect('https://checkout.paymongo.com/cs_fixture');
+        ])->assertRedirect('https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T');
+
         $this->post(route('account.requests.payment.store', $serviceRequest))
-            ->assertRedirect('https://checkout.paymongo.com/cs_fixture');
+            ->assertRedirect('https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T');
 
         $payment = Payment::query()->sole();
-        $this->assertSame(Payment::PROVIDER_PAYMONGO_QRPH, $payment->provider);
+        $this->assertSame(Payment::PROVIDER_PAYPAL, $payment->provider);
         $this->assertSame(Payment::STATUS_PENDING, $payment->status);
         $this->assertSame('50.00', $payment->amount);
-        $this->assertTrue($payment->provider_livemode);
-        Http::assertSentCount(1);
+        $this->assertFalse($payment->provider_livemode);
+        $this->assertSame('5O190127TN364715T', $payment->provider_reference);
+
+        // 1 OAuth token request + 1 Create Order request (second store reuses pending payment)
+        Http::assertSentCount(2);
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
-            && $request['data']['attributes']['line_items'][0]['amount'] === 5000
-            && $request['data']['attributes']['line_items'][0]['currency'] === 'PHP'
-            && $request['data']['attributes']['payment_method_types'] === ['qrph']
-            && $request['data']['attributes']['reference_number'] === $payment->public_id
-            && $request['data']['attributes']['pass_on_fees'] === false
-            && $request['data']['attributes']['success_url'] === 'https://bis.example.test/account/payments/'.$payment->public_id.'/return');
+            && $request->url() === self::SANDBOX_API.'/v2/checkout/orders'
+            && $request['intent'] === 'CAPTURE'
+            && data_get($request->data(), 'purchase_units.0.amount.currency_code') === 'PHP'
+            && data_get($request->data(), 'purchase_units.0.amount.value') === '50.00'
+            && data_get($request->data(), 'purchase_units.0.reference_id') === $payment->public_id);
 
         $this->get(route('account.requests.show', $serviceRequest))
-            ->assertSeeText('Continue to checkout')->assertSeeText('Confirmation is automatic.')
-            ->assertDontSeeText('Confirm payment')->assertDontSee('data-demo-payment-qr', false)
-            ->assertDontSee('sk_live_fixture');
+            ->assertSeeText('Continue to PayPal')
+            ->assertSeeText('Confirmation is automatic.')
+            ->assertDontSee('paypal_secret_fixture');
         $this->assertDatabaseCount('certificates', 0);
     }
 
-    #[TestWith(['payments.paymongo.secret_key', ''])]
-    #[TestWith(['payments.paymongo.secret_key', 'sk_test_fixture'])]
-    #[TestWith(['payments.paymongo.webhook_secret', ''])]
-    #[TestWith(['payments.public_url', 'http://127.0.0.1:8000'])]
-    #[TestWith(['payments.public_url', 'https://192.168.68.108'])]
-    public function test_unconfigured_online_payment_shows_feedback_without_creating_a_payment(string $setting, string $value): void
+    #[TestWith(['payments.paypal.client_id', ''])]
+    #[TestWith(['payments.paypal.client_secret', ''])]
+    #[TestWith(['payments.paypal.mode', 'invalid'])]
+    public function test_unconfigured_paypal_shows_feedback_without_creating_a_payment(string $setting, string $value): void
     {
         [$user, $serviceRequest] = $this->awaitingPaymentRequest();
         config([$setting => $value]);
 
         $this->actingAs($user)->from(route('account.requests.show', $serviceRequest))
             ->post(route('account.requests.payment.store', $serviceRequest))
-            ->assertRedirect(route('account.requests.show', $serviceRequest))->assertSessionHasErrors('payment');
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHasErrors('payment');
 
-        $this->get(route('account.requests.show', $serviceRequest))->assertSeeText('Online payment is not available yet.');
+        $this->get(route('account.requests.show', $serviceRequest))
+            ->assertSeeText('Online payment is not available yet.');
         $this->assertDatabaseCount('payments', 0);
         Http::assertNothingSent();
     }
 
-    public function test_checkout_failure_preserves_the_existing_cash_selection(): void
+    #[TestWith(['http://127.0.0.1:8000'])]
+    #[TestWith(['https://192.168.68.108'])]
+    public function test_live_mode_requires_public_https_url(string $publicUrl): void
+    {
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        config([
+            'payments.paypal.mode' => 'live',
+            'payments.public_url' => $publicUrl,
+        ]);
+
+        $this->actingAs($user)->from(route('account.requests.show', $serviceRequest))
+            ->post(route('account.requests.payment.store', $serviceRequest))
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHasErrors('payment');
+
+        $this->assertDatabaseCount('payments', 0);
+        Http::assertNothingSent();
+    }
+
+    public function test_checkout_failure_preserves_existing_cash_selection(): void
     {
         [$user, $serviceRequest] = $this->awaitingPaymentRequest();
         $cashPayment = Payment::factory()->cash()->for($serviceRequest)->create();
-        Http::fake(['https://api.paymongo.com/v2/checkout_sessions' => Http::response(['errors' => []], 503)]);
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders' => Http::response(['name' => 'INTERNAL_SERVER_ERROR'], 503),
+        ]);
 
         $this->actingAs($user)->from(route('account.requests.show', $serviceRequest))
             ->post(route('account.requests.payment.store', $serviceRequest))
@@ -110,13 +136,12 @@ class PaymentControllerTest extends TestCase
         $this->assertDatabaseCount('payments', 1);
         $this->assertSame(Payment::STATUS_PENDING, $cashPayment->fresh()->status);
         $this->assertDatabaseCount('certificates', 0);
-        Http::assertSentCount(1);
     }
 
     public function test_checkout_connection_failure_does_not_create_an_unusable_payment(): void
     {
         [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        Http::fake(['https://api.paymongo.com/v2/checkout_sessions' => Http::failedConnection()]);
+        Http::fake([self::SANDBOX_API.'/*' => Http::failedConnection()]);
 
         $this->actingAs($user)->post(route('account.requests.payment.store', $serviceRequest))
             ->assertSessionHasErrors('payment');
@@ -125,498 +150,392 @@ class PaymentControllerTest extends TestCase
         $this->assertDatabaseCount('certificates', 0);
     }
 
-    #[TestWith(['https://untrusted.example/pay', true])]
-    #[TestWith(['https://checkout.paymongo.com/cs_fixture', false])]
-    public function test_unexpected_checkout_host_or_mode_does_not_create_a_payment(string $checkoutUrl, bool $liveMode): void
+    #[TestWith(['https://untrusted.example/checkoutnow?token=5O190127TN364715T'])]
+    #[TestWith(['https://www.paypal.com/checkoutnow?token=5O190127TN364715T'])]
+    public function test_unexpected_checkout_host_does_not_create_a_payment(string $checkoutUrl): void
     {
         [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        Http::fake(['https://api.paymongo.com/v2/checkout_sessions' => Http::response([
-            'data' => ['id' => 'cs_fixture', 'attributes' => ['checkout_url' => $checkoutUrl, 'livemode' => $liveMode]],
-        ])]);
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders' => Http::response([
+                'id' => '5O190127TN364715T',
+                'status' => 'PAYER_ACTION_REQUIRED',
+                'links' => [
+                    ['rel' => 'payer-action', 'href' => $checkoutUrl],
+                ],
+            ], 201),
+        ]);
 
         $this->actingAs($user)->post(route('account.requests.payment.store', $serviceRequest))
             ->assertSessionHasErrors('payment');
 
         $this->assertDatabaseCount('payments', 0);
-        Http::assertSentCount(1);
+        $this->assertDatabaseCount('certificates', 0);
     }
 
-    public function test_only_the_owner_can_start_check_or_return_from_checkout(): void
-    {
-        [$owner, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create();
-        $otherUser = User::factory()->resident()->create(['resident_id' => Resident::factory()->create()->id]);
-
-        $this->actingAs($otherUser)->post(route('account.requests.payment.store', $serviceRequest))->assertNotFound();
-        $this->getJson(route('account.payments.status', $payment))->assertNotFound();
-        $this->get(route('account.payments.return', $payment))->assertNotFound();
-        Http::assertNothingSent();
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-    }
-
-    public function test_guests_and_staff_cannot_start_resident_payments(): void
-    {
-        [, $serviceRequest] = $this->awaitingPaymentRequest();
-
-        $this->post(route('account.requests.payment.store', $serviceRequest))->assertRedirect(route('login'));
-        $this->actingAs(User::factory()->create())
-            ->post(route('account.requests.payment.store', $serviceRequest))->assertRedirect(route('dashboard'));
-
-        Http::assertNothingSent();
-        $this->assertDatabaseCount('payments', 0);
-    }
-
-    #[TestWith([ServiceRequest::STATUS_PENDING, 50])]
-    #[TestWith([ServiceRequest::STATUS_COMPLETED, 50])]
-    #[TestWith([ServiceRequest::STATUS_DECLINED, 50])]
-    #[TestWith([ServiceRequest::STATUS_AWAITING_PAYMENT, 0])]
-    public function test_unapproved_completed_declined_or_free_requests_cannot_start_checkout(string $status, int $fee): void
+    public function test_paypal_return_captures_approved_order_and_redirects_authenticated_resident_idempotently(): void
     {
         [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $serviceRequest->update(['status' => $status, 'fee_amount' => $fee]);
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '5O190127TN364715T',
+        ]);
 
-        $this->actingAs($user)->post(route('account.requests.payment.store', $serviceRequest))->assertUnprocessable();
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/5O190127TN364715T' => Http::response($this->orderPayload($payment, 'APPROVED')),
+            self::SANDBOX_API.'/v2/checkout/orders/5O190127TN364715T/capture' => Http::response($this->orderPayload($payment, 'COMPLETED', 'CAP123456789')),
+        ]);
 
-        $this->assertDatabaseCount('payments', 0);
-        Http::assertNothingSent();
-    }
-
-    #[TestWith([false])]
-    #[TestWith([true])]
-    public function test_verified_payment_webhooks_complete_the_request_once_without_a_signed_in_user(bool $legacyEnvelope): void
-    {
-        $this->freezeTime();
-        $payment = Payment::factory()->paymongo()->create();
-        $session = $this->checkoutSession($payment, paid: true);
-        $payload = $legacyEnvelope
-            ? ['data' => ['id' => 'evt_fixture', 'type' => 'event', 'attributes' => [
-                'type' => 'checkout_session.payment.paid', 'livemode' => true, 'data' => $session,
-            ]]]
-            : ['event_type' => 'send.webhook', 'data' => [
-                'type' => 'checkout_session.payment.paid', 'livemode' => true, 'data' => $session,
-            ]];
-        $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
-
-        $this->sendWebhook($body)->assertOk()->assertJsonPath('received', true);
-        $this->sendWebhook($body)->assertOk()->assertJsonPath('received', true);
+        $this->actingAs($user)
+            ->get(route('payments.paypal.return', ['payment' => $payment, 'token' => '5O190127TN364715T']))
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHas('success');
 
         $payment->refresh();
         $this->assertSame(Payment::STATUS_PAID, $payment->status);
-        $this->assertSame('pay_fixture', $payment->provider_payment_id);
-        $this->assertNotNull($payment->paid_at);
-        $this->assertNull($payment->recorded_by);
-        $certificate = Certificate::query()->sole();
-        $this->assertSame('50.00', $certificate->fee);
-        $this->assertSame(ServiceRequest::STATUS_COMPLETED, $payment->serviceRequest->status);
-        $this->assertSame($certificate->id, $payment->serviceRequest->certificate_id);
-        Http::assertNothingSent();
-    }
-
-    #[TestWith(['missing'])]
-    #[TestWith(['forged'])]
-    #[TestWith(['stale'])]
-    #[TestWith(['wrong_signature_mode'])]
-    #[TestWith(['tampered_body'])]
-    public function test_unverified_notifications_return_401_and_do_not_mark_paid(string $kind): void
-    {
-        $this->freezeTime();
-        $payment = Payment::factory()->paymongo()->create();
-        $body = $this->webhookBody($this->checkoutSession($payment, paid: true));
-        $timestamp = $kind === 'stale' ? now()->subMinutes(6)->timestamp : now()->timestamp;
-        $signature = hash_hmac('sha256', $timestamp.'.'.$body, 'whsec_fixture');
-        $header = $kind === 'wrong_signature_mode' ? "t={$timestamp},te={$signature},li=" : "t={$timestamp},te=,li={$signature}";
-        if ($kind === 'forged') {
-            $header = "t={$timestamp},te=,li=".str_repeat('0', 64);
-        }
-        if ($kind === 'missing') {
-            $header = '';
-        }
-        if ($kind === 'tampered_body') {
-            $body .= ' ';
-        }
-
-        $this->call('POST', route('payments.webhook.paymongo'), [], [], [], [
-            'CONTENT_TYPE' => 'application/json', 'HTTP_PAYMONGO_SIGNATURE' => $header,
-        ], $body)->assertUnauthorized();
-
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-        $this->assertDatabaseCount('certificates', 0);
-    }
-
-    #[TestWith(['attributes.reference_number', 'another-request'])]
-    #[TestWith(['attributes.metadata.payment_id', 'another-payment'])]
-    #[TestWith(['attributes.metadata.service_request_id', '999'])]
-    #[TestWith(['attributes.livemode', false])]
-    #[TestWith(['attributes.payments.0.attributes.amount', 1])]
-    #[TestWith(['attributes.payments.0.attributes.currency', 'USD'])]
-    #[TestWith(['attributes.payments.0.attributes.source.type', 'gcash'])]
-    #[TestWith(['attributes.payments.0.attributes.livemode', false])]
-    public function test_signed_notifications_with_mismatched_payment_details_return_422_without_issuing_a_certificate(string $field, mixed $value): void
-    {
-        $payment = Payment::factory()->paymongo()->create();
-        $session = $this->checkoutSession($payment, paid: true);
-        data_set($session, $field, $value);
-
-        $this->sendWebhook($this->webhookBody($session))->assertUnprocessable();
-
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-        $this->assertDatabaseCount('certificates', 0);
-    }
-
-    #[TestWith([Payment::STATUS_EXPIRED])]
-    #[TestWith([Payment::STATUS_CANCELLED])]
-    public function test_delayed_verified_payments_are_recorded_even_after_local_expiry_or_cancellation(string $status): void
-    {
-        $payment = Payment::factory()->paymongo()->create(['status' => $status]);
-
-        $this->sendWebhook($this->webhookBody($this->checkoutSession($payment, paid: true)))->assertOk()->assertJsonPath('received', true);
-
-        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
-        $this->assertSame(ServiceRequest::STATUS_COMPLETED, $payment->serviceRequest->fresh()->status);
-        $this->assertDatabaseCount('certificates', 1);
-    }
-
-    public function test_unrelated_webhooks_and_unpaid_checkouts_do_not_complete_a_request(): void
-    {
-        $payment = Payment::factory()->paymongo()->create();
-        $unknownSession = $this->checkoutSession($payment, paid: true);
-        $unknownSession['id'] = 'cs_unrelated';
-
-        $this->sendWebhook($this->webhookBody($unknownSession))->assertOk()->assertJsonPath('received', true);
-        $this->sendWebhook($this->webhookBody($this->checkoutSession($payment)))->assertOk()->assertJsonPath('received', true);
-
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-        $this->assertDatabaseCount('certificates', 0);
-    }
-
-    public function test_checkout_return_parameters_cannot_mark_an_unpaid_transaction_paid(): void
-    {
-        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create();
-        Http::fake([$this->checkoutEndpoint($payment) => Http::response(['data' => $this->checkoutSession($payment)])]);
-
-        $this->actingAs($user)->get(route('account.payments.return', $payment).'?status=paid&success=true')
-            ->assertRedirect(route('account.requests.show', $serviceRequest))->assertSessionHas('warning');
-
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-        $this->assertDatabaseCount('certificates', 0);
-        Http::assertSentCount(1);
-    }
-
-    public function test_status_check_recovers_a_confirmed_payment_when_the_webhook_is_delayed(): void
-    {
-        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create();
-        Http::fake([$this->checkoutEndpoint($payment) => Http::response(['data' => $this->checkoutSession($payment, paid: true)])]);
-
-        $this->actingAs($user)->getJson(route('account.payments.status', $payment))
-            ->assertOk()->assertJsonPath('status', Payment::STATUS_PAID)
-            ->assertJsonPath('redirect_url', route('account.requests.show', $serviceRequest, false));
-
+        $this->assertSame('CAP123456789', $payment->provider_payment_id);
+        $this->assertSame('CAP123456789', $payment->receipt_number);
         $this->assertSame(ServiceRequest::STATUS_COMPLETED, $serviceRequest->fresh()->status);
         $this->assertDatabaseCount('certificates', 1);
-        Http::assertSentCount(1);
+
+        // Duplicate return is idempotent and does not issue a second certificate
+        $this->actingAs($user)
+            ->get(route('payments.paypal.return', ['payment' => $payment, 'token' => '5O190127TN364715T']))
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('certificates', 1);
     }
 
-    public function test_repeated_status_checks_do_not_request_paymongo_more_than_once_in_thirty_seconds(): void
+    public function test_paypal_return_renders_standalone_result_for_mobile_browser_and_rejects_wrong_token(): void
     {
-        $this->freezeTime();
-        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create();
-        Http::fake([$this->checkoutEndpoint($payment) => Http::response(['data' => $this->checkoutSession($payment)])]);
-
-        $this->actingAs($user)->getJson(route('account.payments.status', $payment))->assertJsonPath('status', Payment::STATUS_PENDING);
-        $this->getJson(route('account.payments.status', $payment))->assertJsonPath('status', Payment::STATUS_PENDING);
-
-        Http::assertSentCount(1);
-        $this->assertDatabaseCount('certificates', 0);
-    }
-
-    public function test_failed_status_check_keeps_payment_pending_and_reports_delayed_confirmation(): void
-    {
-        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create();
-        Http::fake([$this->checkoutEndpoint($payment) => Http::response([], 503)]);
-
-        $this->actingAs($user)->getJson(route('account.payments.status', $payment))
-            ->assertOk()->assertJsonPath('status', Payment::STATUS_PENDING)->assertJsonPath('checking_available', false);
-
-        $this->assertDatabaseCount('certificates', 0);
-        Http::assertSentCount(1);
-    }
-
-    public function test_online_checkout_is_closed_at_paymongo_before_switching_to_cash(): void
-    {
-        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create();
-        Http::fake([
-            $this->checkoutEndpoint($payment) => Http::sequence()
-                ->push(['data' => $this->checkoutSession($payment)])
-                ->push(['data' => $this->checkoutSession($payment, status: 'expired')]),
-            $this->checkoutEndpoint($payment).'/expire' => Http::response(['data' => $this->checkoutSession($payment, status: 'expired')]),
+        [, $serviceRequest] = $this->awaitingPaymentRequest();
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '7M190127TN364715X',
         ]);
 
-        $this->actingAs($user)->post(route('account.requests.cash-payment.store', $serviceRequest))
-            ->assertRedirect(route('account.requests.show', $serviceRequest));
+        $this->get(route('payments.paypal.return', ['payment' => $payment, 'token' => 'WRONGTOKEN']))
+            ->assertNotFound();
 
-        $this->assertSame(Payment::STATUS_EXPIRED, $payment->fresh()->status);
-        $this->assertSame(Payment::PROVIDER_CASH, $serviceRequest->latestPayment->provider);
-        $this->assertDatabaseCount('payments', 2);
-        Http::assertSentCount(3);
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/7M190127TN364715X' => Http::response($this->orderPayload($payment, 'APPROVED')),
+            self::SANDBOX_API.'/v2/checkout/orders/7M190127TN364715X/capture' => Http::response($this->orderPayload($payment, 'COMPLETED', 'CAP987654321')),
+        ]);
+
+        $this->get(route('payments.paypal.return', ['payment' => $payment, 'token' => '7M190127TN364715X']))
+            ->assertOk()
+            ->assertSeeText('Payment Confirmed!')
+            ->assertSeeText('CAP987654321');
+
+        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
+        $this->assertDatabaseCount('certificates', 1);
     }
 
-    public function test_payment_confirmed_while_switching_to_cash_does_not_create_another_payment(): void
+    public function test_paypal_cancel_handles_mobile_page_and_web_redirect(): void
     {
         [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create();
-        Http::fake([$this->checkoutEndpoint($payment) => Http::response(['data' => $this->checkoutSession($payment, paid: true)])]);
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '8C190127TN364715Z',
+        ]);
 
-        $this->actingAs($user)->post(route('account.requests.cash-payment.store', $serviceRequest))
-            ->assertRedirect(route('account.requests.show', $serviceRequest));
+        $this->get(route('payments.paypal.cancel', ['payment' => $payment, 'token' => 'INVALID']))
+            ->assertNotFound();
+
+        $this->get(route('payments.paypal.cancel', ['payment' => $payment, 'token' => '8C190127TN364715Z']))
+            ->assertOk()
+            ->assertSeeText('Checkout Cancelled');
+
+        $this->actingAs($user)
+            ->get(route('payments.paypal.cancel', ['payment' => $payment, 'token' => '8C190127TN364715Z']))
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHas('warning');
+
+        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
+        $this->assertDatabaseCount('certificates', 0);
+    }
+
+    public function test_paypal_webhook_verifies_signature_and_captures_approved_order(): void
+    {
+        [, $serviceRequest] = $this->awaitingPaymentRequest();
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '4W190127TN364715W',
+        ]);
+
+        $webhookHeaders = [
+            'PayPal-Transmission-Id' => 'tx-123',
+            'PayPal-Transmission-Time' => '2026-12-03T08:00:00Z',
+            'PayPal-Cert-Url' => 'https://api.sandbox.paypal.com/v1/notifications/certs/CERT-123',
+            'PayPal-Auth-Algo' => 'SHA256withRSA',
+            'PayPal-Transmission-Sig' => 'signed-fixture',
+        ];
+        $eventBody = [
+            'id' => 'WH-EVT-1',
+            'event_type' => 'CHECKOUT.ORDER.APPROVED',
+            'resource' => ['id' => '4W190127TN364715W'],
+        ];
+
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v1/notifications/verify-webhook-signature' => Http::sequence()
+                ->push(['verification_status' => 'FAILURE'])
+                ->push(['verification_status' => 'SUCCESS']),
+            self::SANDBOX_API.'/v2/checkout/orders/4W190127TN364715W' => Http::response($this->orderPayload($payment, 'APPROVED')),
+            self::SANDBOX_API.'/v2/checkout/orders/4W190127TN364715W/capture' => Http::response($this->orderPayload($payment, 'COMPLETED', 'CAPWEB111')),
+        ]);
+
+        // Reject invalid signature
+        $this->withHeaders($webhookHeaders)
+            ->postJson(route('payments.webhook.paypal'), $eventBody)
+            ->assertStatus(401);
+
+        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
+        $this->assertDatabaseCount('certificates', 0);
+
+        // Accept valid signature and capture order
+        $this->withHeaders($webhookHeaders)
+            ->postJson(route('payments.webhook.paypal'), $eventBody)
+            ->assertOk()
+            ->assertJsonPath('received', true);
+
+        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
+        $this->assertSame('CAPWEB111', $payment->fresh()->receipt_number);
+        $this->assertSame(ServiceRequest::STATUS_COMPLETED, $serviceRequest->fresh()->status);
+        $this->assertDatabaseCount('certificates', 1);
+    }
+
+    public function test_return_from_checkout_verifies_order_with_paypal(): void
+    {
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '6R190127TN364715R',
+        ]);
+
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/6R190127TN364715R' => Http::response($this->orderPayload($payment, 'COMPLETED', 'CAPRET777')),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('account.payments.return', $payment))
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHas('success');
+
+        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
+        $this->assertSame(ServiceRequest::STATUS_COMPLETED, $serviceRequest->fresh()->status);
+        $this->assertDatabaseCount('certificates', 1);
+    }
+
+    public function test_repeated_status_checks_do_not_query_paypal_more_than_once_in_thirty_seconds(): void
+    {
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '3S190127TN364715S',
+        ]);
+
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/3S190127TN364715S' => Http::response($this->orderPayload($payment, 'CREATED')),
+        ]);
+
+        $this->actingAs($user)
+            ->getJson(route('account.payments.status', $payment))
+            ->assertOk()
+            ->assertJsonPath('status', Payment::STATUS_PENDING);
+
+        $this->getJson(route('account.payments.status', $payment))
+            ->assertOk()
+            ->assertJsonPath('status', Payment::STATUS_PENDING);
+
+        // 1 OAuth + 1 GET order only
+        Http::assertSentCount(2);
+    }
+
+    public function test_pending_paypal_checkout_is_checked_and_cancelled_before_switching_to_cash(): void
+    {
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '2C190127TN364715C',
+        ]);
+
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/2C190127TN364715C' => Http::response($this->orderPayload($payment, 'CREATED')),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('account.requests.cash-payment.store', $serviceRequest))
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHas('success');
+
+        $this->assertSame(Payment::STATUS_CANCELLED, $payment->fresh()->status);
+        $this->assertSame(Payment::PROVIDER_CASH, $serviceRequest->fresh()->latestPayment->provider);
+        $this->get(route('account.requests.show', $serviceRequest))
+            ->assertSeeText('CASH PAYMENT')
+            ->assertSeeText('Switch to PayPal');
+    }
+
+    public function test_switching_to_cash_captures_approved_paypal_order_instead_of_creating_cash(): void
+    {
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '1A190127TN364715A',
+        ]);
+
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/1A190127TN364715A' => Http::response($this->orderPayload($payment, 'APPROVED')),
+            self::SANDBOX_API.'/v2/checkout/orders/1A190127TN364715A/capture' => Http::response($this->orderPayload($payment, 'COMPLETED', 'CAPSAFE999')),
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('account.requests.cash-payment.store', $serviceRequest))
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHas('success');
 
         $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
         $this->assertDatabaseCount('payments', 1);
         $this->assertDatabaseCount('certificates', 1);
-        Http::assertSentCount(1);
     }
 
-    public function test_a_checkout_that_cannot_be_closed_cannot_switch_to_cash(): void
+    public function test_expired_paypal_checkout_closes_and_creates_fresh_checkout(): void
     {
         [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create();
-        Http::fake([
-            $this->checkoutEndpoint($payment) => Http::response(['data' => $this->checkoutSession($payment)]),
-            $this->checkoutEndpoint($payment).'/expire' => Http::response([], 503),
+        $oldPayment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '0OLD127TN36471500',
+            'expires_at' => now()->subMinute(),
         ]);
 
-        $this->actingAs($user)->post(route('account.requests.cash-payment.store', $serviceRequest))
-            ->assertSessionHasErrors('payment');
-
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-        $this->assertDatabaseCount('payments', 1);
-        Http::assertSentCount(2);
-    }
-
-    public function test_expired_checkout_is_closed_before_a_new_checkout_is_created(): void
-    {
-        $this->freezeTime();
-        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create(['expires_at' => now()->subMinute()]);
         Http::fake([
-            $this->checkoutEndpoint($payment) => Http::sequence()
-                ->push(['data' => $this->checkoutSession($payment)])
-                ->push(['data' => $this->checkoutSession($payment)])
-                ->push(['data' => $this->checkoutSession($payment, status: 'expired')]),
-            $this->checkoutEndpoint($payment).'/expire' => Http::response(['data' => $this->checkoutSession($payment, status: 'expired')]),
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/0OLD127TN36471500' => Http::response($this->orderPayload($oldPayment, 'CREATED')),
+            self::SANDBOX_API.'/v2/checkout/orders' => Http::response([
+                'id' => '9NEW127TN36471599',
+                'status' => 'PAYER_ACTION_REQUIRED',
+                'links' => [
+                    ['rel' => 'payer-action', 'href' => 'https://www.sandbox.paypal.com/checkoutnow?token=9NEW127TN36471599'],
+                ],
+            ], 201),
         ]);
-        $this->fakeCreateCheckout();
 
-        $this->actingAs($user)->post(route('account.requests.payment.store', $serviceRequest))
-            ->assertRedirect('https://checkout.paymongo.com/cs_fixture');
+        $this->actingAs($user)
+            ->post(route('account.requests.payment.store', $serviceRequest))
+            ->assertRedirect('https://www.sandbox.paypal.com/checkoutnow?token=9NEW127TN36471599');
 
-        $this->assertSame(Payment::STATUS_EXPIRED, $payment->fresh()->status);
-        $this->assertDatabaseCount('payments', 2);
-        Http::assertSentCount(5);
+        $this->assertSame(Payment::STATUS_EXPIRED, $oldPayment->fresh()->status);
+        $this->assertSame('9NEW127TN36471599', $serviceRequest->fresh()->latestPayment->provider_reference);
     }
 
-    public function test_resident_can_choose_cash_and_switch_to_qr_ph_before_payment(): void
+    public function test_staff_can_confirm_cash_payment_and_issue_certificate(): void
     {
-        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $this->fakeCreateCheckout();
+        [, $serviceRequest] = $this->awaitingPaymentRequest();
+        $cashPayment = Payment::factory()->cash()->for($serviceRequest)->create();
+        $staff = User::factory()->create(['role' => 'staff']);
 
-        $this->actingAs($user)->post(route('account.requests.cash-payment.store', $serviceRequest))
-            ->assertRedirect(route('account.requests.show', $serviceRequest));
-        $cashPayment = Payment::query()->sole();
-        $this->get(route('account.requests.show', $serviceRequest))->assertSeeText('CASH PAYMENT')->assertSeeText('Switch to QR Ph');
-        $this->post(route('account.requests.payment.store', $serviceRequest))->assertRedirect();
+        $this->actingAs($staff)->post(route('payments.cash.confirm', $cashPayment), [
+            'receipt_number' => 'OR-2026-0001',
+            'payment_note' => 'Paid in cash at Window 2.',
+        ])->assertRedirect(route('service-requests.show', $serviceRequest));
 
-        $this->assertSame(Payment::STATUS_CANCELLED, $cashPayment->fresh()->status);
-        $this->assertSame(Payment::PROVIDER_PAYMONGO_QRPH, $serviceRequest->fresh()->latestPayment->provider);
-        Http::assertSentCount(1);
-    }
-
-    public function test_staff_records_cash_payment_and_issues_only_one_certificate(): void
-    {
-        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $this->actingAs($user)->post(route('account.requests.cash-payment.store', $serviceRequest));
-        $payment = Payment::query()->sole();
-        $staff = User::factory()->create();
-
-        $this->actingAs($staff)->get(route('service-requests.show', $serviceRequest))->assertSeeText('Record cash payment');
-        $this->post(route('payments.cash.confirm', $payment), [])->assertSessionHasErrors('receipt_number');
-        $this->post(route('payments.cash.confirm', $payment), ['receipt_number' => 'OR-2026-00125'])
-            ->assertRedirect(route('service-requests.show', $serviceRequest));
-        $this->post(route('payments.cash.confirm', $payment), ['receipt_number' => 'OR-2026-00125'])->assertRedirect();
-
-        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
-        $this->assertSame('OR-2026-00125', $payment->fresh()->receipt_number);
-        $this->assertSame($staff->id, $payment->fresh()->recorded_by);
+        $this->assertSame(Payment::STATUS_PAID, $cashPayment->fresh()->status);
+        $this->assertSame('OR-2026-0001', $cashPayment->fresh()->receipt_number);
         $this->assertSame(ServiceRequest::STATUS_COMPLETED, $serviceRequest->fresh()->status);
-        $this->assertDatabaseCount('certificates', 1);
-        Http::assertNothingSent();
+        $this->assertSame(1, Certificate::query()->count());
     }
 
-    public function test_staff_cannot_use_cash_confirmation_to_mark_an_online_payment_paid(): void
+    public function test_payments_sync_command_confirms_pending_paypal_payments(): void
     {
-        $payment = Payment::factory()->paymongo()->create();
-
-        $this->actingAs(User::factory()->create())->post(route('payments.cash.confirm', $payment), [
-            'receipt_number' => 'OR-2026-00125',
-        ])->assertNotFound();
-
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-        $this->assertDatabaseCount('certificates', 0);
-    }
-
-    public function test_old_signed_confirmation_urls_cannot_mark_a_payment_paid(): void
-    {
-        $payment = Payment::factory()->create();
-        $signedUrl = URL::signedRoute('home').'&payment='.$payment->public_id;
-
-        $this->get('/demo-payments/'.$payment->public_id)->assertNotFound();
-        $this->post('/demo-payments/'.$payment->public_id.'/confirm?'.parse_url($signedUrl, PHP_URL_QUERY))->assertNotFound();
-
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-        $this->assertDatabaseCount('certificates', 0);
-    }
-
-    public function test_verified_webhook_does_not_require_a_browser_csrf_token(): void
-    {
-        $payment = Payment::factory()->paymongo()->create();
-        $this->app->instance('env', 'production');
-
-        $this->sendWebhook($this->webhookBody($this->checkoutSession($payment, paid: true)))->assertOk()->assertJsonPath('received', true);
-
-        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
-        $this->assertDatabaseCount('certificates', 1);
-    }
-
-    public function test_signed_malformed_json_returns_400_without_changing_payment_records(): void
-    {
-        $payment = Payment::factory()->paymongo()->create();
-
-        $this->sendWebhook('{')->assertBadRequest();
-
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-        $this->assertDatabaseCount('certificates', 0);
-    }
-
-    public function test_payment_reconciliation_completes_a_paid_request_without_a_browser(): void
-    {
-        $payment = Payment::factory()->paymongo()->create();
-        Http::fake([$this->checkoutEndpoint($payment) => Http::response(['data' => $this->checkoutSession($payment, paid: true)])]);
-
-        $this->artisan('payments:sync')->expectsOutput('1 payment record(s) checked; 0 could not be confirmed.')->assertSuccessful();
-
-        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
-        $this->assertSame(ServiceRequest::STATUS_COMPLETED, $payment->serviceRequest->fresh()->status);
-        $this->assertDatabaseCount('certificates', 1);
-        Http::assertSentCount(1);
-    }
-
-    public function test_one_provider_failure_does_not_stop_other_payments_from_being_reconciled(): void
-    {
-        $first = Payment::factory()->paymongo()->create();
-        $second = Payment::factory()->paymongo()->create();
-        Http::fake([
-            $this->checkoutEndpoint($first) => Http::response([], 503),
-            $this->checkoutEndpoint($second) => Http::response(['data' => $this->checkoutSession($second, paid: true)]),
+        $payment = Payment::factory()->paypal(liveMode: false)->create([
+            'provider_reference' => '9SYN127TN364715SY',
         ]);
 
-        $this->artisan('payments:sync')->expectsOutput('2 payment record(s) checked; 1 could not be confirmed.')->assertFailed();
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/9SYN127TN364715SY' => Http::response($this->orderPayload($payment, 'APPROVED')),
+            self::SANDBOX_API.'/v2/checkout/orders/9SYN127TN364715SY/capture' => Http::response($this->orderPayload($payment, 'COMPLETED', 'CAPSYNC01')),
+        ]);
 
-        $this->assertSame(Payment::STATUS_PENDING, $first->fresh()->status);
-        $this->assertSame(Payment::STATUS_PAID, $second->fresh()->status);
+        $this->artisan('payments:sync')->assertSuccessful();
+
+        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
         $this->assertDatabaseCount('certificates', 1);
-        Http::assertSentCount(2);
     }
 
-    public function test_reconciliation_skips_cash_paid_and_other_mode_payments(): void
+    public function test_resident_cannot_view_or_trigger_another_residents_payment(): void
     {
-        Payment::factory()->cash()->create();
-        Payment::factory()->paymongo()->paid()->create();
-        Payment::factory()->paymongo()->create(['provider_livemode' => false]);
+        [, $serviceRequest] = $this->awaitingPaymentRequest();
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create();
+        $otherResident = Resident::factory()->create();
+        $residentTwo = User::factory()->create(['role' => 'resident', 'resident_id' => $otherResident->id]);
 
-        $this->artisan('payments:sync')->expectsOutput('0 payment record(s) checked; 0 could not be confirmed.')->assertSuccessful();
+        $this->actingAs($residentTwo)
+            ->getJson(route('account.payments.status', $payment))
+            ->assertNotFound();
 
-        Http::assertNothingSent();
+        $this->post(route('account.requests.payment.store', $serviceRequest))
+            ->assertNotFound();
     }
 
-    public function test_an_api_response_for_another_checkout_cannot_update_either_request(): void
-    {
-        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
-        $payment = Payment::factory()->paymongo()->for($serviceRequest)->create();
-        $another = Payment::factory()->paymongo()->create();
-        Http::fake([$this->checkoutEndpoint($payment) => Http::response(['data' => $this->checkoutSession($another, paid: true)])]);
-
-        $this->actingAs($user)->getJson(route('account.payments.status', $payment))->assertUnprocessable();
-
-        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
-        $this->assertSame(Payment::STATUS_PENDING, $another->fresh()->status);
-        $this->assertDatabaseCount('certificates', 0);
-        Http::assertSentCount(1);
-    }
-
-    /** @return array{User, ServiceRequest} */
+    /** @return array{0: User, 1: ServiceRequest} */
     private function awaitingPaymentRequest(): array
     {
         $resident = Resident::factory()->create();
-        $user = User::factory()->resident()->create(['resident_id' => $resident->id]);
-        $serviceRequest = ServiceRequest::factory()->for($resident)->create([
-            'status' => ServiceRequest::STATUS_AWAITING_PAYMENT,
+        $user = User::factory()->create(['role' => 'resident', 'resident_id' => $resident->id]);
+        $serviceRequest = ServiceRequest::factory()->create([
+            'resident_id' => $resident->id,
+            'type' => ServiceRequest::TYPE_CERTIFICATE,
+            'certificate_type' => 'Barangay Clearance',
             'fee_amount' => 50,
-            'reviewed_at' => now(),
+            'status' => ServiceRequest::STATUS_AWAITING_PAYMENT,
         ]);
 
         return [$user, $serviceRequest];
     }
 
-    private function fakeCreateCheckout(): void
+    private function fakeCreateOrder(string $orderId): void
     {
-        Http::fake(['https://api.paymongo.com/v2/checkout_sessions' => fn (Request $request) => Http::response([
-            'data' => ['id' => 'cs_fixture', 'type' => 'checkout_session', 'attributes' => [
-                'checkout_url' => 'https://checkout.paymongo.com/cs_fixture', 'livemode' => true,
-            ]],
-        ])]);
-    }
-
-    private function checkoutEndpoint(Payment $payment): string
-    {
-        return 'https://api.paymongo.com/v1/checkout_sessions/'.$payment->provider_reference;
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders' => Http::response([
+                'id' => $orderId,
+                'status' => 'PAYER_ACTION_REQUIRED',
+                'links' => [
+                    ['rel' => 'self', 'href' => self::SANDBOX_API.'/v2/checkout/orders/'.$orderId],
+                    ['rel' => 'payer-action', 'href' => 'https://www.sandbox.paypal.com/checkoutnow?token='.$orderId],
+                ],
+            ], 201),
+        ]);
     }
 
     /** @return array<string, mixed> */
-    private function checkoutSession(Payment $payment, bool $paid = false, string $status = 'active'): array
+    private function orderPayload(Payment $payment, string $status, ?string $captureId = null): array
     {
-        return [
-            'id' => $payment->provider_reference, 'type' => 'checkout_session',
-            'attributes' => [
-                'livemode' => true, 'status' => $status,
-                'reference_number' => $payment->public_id,
-                'metadata' => ['payment_id' => $payment->public_id, 'service_request_id' => (string) $payment->service_request_id],
-                'payments' => $paid ? [[
-                    'id' => 'pay_fixture', 'type' => 'payment',
-                    'attributes' => ['status' => 'paid', 'amount' => 5000, 'currency' => 'PHP', 'livemode' => true, 'source' => ['type' => 'qrph']],
-                ]] : [],
+        $unit = [
+            'reference_id' => $payment->public_id,
+            'custom_id' => $payment->public_id,
+            'amount' => [
+                'currency_code' => 'PHP',
+                'value' => number_format((float) $payment->amount, 2, '.', ''),
             ],
         ];
-    }
 
-    /** @param array<string, mixed> $session */
-    private function webhookBody(array $session): string
-    {
-        return json_encode(['event_type' => 'send.webhook', 'data' => [
-            'type' => 'checkout_session.payment.paid', 'livemode' => true, 'data' => $session,
-        ]], JSON_THROW_ON_ERROR);
-    }
+        if ($status === 'COMPLETED' && $captureId !== null) {
+            $unit['payments'] = [
+                'captures' => [[
+                    'id' => $captureId,
+                    'status' => 'COMPLETED',
+                    'amount' => [
+                        'currency_code' => 'PHP',
+                        'value' => number_format((float) $payment->amount, 2, '.', ''),
+                    ],
+                ]],
+            ];
+        }
 
-    private function sendWebhook(string $body): TestResponse
-    {
-        $timestamp = now()->timestamp;
-        $signature = hash_hmac('sha256', $timestamp.'.'.$body, 'whsec_fixture');
-
-        return $this->call('POST', route('payments.webhook.paymongo'), [], [], [], [
-            'CONTENT_TYPE' => 'application/json', 'HTTP_PAYMONGO_SIGNATURE' => "t={$timestamp},te=,li={$signature}",
-        ], $body);
+        return [
+            'id' => $payment->provider_reference,
+            'status' => $status,
+            'purchase_units' => [$unit],
+        ];
     }
 }

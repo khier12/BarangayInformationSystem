@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\PayMongo;
-use App\Http\PayMongoPayments;
+use App\Http\PayPal;
+use App\Http\PayPalPayments;
 use App\Models\Payment;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,9 +16,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Artisan::command('payments:sync {--limit=20 : Maximum pending payments to check}', function (PayMongoPayments $payments): int {
+Artisan::command('payments:sync {--limit=20 : Maximum pending payments to check}', function (PayPalPayments $payments): int {
     if (! $payments->gateway->isConfigured()) {
-        $this->error('Online payment is not configured yet. Set the PayMongo keys and public HTTPS URL first.');
+        $this->error('Online payment is not configured yet. Set the PayPal client credentials first.');
 
         return Command::FAILURE;
     }
@@ -30,7 +30,7 @@ Artisan::command('payments:sync {--limit=20 : Maximum pending payments to check}
         return Command::FAILURE;
     }
 
-    $pending = Payment::query()->where('provider', Payment::PROVIDER_PAYMONGO_QRPH)
+    $pending = Payment::query()->where('provider', Payment::PROVIDER_PAYPAL)
         ->where('status', Payment::STATUS_PENDING)->whereNotNull('provider_reference')
         ->where('provider_livemode', $payments->gateway->isLiveMode())
         ->where(function (Builder $query): void {
@@ -49,7 +49,7 @@ Artisan::command('payments:sync {--limit=20 : Maximum pending payments to check}
     $this->info("{$pending->count()} payment record(s) checked; {$failures} could not be confirmed.");
 
     return $failures === 0 ? Command::SUCCESS : Command::FAILURE;
-})->purpose('Confirm pending QR Ph payments and close expired checkouts');
+})->purpose('Confirm pending PayPal payments and close expired checkouts');
 
 Schedule::command('payments:sync')->everyMinute()->withoutOverlapping(30)
-    ->when(fn (): bool => app(PayMongo::class)->isConfigured());
+    ->when(fn (): bool => app(PayPal::class)->isConfigured());

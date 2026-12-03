@@ -13,7 +13,7 @@ use App\Http\Controllers\NewPasswordController;
 use App\Http\Controllers\OfficialController;
 use App\Http\Controllers\PasswordResetLinkController;
 use App\Http\Controllers\PaymentController;
-use App\Http\Controllers\PayMongoWebhookController;
+use App\Http\Controllers\PayPalWebhookController;
 use App\Http\Controllers\ProjectChatbotController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\ResidentController;
@@ -34,7 +34,14 @@ Route::get('/chatbot/history', [ProjectChatbotController::class, 'history'])
 Route::redirect('/home', '/');
 Route::redirect('/portal', '/');
 
-Route::post('/payments/webhook/paymongo', PayMongoWebhookController::class)->name('payments.webhook.paymongo');
+Route::post('/payments/webhook/paypal', PayPalWebhookController::class)
+    ->name('payments.webhook.paypal');
+Route::get('/payments/paypal/{payment}/return', [PaymentController::class, 'paypalReturn'])
+    ->middleware('throttle:20,1')
+    ->name('payments.paypal.return');
+Route::get('/payments/paypal/{payment}/cancel', [PaymentController::class, 'paypalCancel'])
+    ->middleware('throttle:20,1')
+    ->name('payments.paypal.cancel');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

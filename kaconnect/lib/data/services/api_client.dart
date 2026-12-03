@@ -306,8 +306,21 @@ class ApiClient {
       () => _client.post(_uri('/requests/$requestId/online-payment'), headers: _headers()),
     );
     return (
-      message: (data['message'] as String?) ?? 'Online payment initialized.',
+      message: (data['message'] as String?) ?? 'PayPal checkout initialized.',
       checkoutUrl: data['checkout_url'] as String?,
+      request: ServiceRequestModel.fromJson(data['request'] as Map<String, dynamic>),
+    );
+  }
+
+  Future<({String status, bool checkingAvailable, ServiceRequestModel request})> checkPaymentStatus(
+    String paymentPublicId,
+  ) async {
+    final data = await _wrapRequest(
+      () => _client.get(_uri('/payments/$paymentPublicId/status'), headers: _headers(jsonBody: false)),
+    );
+    return (
+      status: (data['status'] as String?) ?? 'pending',
+      checkingAvailable: (data['checking_available'] as bool?) ?? true,
       request: ServiceRequestModel.fromJson(data['request'] as Map<String, dynamic>),
     );
   }

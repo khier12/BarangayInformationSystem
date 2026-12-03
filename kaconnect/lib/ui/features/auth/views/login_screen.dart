@@ -61,28 +61,10 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Deep Forest Hero Header with smooth rounded bottom corners
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.deepForest,
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.deepForest.withValues(alpha: 0.14),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              padding: EdgeInsets.fromLTRB(
-                24,
-                MediaQuery.of(context).padding.top + 22,
-                24,
-                28,
-              ),
+            // Deep Forest Hero Header (30% secondary brand surface)
+            BrandHeroHeader(
+              horizontalPadding: 24,
+              bottomPadding: 28,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

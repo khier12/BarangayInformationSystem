@@ -38,8 +38,8 @@ class HomeScreen extends StatelessWidget {
               : 'Status: ${r.status} · ${formatShortDate(r.updatedAt ?? r.createdAt)}',
           status: r.status,
           icon: r.isCertificate ? Icons.description_outlined : Icons.gavel_rounded,
-          iconBg: r.isCertificate ? AppColors.primarySoft : AppColors.amberSoft,
-          iconColor: r.isCertificate ? AppColors.primary : AppColors.amberDark,
+          iconBg: AppColors.primarySoft,
+          iconColor: AppColors.primary,
           onTap: () {
             Navigator.of(context).pop();
             onOpenRequestDetail(r);
@@ -212,28 +212,8 @@ class HomeScreen extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Deep Forest Hero Header with smooth rounded bottom corners
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.deepForest,
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(24),
-                bottomRight: Radius.circular(24),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.deepForest.withValues(alpha: 0.14),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            padding: EdgeInsets.fromLTRB(
-              20,
-              MediaQuery.of(context).padding.top + 18,
-              20,
-              20,
-            ),
+          // Deep Forest Hero Header (30% secondary brand surface)
+          BrandHeroHeader(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -366,24 +346,18 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     _QuickTile(
                       icon: Icons.description_outlined,
-                      iconBg: AppColors.primarySoft,
-                      iconColor: AppColors.primary,
                       title: 'Certificates',
                       subtitle: 'Clearance & IDs',
                       onTap: () => onNavigateTab(1),
                     ),
                     _QuickTile(
                       icon: Icons.schedule_rounded,
-                      iconBg: AppColors.infoSoft,
-                      iconColor: AppColors.info,
                       title: 'Track Status',
                       subtitle: '$activeCount active request${activeCount == 1 ? '' : 's'}',
                       onTap: () => onNavigateTab(2),
                     ),
                     _QuickTile(
                       icon: Icons.gpp_maybe_outlined,
-                      iconBg: AppColors.amberSoft,
-                      iconColor: AppColors.amberDark,
                       title: 'Report Issue',
                       subtitle: 'Blotter & Tanod',
                       onTap: () {
@@ -400,8 +374,6 @@ class HomeScreen extends StatelessWidget {
                     ),
                     _QuickTile(
                       icon: Icons.badge_outlined,
-                      iconBg: AppColors.primarySoft,
-                      iconColor: AppColors.primary,
                       title: 'My Digital ID',
                       subtitle: resident?.residentCode ?? 'Verified ID',
                       onTap: () => onNavigateTab(3),
@@ -516,16 +488,12 @@ class HomeScreen extends StatelessWidget {
 class _QuickTile extends StatelessWidget {
   const _QuickTile({
     required this.icon,
-    required this.iconBg,
-    required this.iconColor,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
 
   final IconData icon;
-  final Color iconBg;
-  final Color iconColor;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -543,10 +511,10 @@ class _QuickTile extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: iconBg,
+              color: AppColors.primarySoft,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(icon, color: iconColor, size: 22),
+            child: Icon(icon, color: AppColors.primary, size: 22),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -584,7 +552,7 @@ class _ActiveRequestCard extends StatelessWidget {
     final needsPay = request.isAwaitingPayment;
 
     return FigmaCard(
-      borderColor: needsPay ? AppColors.amber : AppColors.primaryBorder,
+      borderColor: AppColors.primaryBorder,
       borderWidth: 1.4,
       padding: const EdgeInsets.all(16),
       onTap: onTap,
@@ -617,38 +585,17 @@ class _ActiveRequestCard extends StatelessWidget {
               value: progress,
               minHeight: 7,
               backgroundColor: AppColors.surfaceMuted,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                needsPay ? AppColors.amber : AppColors.primary,
-              ),
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(
-                needsPay ? Icons.payments_outlined : Icons.qr_code_2_rounded,
-                size: 16,
-                color: needsPay ? AppColors.amberDark : AppColors.primary,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  needsPay
-                      ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass'
-                      : 'Tap to view progress & Digital QR Pass',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.captionBold.copyWith(
-                    color: needsPay ? AppColors.amberDark : AppColors.primary,
-                  ),
-                ),
-              ),
-              Icon(
-                Icons.arrow_forward_rounded,
-                size: 16,
-                color: needsPay ? AppColors.amberDark : AppColors.primary,
-              ),
-            ],
+          Text(
+            needsPay
+                ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
+                : 'Tap to view Digital QR Pass →',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.captionBold.copyWith(color: AppColors.primary),
           ),
         ],
       ),

@@ -87,6 +87,14 @@ void main() {
     expect(model.referenceNumber, 'REQ-2026-0012');
     expect(model.isAwaitingPayment, isTrue);
     expect(model.progressStep, 2);
+
+    final payment = PaymentModel.fromJson({
+      'public_id': 'PAY-001',
+      'provider': 'paypal',
+      'amount': 50.0,
+      'status': 'pending',
+    });
+    expect(payment.providerLabel, 'PayPal');
   });
 
   testWidgets('Profile Digital Resident ID card opens QR dialog without layout errors', (tester) async {

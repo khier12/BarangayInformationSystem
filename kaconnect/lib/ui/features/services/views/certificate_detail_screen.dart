@@ -208,8 +208,9 @@ class _HeroStat extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.primary,
+        color: AppColors.onDark.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: AppColors.onDark.withValues(alpha: 0.14)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

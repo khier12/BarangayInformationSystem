@@ -121,6 +121,61 @@ class FigmaCard extends StatelessWidget {
   }
 }
 
+/// Shared Deep Forest rounded-bottom header (30% secondary brand surface)
+/// used consistently across Login, Home, Services, Requests, and Profile.
+class BrandHeroHeader extends StatelessWidget {
+  const BrandHeroHeader({
+    super.key,
+    required this.child,
+    this.horizontalPadding = 20,
+    this.bottomPadding = 20,
+    this.onTap,
+  });
+
+  final Widget child;
+  final double horizontalPadding;
+  final double bottomPadding;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        MediaQuery.of(context).padding.top + 18,
+        horizontalPadding,
+        bottomPadding,
+      ),
+      child: child,
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.deepForest.withValues(alpha: 0.14),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: AppColors.deepForest,
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
+      ),
+    );
+  }
+}
+
 /// Official circular Barangay Kay-Anlog seal shared with the web portal.
 class BrandSeal extends StatelessWidget {
   const BrandSeal({super.key, this.size = 50});

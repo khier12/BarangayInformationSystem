@@ -13,9 +13,7 @@ class Payment extends Model
     /** @use HasFactory<PaymentFactory> */
     use HasFactory;
 
-    public const PROVIDER_DEMO_QRPH = 'demo_qrph';
-
-    public const PROVIDER_PAYMONGO_QRPH = 'paymongo_qrph';
+    public const PROVIDER_PAYPAL = 'paypal';
 
     public const PROVIDER_CASH = 'cash';
 

@@ -72,28 +72,8 @@ class _ServicesScreenState extends State<ServicesScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.only(bottom: 28),
           children: [
-            // Clean Rounded Deep Forest Header with Live Search
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.deepForest,
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.deepForest.withValues(alpha: 0.14),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.of(context).padding.top + 18,
-                20,
-                20,
-              ),
+            // Clean Rounded Deep Forest Header (30% secondary brand surface)
+            BrandHeroHeader(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -261,10 +241,10 @@ class _ServicesScreenState extends State<ServicesScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: AppColors.amberSoft,
+                          color: AppColors.primarySoft,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.gavel_rounded, color: AppColors.amberDark, size: 22),
+                        child: const Icon(Icons.gavel_rounded, color: AppColors.primary, size: 22),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -297,12 +277,12 @@ class _ServicesScreenState extends State<ServicesScreen> {
   }
 }
 
-(IconData, Color, Color) _serviceVisual(String category) {
+IconData _serviceIcon(String category) {
   return switch (category.toLowerCase()) {
-    'residency' => (Icons.home_work_outlined, AppColors.infoSoft, AppColors.info),
-    'indigency' => (Icons.volunteer_activism_outlined, AppColors.amberSoft, AppColors.amberDark),
-    'business' => (Icons.storefront_outlined, AppColors.primarySoft, AppColors.primary),
-    _ => (Icons.verified_user_outlined, AppColors.primarySoft, AppColors.primary),
+    'residency' => Icons.home_work_outlined,
+    'indigency' => Icons.volunteer_activism_outlined,
+    'business' => Icons.storefront_outlined,
+    _ => Icons.verified_user_outlined,
   };
 }
 
@@ -314,11 +294,9 @@ class _CleanServiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, iconBg, iconColor) = _serviceVisual(service.category);
+    final icon = _serviceIcon(service.category);
     final tone = switch (service.badge.toLowerCase()) {
-      'most requested' => StatusTone.success,
-      'no fee' => StatusTone.warning,
-      'standard' => StatusTone.info,
+      'most requested' || 'no fee' => StatusTone.success,
       _ => StatusTone.neutral,
     };
 
@@ -332,10 +310,10 @@ class _CleanServiceCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: iconBg,
+              color: AppColors.primarySoft,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: iconColor, size: 22),
+            child: Icon(icon, color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(

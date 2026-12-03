@@ -13,6 +13,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -176,6 +177,65 @@ class MobileApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('request.latest_payment.provider', Payment::PROVIDER_CASH)
             ->assertJsonPath('request.latest_payment.status', Payment::STATUS_PENDING);
+
+        // Also test switching to PayPal online payment checkout and verifying status via mobile API
+        config([
+            'payments.public_url' => 'http://127.0.0.1:8000',
+            'payments.paypal.mode' => 'sandbox',
+            'payments.paypal.client_id' => 'paypal_client_fixture',
+            'payments.paypal.client_secret' => 'paypal_secret_fixture',
+        ]);
+        Http::fake([
+            'https://api-m.sandbox.paypal.com/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            'https://api-m.sandbox.paypal.com/v2/checkout/orders' => Http::response([
+                'id' => '5MOB190127TN36471',
+                'status' => 'PAYER_ACTION_REQUIRED',
+                'links' => [
+                    ['rel' => 'payer-action', 'href' => 'https://www.sandbox.paypal.com/checkoutnow?token=5MOB190127TN36471'],
+                ],
+            ], 201),
+        ]);
+
+        $onlineResponse = $this->withToken($token)
+            ->postJson("/api/v1/requests/{$requestId}/online-payment")
+            ->assertOk()
+            ->assertJsonPath('checkout_url', 'https://www.sandbox.paypal.com/checkoutnow?token=5MOB190127TN36471')
+            ->assertJsonPath('request.latest_payment.provider', Payment::PROVIDER_PAYPAL)
+            ->assertJsonPath('request.latest_payment.status', Payment::STATUS_PENDING);
+
+        $paymentPublicId = $onlineResponse->json('payment_public_id');
+        Http::fake([
+            'https://api-m.sandbox.paypal.com/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            'https://api-m.sandbox.paypal.com/v2/checkout/orders/5MOB190127TN36471' => Http::response([
+                'id' => '5MOB190127TN36471',
+                'status' => 'APPROVED',
+                'purchase_units' => [[
+                    'reference_id' => $paymentPublicId,
+                    'amount' => ['currency_code' => 'PHP', 'value' => '50.00'],
+                ]],
+            ]),
+            'https://api-m.sandbox.paypal.com/v2/checkout/orders/5MOB190127TN36471/capture' => Http::response([
+                'id' => '5MOB190127TN36471',
+                'status' => 'COMPLETED',
+                'purchase_units' => [[
+                    'reference_id' => $paymentPublicId,
+                    'payments' => [
+                        'captures' => [[
+                            'id' => 'CAPMOB001',
+                            'status' => 'COMPLETED',
+                            'amount' => ['currency_code' => 'PHP', 'value' => '50.00'],
+                        ]],
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $this->withToken($token)
+            ->getJson("/api/v1/payments/{$paymentPublicId}/status")
+            ->assertOk()
+            ->assertJsonPath('status', Payment::STATUS_PAID)
+            ->assertJsonPath('request.status', ServiceRequest::STATUS_COMPLETED)
+            ->assertJsonPath('request.latest_payment.receipt_number', 'CAPMOB001');
 
         // Also test blotter request filing
         $this->withToken($token)

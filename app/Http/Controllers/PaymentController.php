@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\PayMongoPayments;
+use App\Http\PayPalPayments;
 use App\Http\Requests\RecordCashPaymentRequest;
 use App\Models\Payment;
 use App\Models\ServiceRequest;
@@ -12,10 +12,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class PaymentController extends Controller
 {
-    public function __construct(public PayMongoPayments $payments, public CertificateIssuance $certificates) {}
+    public function __construct(public PayPalPayments $payments, public CertificateIssuance $certificates) {}
 
     public function store(Request $request, ServiceRequest $serviceRequest): RedirectResponse
     {
@@ -28,7 +29,7 @@ class PaymentController extends Controller
     public function storeCash(Request $request, ServiceRequest $serviceRequest): RedirectResponse
     {
         $this->authorizeRequest($request, $serviceRequest);
-        $onlinePayment = $serviceRequest->payments()->where('provider', Payment::PROVIDER_PAYMONGO_QRPH)
+        $onlinePayment = $serviceRequest->payments()->where('provider', Payment::PROVIDER_PAYPAL)
             ->where('status', Payment::STATUS_PENDING)->latest('id')->first();
         if ($onlinePayment !== null) {
             $this->payments->close($onlinePayment);
@@ -46,7 +47,7 @@ class PaymentController extends Controller
                 return $pending;
             }
 
-            if ($pending?->provider === Payment::PROVIDER_PAYMONGO_QRPH) {
+            if ($pending?->provider === Payment::PROVIDER_PAYPAL) {
                 throw ValidationException::withMessages(['payment' => 'An online checkout is still active. Please refresh this page before switching to cash.']);
             }
 
@@ -63,6 +64,66 @@ class PaymentController extends Controller
             ->with('success', $payment->wasRecentlyCreated
                 ? 'Cash payment selected. Pay at the barangay hall and present your request number.'
                 : 'Your request is already set for cash payment.');
+    }
+
+    public function paypalReturn(Request $request, Payment $payment): RedirectResponse|View
+    {
+        $token = (string) $request->query('token', '');
+        abort_unless(
+            $payment->provider === Payment::PROVIDER_PAYPAL
+                && $payment->provider_reference !== null
+                && hash_equals($payment->provider_reference, $token),
+            404,
+        );
+
+        try {
+            $this->payments->synchronize($payment, force: true);
+        } catch (ValidationException) {
+            // Fall through to status display below
+        }
+
+        $payment->refresh()->load('serviceRequest');
+        $confirmed = $payment->status === Payment::STATUS_PAID;
+
+        if ($request->user() !== null && $request->user()->resident_id === $payment->serviceRequest->resident_id) {
+            return redirect()->route('account.requests.show', $payment->serviceRequest)
+                ->with(
+                    $confirmed ? 'success' : 'warning',
+                    $confirmed
+                        ? 'Your PayPal payment was confirmed and the certificate was issued.'
+                        : 'We are still waiting for PayPal payment confirmation. Please keep this page open; it will update automatically.',
+                );
+        }
+
+        return view('payments.paypal-result', [
+            'payment' => $payment,
+            'confirmed' => $confirmed,
+            'cancelled' => false,
+        ]);
+    }
+
+    public function paypalCancel(Request $request, Payment $payment): RedirectResponse|View
+    {
+        $token = (string) $request->query('token', '');
+        abort_unless(
+            $payment->provider === Payment::PROVIDER_PAYPAL
+                && $payment->provider_reference !== null
+                && hash_equals($payment->provider_reference, $token),
+            404,
+        );
+
+        $payment->load('serviceRequest');
+
+        if ($request->user() !== null && $request->user()->resident_id === $payment->serviceRequest->resident_id) {
+            return redirect()->route('account.requests.show', $payment->serviceRequest)
+                ->with('warning', 'PayPal checkout was cancelled. No payment was captured.');
+        }
+
+        return view('payments.paypal-result', [
+            'payment' => $payment,
+            'confirmed' => false,
+            'cancelled' => true,
+        ]);
     }
 
     public function returnFromCheckout(Request $request, Payment $payment): RedirectResponse

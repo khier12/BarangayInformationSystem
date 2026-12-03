@@ -24,7 +24,7 @@ class PaymentFactory extends Factory
                 'status' => ServiceRequest::STATUS_AWAITING_PAYMENT,
                 'fee_amount' => 50,
             ]),
-            'provider' => Payment::PROVIDER_DEMO_QRPH,
+            'provider' => Payment::PROVIDER_PAYPAL,
             'amount' => 50,
             'status' => Payment::STATUS_PENDING,
             'expires_at' => now()->addHour(),
@@ -47,13 +47,15 @@ class PaymentFactory extends Factory
         ]);
     }
 
-    public function paymongo(): static
+    public function paypal(bool $liveMode = false): static
     {
+        $host = $liveMode ? 'www.paypal.com' : 'www.sandbox.paypal.com';
+
         return $this->state(fn (): array => [
-            'provider' => Payment::PROVIDER_PAYMONGO_QRPH,
-            'provider_reference' => 'cs_'.Str::random(24),
-            'provider_livemode' => true,
-            'checkout_url' => fn (array $attributes): string => 'https://checkout.paymongo.com/'.$attributes['provider_reference'],
+            'provider' => Payment::PROVIDER_PAYPAL,
+            'provider_reference' => strtoupper(Str::random(17)),
+            'provider_livemode' => $liveMode,
+            'checkout_url' => fn (array $attributes): string => "https://{$host}/checkoutnow?token=".$attributes['provider_reference'],
         ]);
     }
 

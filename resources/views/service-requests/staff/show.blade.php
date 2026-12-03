@@ -114,7 +114,7 @@
                             </div>
                             <div>
                                 <dt>Payment method</dt>
-                                <dd>{{ $serviceRequest->latestPayment ? ($serviceRequest->latestPayment->provider === \App\Models\Payment::PROVIDER_CASH ? 'Cash' : 'QRPH') : ($serviceRequest->status === 'Awaiting Payment' ? 'Not selected yet' : 'Not required') }}</dd>
+                                <dd>{{ $serviceRequest->latestPayment ? ($serviceRequest->latestPayment->provider === \App\Models\Payment::PROVIDER_CASH ? 'Cash' : 'PayPal') : ($serviceRequest->status === 'Awaiting Payment' ? 'Not selected yet' : 'Not required') }}</dd>
                             </div>
                             <div>
                                 <dt>Payment status</dt>

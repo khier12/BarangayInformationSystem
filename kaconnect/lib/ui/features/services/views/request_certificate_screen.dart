@@ -309,7 +309,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                           Text('Total Processing Fee', style: AppText.cardTitle),
                           SizedBox(height: 2),
                           Text(
-                            'Payable at Barangay Treasury or online QRPh',
+                            'Payable at Barangay Treasury or via PayPal',
                             style: AppText.caption,
                           ),
                         ],

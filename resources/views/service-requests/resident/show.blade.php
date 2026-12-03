@@ -21,10 +21,10 @@
                     <h2 id="request-status-title">Payment required</h2>
                     @if ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH && $serviceRequest->latestPayment->status === \App\Models\Payment::STATUS_PENDING)
                         <p>Pay cash at the barangay hall and present your request number. Staff will confirm your payment.</p>
-                    @elseif ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_PAYMONGO_QRPH && $serviceRequest->latestPayment->status === \App\Models\Payment::STATUS_PENDING)
-                        <p>Pay through QR Ph using GCash, Maya, or your banking app. Confirmation is automatic.</p>
+                    @elseif ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_PAYPAL && $serviceRequest->latestPayment->status === \App\Models\Payment::STATUS_PENDING)
+                        <p>Pay via PayPal using your PayPal account or debit/credit card. Confirmation is automatic.</p>
                     @else
-                        <p>Choose QR Ph or cash at the barangay hall below to complete your payment.</p>
+                        <p>Choose PayPal or cash at the barangay hall below to complete your payment.</p>
                     @endif
                 @elseif ($serviceRequest->status === 'Declined')
                     <h2 id="request-status-title">This request was declined</h2>
@@ -103,8 +103,8 @@
                         </li>
                         @if ($serviceRequest->status !== \App\Models\ServiceRequest::STATUS_DECLINED && $serviceRequest->type === \App\Models\ServiceRequest::TYPE_CERTIFICATE)
                             <li class="{{ $serviceRequest->status === 'Awaiting Payment' ? 'resident-progress-current' : ($serviceRequest->status === 'Completed' ? 'resident-progress-done' : 'resident-progress-upcoming') }}" @if ($serviceRequest->status === 'Awaiting Payment') aria-current="step" @endif>
-                                <span class="resident-progress-number">@if ($serviceRequest->status === 'Completed')<i data-lucide="check" aria-hidden="true"></i>@elseif ($serviceRequest->status === 'Awaiting Payment')<i data-lucide="{{ $serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH ? 'landmark' : 'qr-code' }}" aria-hidden="true"></i>@else 3 @endif</span>
-                                <div><strong>{{ (float) $serviceRequest->fee_amount === 0.0 ? 'Payment check' : ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH ? 'Cash payment' : ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_PAYMONGO_QRPH ? 'QR Ph payment' : 'Choose payment method')) }}</strong>@if ($serviceRequest->status === 'Awaiting Payment')<span class="resident-progress-label">Current step</span>@endif</div>
+                                <span class="resident-progress-number">@if ($serviceRequest->status === 'Completed')<i data-lucide="check" aria-hidden="true"></i>@elseif ($serviceRequest->status === 'Awaiting Payment')<i data-lucide="{{ $serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH ? 'landmark' : 'credit-card' }}" aria-hidden="true"></i>@else 3 @endif</span>
+                                <div><strong>{{ (float) $serviceRequest->fee_amount === 0.0 ? 'Payment check' : ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH ? 'Cash payment' : ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_PAYPAL ? 'PayPal payment' : 'Choose payment method')) }}</strong>@if ($serviceRequest->status === 'Awaiting Payment')<span class="resident-progress-label">Current step</span>@endif</div>
                             </li>
                             <li class="{{ $serviceRequest->status === 'Completed' ? 'resident-progress-done' : 'resident-progress-upcoming' }}" @if ($serviceRequest->status === 'Completed') aria-current="step" @endif><span class="resident-progress-number">@if ($serviceRequest->status === 'Completed')<i data-lucide="check" aria-hidden="true"></i>@else 4 @endif</span><div><strong>Document issued</strong></div></li>
                         @elseif ($serviceRequest->status !== \App\Models\ServiceRequest::STATUS_DECLINED)
