@@ -8,14 +8,33 @@ import 'package:kaconnect/data/repositories/app_controller.dart';
 import 'package:kaconnect/main.dart';
 import 'package:kaconnect/ui/core/theme/app_theme.dart';
 import 'package:kaconnect/ui/features/profile/views/profile_screen.dart';
+import 'package:kaconnect/ui/features/requests/views/requests_screen.dart';
+import 'package:kaconnect/ui/features/services/views/services_screen.dart';
 
 class _TestProfileController extends AppController {
-  _TestProfileController(this._fakeUser);
+  _TestProfileController(
+    this._fakeUser, {
+    this.fakeDashboard,
+    this.fakeRequests = const [],
+    this.fakeIncidents = const [],
+  });
 
   final UserModel _fakeUser;
+  final DashboardData? fakeDashboard;
+  final List<ServiceRequestModel> fakeRequests;
+  final List<IncidentReportModel> fakeIncidents;
 
   @override
   UserModel? get user => _fakeUser;
+
+  @override
+  DashboardData? get dashboard => fakeDashboard;
+
+  @override
+  List<ServiceRequestModel> get requests => fakeRequests;
+
+  @override
+  List<IncidentReportModel> get incidents => fakeIncidents;
 
   @override
   bool get isAuthenticated => true;
@@ -120,5 +139,176 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('DIGITAL RESIDENT ID'), findsNothing);
+  });
+
+  testWidgets('ServicesScreen renders upgraded catalog and live search on 390x844', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const user = UserModel(
+      id: 1,
+      name: 'Kiervin Dixon',
+      email: 'kiervin@example.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+    );
+
+    final controller = _TestProfileController(
+      user,
+      fakeDashboard: const DashboardData(
+        user: user,
+        requestCounts: {},
+        incidentCounts: {},
+        recentRequests: [],
+        recentIncidents: [],
+        services: [
+          ServiceCatalogItem(
+            type: 'Barangay Clearance',
+            feeAmount: 50,
+            feeLabel: '₱50.00',
+            category: 'Clearance',
+            badge: 'Most Requested',
+            subtitle: 'General clearance',
+            summary: 'Required for local employment, bank accounts, and ID applications.',
+            turnaround: 'Same-day',
+            validity: '6 Months',
+            requirements: ['Valid ID'],
+            steps: ['Submit', 'Claim'],
+          ),
+          ServiceCatalogItem(
+            type: 'Certificate of Indigency',
+            feeAmount: 0,
+            feeLabel: 'Free',
+            category: 'Indigency',
+            badge: 'No Fee',
+            subtitle: 'Financial assistance',
+            summary: 'For medical, educational, and government social assistance.',
+            turnaround: 'Same-day',
+            validity: '6 Months',
+            requirements: ['Valid ID'],
+            steps: ['Submit', 'Claim'],
+          ),
+        ],
+        incidentCategories: [],
+        tanodName: 'Tanod Desk',
+        tanodPhone: '(049) 545-8120',
+        totalResidents: 1200,
+        totalHouseholds: 350,
+        totalCertificates: 410,
+        officials: [],
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: ServicesScreen(
+          controller: controller,
+          onBackToHome: () {},
+          onGoToRequests: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Barangay Services'), findsOneWidget);
+    expect(find.text('Barangay Clearance'), findsOneWidget);
+    expect(find.text('Certificate of Indigency'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Indigency');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Certificate of Indigency'), findsOneWidget);
+    expect(find.text('Barangay Clearance'), findsNothing);
+  });
+
+  testWidgets('RequestsScreen renders KPI strip, visual stepper, and detail sheet on 390x844', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const user = UserModel(
+      id: 1,
+      name: 'Kiervin Dixon',
+      email: 'kiervin@example.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+    );
+
+    final req1 = ServiceRequestModel.fromJson({
+      'id': 10,
+      'reference_number': 'REQ-2026-0419',
+      'type': 'certificate',
+      'title': 'Barangay Clearance',
+      'certificate_type': 'Barangay Clearance',
+      'purpose': 'Employment',
+      'fee_amount': 50.0,
+      'fee_label': '₱50.00',
+      'status': 'Awaiting Payment',
+      'progress_step': 2,
+      'qr_payload': 'KAY-ANLOG|REQ-2026-0419',
+    });
+
+    final req2 = ServiceRequestModel.fromJson({
+      'id': 11,
+      'reference_number': 'REQ-2026-0381',
+      'type': 'certificate',
+      'title': 'Certificate of Residency',
+      'certificate_type': 'Certificate of Residency',
+      'purpose': 'School',
+      'fee_amount': 30.0,
+      'fee_label': '₱30.00',
+      'status': 'Completed',
+      'progress_step': 3,
+      'qr_payload': 'KAY-ANLOG|REQ-2026-0381',
+    });
+
+    final incident = IncidentReportModel.fromJson({
+      'id': 5,
+      'reference_number': 'INC-2026-0112',
+      'category': 'noise_complaint',
+      'category_label': 'Noise',
+      'description': 'Late-night loud karaoke near Purok 4 corner.',
+      'location': 'Purok 4, Kay-Anlog',
+      'keep_identity_confidential': false,
+      'has_evidence': false,
+      'status': 'In Progress',
+      'suggested_team_label': 'Barangay Tanod',
+      'updates': const <dynamic>[],
+    });
+
+    final controller = _TestProfileController(
+      user,
+      fakeRequests: [req1, req2],
+      fakeIncidents: [incident],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: RequestsScreen(
+          controller: controller,
+          onBackToHome: () {},
+          onGoToRequests: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('My Requests'), findsOneWidget);
+    expect(find.text('ACTIVE REQUEST'), findsOneWidget);
+    expect(find.text('Barangay Clearance'), findsOneWidget);
+    expect(find.text('Certificate of Residency'), findsOneWidget);
+
+    await tester.tap(find.text('ACTIVE REQUEST'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DIGITAL QR PICKUP PASS'), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
   });
 }
