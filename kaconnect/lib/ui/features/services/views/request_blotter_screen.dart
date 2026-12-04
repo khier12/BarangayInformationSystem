@@ -58,8 +58,10 @@ class _RequestBlotterScreenState extends State<RequestBlotterScreen> {
             referenceNumber: created.referenceNumber,
             itemTitle: created.title,
             residentName: resident?.fullName ?? widget.controller.user?.name ?? 'Resident',
-            statusLabel: created.status,
+            statusLabel: created.displayStatus,
             qrPayload: created.qrPayload,
+            cardEyebrow: 'BLOTTER FILING REFERENCE',
+            showQr: false,
             details: [
               ('Respondent', created.respondent ?? 'Unknown'),
               ('Incident Date', created.incidentDate ?? 'Today'),

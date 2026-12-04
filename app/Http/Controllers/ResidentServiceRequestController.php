@@ -28,7 +28,7 @@ class ResidentServiceRequestController extends Controller
             ServiceRequest::TYPE_BLOTTER => 'blotter requests',
             default => 'requests',
         };
-        $query = ServiceRequest::query()->with('certificate')->where('resident_id', $request->user()->resident_id);
+        $query = ServiceRequest::query()->with(['certificate', 'blotter'])->where('resident_id', $request->user()->resident_id);
 
         if ($type !== null) {
             $query->where('type', $type);

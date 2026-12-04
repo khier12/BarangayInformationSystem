@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Blotter;
+use App\Models\MobileApiToken;
 use App\Models\Resident;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -269,5 +270,78 @@ class BlotterTest extends TestCase
             'hearing_at' => null,
         ]);
         $this->assertDatabaseCount('blotter_updates', 0);
+    }
+
+    public function test_streamlined_blotter_flow_syncs_across_admin_resident_web_and_mobile_api(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff', 'name' => 'Barangay Admin']);
+        $resident = Resident::factory()->create(['first_name' => 'Kiervin', 'last_name' => 'Dixon']);
+        $residentUser = User::factory()->resident()->for($resident)->create();
+
+        // 1. Resident files blotter via Mobile API
+        $token = MobileApiToken::issueFor($residentUser, 'mobile-test')['plainTextToken'];
+        $created = $this->withToken($token)
+            ->postJson('/api/v1/requests/blotter', [
+                'respondent' => 'Juan Dela Cruz',
+                'incident' => 'Blocked driveway dispute along Purok 4 corner.',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('request.status', ServiceRequest::STATUS_PENDING)
+            ->assertJsonPath('request.progress_step', 1);
+
+        $requestId = $created->json('request.id');
+        $serviceRequest = ServiceRequest::findOrFail($requestId);
+
+        // 2. Admin approves blotter -> auto-Accepted, assigned to staff, redirects straight to blotter page
+        $reviewResponse = $this->actingAs($staff)
+            ->post(route('service-requests.review', $serviceRequest), [
+                'decision' => 'complete',
+                'response_note' => 'Logged for Lupon mediation.',
+            ]);
+
+        $blotter = Blotter::query()->latest('id')->firstOrFail();
+        $reviewResponse->assertRedirect(route('blotters.show', $blotter));
+        $this->assertSame(Blotter::STATUS_ACCEPTED, $blotter->status);
+        $this->assertSame($staff->id, $blotter->assigned_to);
+
+        // 3. Admin schedules hearing directly on blotter page
+        $hearingAt = now('Asia/Manila')->addDay()->startOfHour();
+        $this->actingAs($staff)
+            ->post(route('blotters.status.update', $blotter), [
+                'action' => 'schedule',
+                'hearing_at' => $hearingAt->format('Y-m-d\TH:i'),
+                'message' => 'Please appear at Barangay Hall Lupon.',
+            ])
+            ->assertRedirect(route('blotters.show', $blotter));
+
+        // Resident Web and Mobile API both reflect Scheduled + timeline (not generic "Completed")
+        $this->actingAs($residentUser)
+            ->get(route('account.requests.index'))
+            ->assertOk()
+            ->assertSee('Scheduled');
+
+        $this->withToken($token)
+            ->getJson('/api/v1/requests')
+            ->assertOk()
+            ->assertJsonPath('requests.0.blotter.status', Blotter::STATUS_SCHEDULED)
+            ->assertJsonPath('requests.0.progress_step', 2)
+            ->assertJsonCount(2, 'requests.0.blotter.updates');
+
+        // 4. Admin settles directly from Scheduled in 1 click (no mandatory Start Mediation detour)
+        $this->actingAs($staff)
+            ->post(route('blotters.status.update', $blotter), [
+                'action' => 'settle',
+                'message' => 'Both parties signed an amicable settlement.',
+            ])
+            ->assertRedirect(route('blotters.show', $blotter));
+
+        $this->assertSame(Blotter::STATUS_SETTLED, $blotter->fresh()->status);
+
+        $this->withToken($token)
+            ->getJson("/api/v1/requests/{$requestId}")
+            ->assertOk()
+            ->assertJsonPath('request.blotter.status', Blotter::STATUS_SETTLED)
+            ->assertJsonPath('request.progress_step', 3)
+            ->assertJsonCount(3, 'request.blotter.updates');
     }
 }

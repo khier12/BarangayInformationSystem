@@ -101,6 +101,10 @@ class ServiceRequest extends Model
             return $this->certificate->isReleased() ? 'Released' : 'For Pickup';
         }
 
+        if ($this->type === self::TYPE_BLOTTER && $this->status === self::STATUS_COMPLETED && $this->blotter !== null) {
+            return $this->blotter->statusLabel();
+        }
+
         return $this->status;
     }
 }

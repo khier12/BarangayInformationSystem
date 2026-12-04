@@ -37,7 +37,7 @@ class AccountController extends Controller
             ];
             $query = ServiceRequest::query()->where('resident_id', $user->resident_id);
             $latestReviewedRequest = (clone $query)
-                ->with('certificate')
+                ->with(['certificate', 'blotter'])
                 ->whereIn('status', [ServiceRequest::STATUS_AWAITING_PAYMENT, ServiceRequest::STATUS_COMPLETED, ServiceRequest::STATUS_DECLINED])
                 ->whereNotNull('reviewed_at')->latest('reviewed_at')->latest('id')->first();
             $statusTotals = (clone $query)->select('status')->selectRaw('COUNT(*) as total')
@@ -54,7 +54,7 @@ class AccountController extends Controller
                 $query->where('id', '!=', $latestReviewedRequest->id);
             }
 
-            $recentRequests = $query->with('certificate')->latest('updated_at')->latest('id')
+            $recentRequests = $query->with(['certificate', 'blotter'])->latest('updated_at')->latest('id')
                 ->limit($latestReviewedRequest === null ? 4 : 3)->get();
         }
 

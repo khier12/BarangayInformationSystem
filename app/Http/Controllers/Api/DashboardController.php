@@ -62,7 +62,7 @@ class DashboardController extends Controller
         ];
 
         $activeRequest = (clone $requestQuery)
-            ->with(['latestPayment', 'certificate', 'blotter'])
+            ->with(['latestPayment', 'certificate', 'blotter.updates'])
             ->whereIn('status', [
                 ServiceRequest::STATUS_AWAITING_PAYMENT,
                 ServiceRequest::STATUS_PENDING,
@@ -71,16 +71,24 @@ class DashboardController extends Controller
             ->latest('id')
             ->first()
             ?? (clone $requestQuery)
-                ->with(['latestPayment', 'certificate', 'blotter'])
+                ->with(['latestPayment', 'certificate', 'blotter.updates'])
                 ->where('type', ServiceRequest::TYPE_CERTIFICATE)
                 ->where('status', ServiceRequest::STATUS_COMPLETED)
                 ->whereHas('certificate', static fn ($q) => $q->whereNull('released_at'))
                 ->latest('updated_at')
                 ->latest('id')
+                ->first()
+            ?? (clone $requestQuery)
+                ->with(['latestPayment', 'certificate', 'blotter.updates'])
+                ->where('type', ServiceRequest::TYPE_BLOTTER)
+                ->where('status', ServiceRequest::STATUS_COMPLETED)
+                ->whereHas('blotter', static fn ($q) => $q->whereIn('status', \App\Models\Blotter::ACTIVE_STATUSES))
+                ->latest('updated_at')
+                ->latest('id')
                 ->first();
 
         $recentRequests = (clone $requestQuery)
-            ->with(['latestPayment', 'certificate', 'blotter'])
+            ->with(['latestPayment', 'certificate', 'blotter.updates'])
             ->latest('updated_at')
             ->latest('id')
             ->limit(5)

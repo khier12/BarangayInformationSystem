@@ -308,4 +308,72 @@ class IncidentReportTest extends TestCase
             ->get(route('account.incidents.create'))->assertRedirect(route('dashboard'));
         $this->assertSame(0, IncidentReport::query()->count());
     }
+
+    public function test_staff_can_fast_track_incident_reports_with_accept_and_respond_or_one_click_close(): void
+    {
+        $staff = User::factory()->create();
+        $otherStaff = User::factory()->create();
+
+        // 1. Two-click flow: Submitted -> Responding -> Closed
+        $report = IncidentReport::factory()->create([
+            'category' => 'noise_complaint',
+            'suggested_team' => 'tanod',
+            'status' => IncidentReport::STATUS_SUBMITTED,
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('incident-reports.show', $report))
+            ->assertOk()
+            ->assertSee('Accept &amp; respond', false)
+            ->assertSee('Resolve &amp; close', false);
+
+        $this->actingAs($staff)
+            ->post(route('incident-reports.update', $report), ['action' => 'respond'])
+            ->assertRedirect(route('incident-reports.show', $report))
+            ->assertSessionHas('success');
+
+        $report->refresh();
+        $this->assertSame(IncidentReport::STATUS_RESPONDING, $report->status);
+        $this->assertSame('tanod', $report->assigned_team);
+        $this->assertSame($staff->id, $report->assigned_to);
+        $this->assertNotNull($report->assigned_at);
+        $this->assertNotNull($report->responding_at);
+
+        // Other staff still cannot close a report assigned to someone else
+        $this->actingAs($otherStaff)
+            ->post(route('incident-reports.update', $report), ['action' => 'close'])
+            ->assertForbidden();
+
+        // Resolve & close in 1 click directly from Responding
+        $this->actingAs($staff)
+            ->post(route('incident-reports.update', $report), [
+                'action' => 'close',
+                'message' => 'Tanod visited and the noise stopped.',
+            ])
+            ->assertRedirect(route('incident-reports.show', $report))
+            ->assertSessionHas('success');
+
+        $report->refresh();
+        $this->assertSame(IncidentReport::STATUS_CLOSED, $report->status);
+        $this->assertNotNull($report->resolved_at);
+        $this->assertNotNull($report->closed_at);
+        $this->assertSame('Tanod visited and the noise stopped.', $report->updates()->reorder()->latest('id')->firstOrFail()->message);
+
+        // 2. One-click flow: Submitted -> Closed directly
+        $quickReport = IncidentReport::factory()->create([
+            'category' => 'illegal_parking',
+            'suggested_team' => 'tanod',
+            'status' => IncidentReport::STATUS_SUBMITTED,
+        ]);
+
+        $this->actingAs($staff)
+            ->post(route('incident-reports.update', $quickReport), ['action' => 'close'])
+            ->assertRedirect(route('incident-reports.show', $quickReport))
+            ->assertSessionHas('success');
+
+        $quickReport->refresh();
+        $this->assertSame(IncidentReport::STATUS_CLOSED, $quickReport->status);
+        $this->assertSame($staff->id, $quickReport->assigned_to);
+        $this->assertNotNull($quickReport->closed_at);
+    }
 }

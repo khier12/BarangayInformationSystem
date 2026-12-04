@@ -25,7 +25,7 @@ class UpdateIncidentReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'action' => ['required', Rule::in(['accept', 'advance'])],
+            'action' => ['required', Rule::in(['accept', 'respond', 'advance', 'close'])],
             'team' => [Rule::requiredIf(fn (): bool => $this->input('action') === 'accept'), 'nullable', Rule::in(array_keys(IncidentReport::TEAM_LABELS))],
             'message' => ['nullable', 'string', 'max:2000'],
         ];

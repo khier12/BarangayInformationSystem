@@ -235,12 +235,13 @@ class StatusBadge extends StatelessWidget {
 
   static StatusTone toneForStatus(String status) {
     return switch (status.toLowerCase()) {
-      'completed' || 'resolved' || 'closed' || 'issued' || 'recorded' || 'paid' || 'verified' || 'released' || 'queued' =>
+      'completed' || 'resolved' || 'closed' || 'issued' || 'recorded' || 'paid' || 'verified' || 'released' || 'settled' || 'queued' =>
         StatusTone.success,
-      'awaiting payment' || 'pending' || 'submitted' || 'in progress' || 'assigned' || 'staff review' =>
+      'awaiting payment' || 'pending' || 'submitted' || 'in progress' || 'assigned' || 'staff review' || 'under mediation' || 'mediation' =>
         StatusTone.warning,
-      'for pickup' || 'responding' || 'standard' || 'active' || 'ready to claim' => StatusTone.info,
-      'declined' || 'cancelled' || 'expired' => StatusTone.danger,
+      'for pickup' || 'accepted' || 'scheduled' || 'responding' || 'standard' || 'active' || 'ready to claim' =>
+        StatusTone.info,
+      'declined' || 'dismissed' || 'cancelled' || 'expired' => StatusTone.danger,
       _ => StatusTone.neutral,
     };
   }

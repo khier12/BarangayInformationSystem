@@ -19,16 +19,18 @@ class ServiceRequestResource extends JsonResource
         $prefix = $this->type === ServiceRequest::TYPE_BLOTTER ? 'BLT' : 'REQ';
         $referenceNumber = $prefix.'-'.$year.'-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
 
-        $step = match ($this->status) {
-            ServiceRequest::STATUS_PENDING => 1,
-            ServiceRequest::STATUS_AWAITING_PAYMENT => 2,
-            ServiceRequest::STATUS_COMPLETED => 3,
-            default => 1,
-        };
-
         $latestPayment = $this->relationLoaded('latestPayment') ? $this->latestPayment : null;
         $certificate = $this->relationLoaded('certificate') ? $this->certificate : null;
         $blotter = $this->relationLoaded('blotter') ? $this->blotter : null;
+
+        $step = match ($this->status) {
+            ServiceRequest::STATUS_PENDING => 1,
+            ServiceRequest::STATUS_AWAITING_PAYMENT => 2,
+            ServiceRequest::STATUS_COMPLETED => $this->type === ServiceRequest::TYPE_BLOTTER && $blotter !== null
+                ? (in_array($blotter->status, [\App\Models\Blotter::STATUS_SETTLED, \App\Models\Blotter::STATUS_DISMISSED], true) ? 3 : 2)
+                : 3,
+            default => 1,
+        };
 
         return [
             'id' => $this->id,

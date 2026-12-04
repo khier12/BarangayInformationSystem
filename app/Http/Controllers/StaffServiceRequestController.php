@@ -40,7 +40,7 @@ class StaffServiceRequestController extends Controller
             ServiceRequest::STATUS_DECLINED => (int) ($totals[ServiceRequest::STATUS_DECLINED] ?? 0),
         ];
 
-        $query = ServiceRequest::query()->with(['resident', 'certificate', 'latestPayment']);
+        $query = ServiceRequest::query()->with(['resident', 'certificate', 'blotter', 'latestPayment']);
 
         if ($search !== '') {
             $parsed = PickupPassParser::parse($search);
@@ -292,7 +292,16 @@ class StaffServiceRequestController extends Controller
                     'respondent' => $lockedRequest->respondent,
                     'incident' => $lockedRequest->incident,
                     'incident_date' => $lockedRequest->incident_date,
-                    'status' => 'Pending',
+                    'status' => Blotter::STATUS_ACCEPTED,
+                    'assigned_to' => $request->user()->id,
+                    'accepted_at' => now(),
+                ]);
+                $blotter->updates()->create([
+                    'user_id' => $request->user()->id,
+                    'status' => Blotter::STATUS_ACCEPTED,
+                    'message' => filled($validated['response_note'] ?? null)
+                        ? $validated['response_note']
+                        : 'Your blotter report has been accepted and logged for barangay mediation.',
                 ]);
                 $result['status'] = ServiceRequest::STATUS_COMPLETED;
                 $result['blotter_id'] = $blotter->id;
@@ -308,6 +317,13 @@ class StaffServiceRequestController extends Controller
         if ($outcome === 'already-reviewed') {
             return redirect()->route('service-requests.show', $serviceRequest)
                 ->with('warning', 'This request has already been reviewed.');
+        }
+
+        $serviceRequest->refresh();
+
+        if ($outcome === 'completed' && $serviceRequest->type === ServiceRequest::TYPE_BLOTTER && $serviceRequest->blotter_id !== null) {
+            return redirect()->route('blotters.show', $serviceRequest->blotter_id)
+                ->with('success', 'Blotter accepted and recorded. You can schedule mediation or close the case below.');
         }
 
         return redirect()->route('service-requests.show', $serviceRequest)

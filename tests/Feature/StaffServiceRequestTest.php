@@ -109,15 +109,18 @@ class StaffServiceRequestTest extends TestCase
     public function test_staff_records_a_blotter_only_after_review(): void
     {
         $resident = Resident::factory()->create(['first_name' => 'Maria', 'last_name' => 'Santos']);
+        $staff = User::factory()->create();
         $serviceRequest = ServiceRequest::factory()->blotter()->for($resident)->create();
-        $this->actingAs(User::factory()->create())
-            ->post(route('service-requests.review', $serviceRequest), ['decision' => 'complete'])
-            ->assertRedirect(route('service-requests.show', $serviceRequest));
+        $response = $this->actingAs($staff)
+            ->post(route('service-requests.review', $serviceRequest), ['decision' => 'complete']);
 
         $blotter = Blotter::query()->firstOrFail();
+        $response->assertRedirect(route('blotters.show', $blotter));
         $this->assertSame($resident->full_name, $blotter->complainant);
         $this->assertSame($serviceRequest->respondent, $blotter->respondent);
-        $this->assertSame('Pending', $blotter->status);
+        $this->assertSame(Blotter::STATUS_ACCEPTED, $blotter->status);
+        $this->assertSame($staff->id, $blotter->assigned_to);
+        $this->assertNotNull($blotter->accepted_at);
         $this->assertSame($blotter->id, $serviceRequest->fresh()->blotter_id);
         $this->delete(route('blotters.destroy', $blotter))->assertSessionHas('warning');
         $this->assertSame(1, Blotter::query()->count());

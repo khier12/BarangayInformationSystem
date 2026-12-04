@@ -24,8 +24,28 @@
             <span class="resident-request-status-icon"><i data-lucide="{{ $serviceRequest->status === 'Pending' ? 'calendar-clock' : ($serviceRequest->status === 'Awaiting Payment' ? 'landmark' : ($serviceRequest->status === 'Completed' ? 'badge-check' : 'info')) }}" aria-hidden="true"></i></span>
             <div>
                 @if ($serviceRequest->status === 'Completed')
-                    <h2 id="request-status-title">{{ $serviceRequest->type === 'certificate' ? ($serviceRequest->certificate?->isReleased() ? 'Your document has been claimed' : 'Your document has been issued') : 'Your report has been recorded' }}</h2>
-                    <p>{{ $serviceRequest->type === 'certificate' ? ($serviceRequest->certificate?->isReleased() ? 'Released on '.$serviceRequest->certificate->released_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A').' to '.$serviceRequest->certificate->claimed_by.'. Submit a new request if you need another copy.' : 'Present your request number at Barangay Hall Window 2 to claim your printed document.') : 'Your report has been added to the official barangay blotter records. Contact staff for any follow-up on the incident.' }} @if ($serviceRequest->response_note) Check their message below for any instructions. @endif</p>
+                    @if ($serviceRequest->type === 'certificate')
+                        <h2 id="request-status-title">{{ $serviceRequest->certificate?->isReleased() ? 'Your document has been claimed' : 'Your document has been issued' }}</h2>
+                        <p>{{ $serviceRequest->certificate?->isReleased() ? 'Released on '.$serviceRequest->certificate->released_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A').' to '.$serviceRequest->certificate->claimed_by.'. Submit a new request if you need another copy.' : 'Present your request number at Barangay Hall Window 2 to claim your printed document.' }} @if ($serviceRequest->response_note) Check their message below for any instructions. @endif</p>
+                    @else
+                        @php($blotterStatus = $serviceRequest->blotter?->status)
+                        <h2 id="request-status-title">{{ match ($blotterStatus) {
+                            \App\Models\Blotter::STATUS_SCHEDULED => 'Mediation hearing scheduled',
+                            \App\Models\Blotter::STATUS_MEDIATION => 'Blotter is under mediation',
+                            \App\Models\Blotter::STATUS_SETTLED => 'Blotter case settled',
+                            \App\Models\Blotter::STATUS_DISMISSED => 'Blotter case dismissed',
+                            \App\Models\Blotter::STATUS_ACCEPTED => 'Blotter accepted for mediation',
+                            default => 'Your report has been recorded',
+                        } }}</h2>
+                        <p>{{ match ($blotterStatus) {
+                            \App\Models\Blotter::STATUS_SCHEDULED => 'Please attend barangay mediation on '.($serviceRequest->blotter?->hearing_at?->timezone('Asia/Manila')->format('M j, Y \a\t g:i A') ?? 'the scheduled date').'.',
+                            \App\Models\Blotter::STATUS_MEDIATION => 'Barangay mediation is currently in progress. Follow updates in the timeline below.',
+                            \App\Models\Blotter::STATUS_SETTLED => 'This blotter case has been marked as settled and closed.',
+                            \App\Models\Blotter::STATUS_DISMISSED => 'This blotter case has been dismissed and closed.',
+                            \App\Models\Blotter::STATUS_ACCEPTED => 'Your blotter case has been logged and assigned to barangay staff for mediation scheduling.',
+                            default => 'Your report has been added to the official barangay blotter records. Contact staff for any follow-up on the incident.',
+                        } }} @if ($serviceRequest->response_note) Check their message below for any instructions. @endif</p>
+                    @endif
                 @elseif ($serviceRequest->status === 'Awaiting Payment')
                     <h2 id="request-status-title">Payment required</h2>
                     @if ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH && $serviceRequest->latestPayment->status === \App\Models\Payment::STATUS_PENDING)
@@ -117,7 +137,22 @@
                             </li>
                             <li class="{{ $serviceRequest->isReleased() ? 'resident-progress-done' : ($serviceRequest->isForPickup() ? 'resident-progress-current' : ($serviceRequest->status === 'Completed' ? 'resident-progress-done' : 'resident-progress-upcoming')) }}" @if ($serviceRequest->status === 'Completed') aria-current="step" @endif><span class="resident-progress-number">@if ($serviceRequest->isReleased() || ($serviceRequest->status === 'Completed' && ! $serviceRequest->isForPickup()))<i data-lucide="check" aria-hidden="true"></i>@else 4 @endif</span><div><strong>{{ $serviceRequest->isReleased() ? 'Document released' : ($serviceRequest->isForPickup() ? 'For pickup at Window 2' : 'Document issued') }}</strong>@if ($serviceRequest->isForPickup())<span class="resident-progress-label">Ready to claim</span>@endif</div></li>
                         @elseif ($serviceRequest->status !== \App\Models\ServiceRequest::STATUS_DECLINED)
-                            <li class="{{ $serviceRequest->status === 'Pending' ? 'resident-progress-upcoming' : ($serviceRequest->status === 'Declined' ? 'resident-progress-declined' : 'resident-progress-done') }}" @if ($serviceRequest->status !== 'Pending') aria-current="step" @endif><span class="resident-progress-number">@if ($serviceRequest->status === 'Pending') 3 @else <i data-lucide="{{ $serviceRequest->status === 'Completed' ? 'check' : 'x' }}" aria-hidden="true"></i> @endif</span><div><strong>{{ $serviceRequest->status === 'Completed' ? 'Report recorded' : ($serviceRequest->status === 'Declined' ? 'Request declined' : 'Request result') }}</strong></div></li>
+                            @php($blotterClosed = in_array($serviceRequest->blotter?->status, [\App\Models\Blotter::STATUS_SETTLED, \App\Models\Blotter::STATUS_DISMISSED], true))
+                            <li class="{{ $serviceRequest->status === 'Pending' ? 'resident-progress-upcoming' : ($blotterClosed ? 'resident-progress-done' : 'resident-progress-current') }}" @if ($serviceRequest->status !== 'Pending') aria-current="step" @endif>
+                                <span class="resident-progress-number">@if ($blotterClosed)<i data-lucide="check" aria-hidden="true"></i>@else 3 @endif</span>
+                                <div>
+                                    <strong>{{ $serviceRequest->blotter ? match ($serviceRequest->blotter->status) {
+                                        \App\Models\Blotter::STATUS_SCHEDULED => 'Mediation scheduled',
+                                        \App\Models\Blotter::STATUS_MEDIATION => 'Under mediation',
+                                        \App\Models\Blotter::STATUS_SETTLED => 'Case settled',
+                                        \App\Models\Blotter::STATUS_DISMISSED => 'Case dismissed',
+                                        default => 'Mediation pending',
+                                    } : ($serviceRequest->status === 'Completed' ? 'Report recorded' : 'Mediation & outcome') }}</strong>
+                                    @if ($serviceRequest->blotter && ! $blotterClosed)
+                                        <span class="resident-progress-label">{{ $serviceRequest->blotter->statusLabel() }}</span>
+                                    @endif
+                                </div>
+                            </li>
                         @endif
                     </ol>
                 </section>

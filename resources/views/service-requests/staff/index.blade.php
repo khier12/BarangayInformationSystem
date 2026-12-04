@@ -97,6 +97,11 @@
                                                 <a href="{{ route('certificates.show', $serviceRequest->certificate) }}" class="cert-ref-badge" style="text-decoration: none;">#{{ $serviceRequest->certificate->controlNumber() }}</a>
                                                 <span class="cert-status-pill {{ $serviceRequest->certificate->isReleased() ? 'cert-status-released' : 'cert-status-pending' }}">{{ $serviceRequest->certificate->isReleased() ? 'Released' : 'For Pickup' }}</span>
                                             </div>
+                                        @elseif ($serviceRequest->blotter)
+                                            <div class="cert-ref-sub">
+                                                <a href="{{ route('blotters.show', $serviceRequest->blotter) }}" class="cert-ref-badge" style="text-decoration: none;">Case #{{ $serviceRequest->blotter->id }}</a>
+                                                <x-blotter-status :status="$serviceRequest->blotter->status" />
+                                            </div>
                                         @endif
                                     </td>
                                     <td class="staff-request-resident">{{ $serviceRequest->resident?->full_name ?? 'Resident record unavailable' }}</td>

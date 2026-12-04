@@ -54,14 +54,38 @@
                 @if ($blotter->status === \App\Models\Blotter::STATUS_PENDING)
                     <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" class="incident-action-form">
                         @csrf
-                        <input type="hidden" name="action" value="accept">
-                        <p class="incident-action-help">Accepting assigns this case to you. You can then set its mediation schedule.</p>
+                        <input type="hidden" name="action" value="schedule">
+                        <p class="incident-action-help">Schedule mediation directly to accept this case and set the hearing time in one step.</p>
+                        <div class="resident-field">
+                            <x-form.label for="hearing_at" required>Mediation schedule</x-form.label>
+                            <x-form.input type="datetime-local" name="hearing_at" :value="old('hearing_at')" :min="now('Asia/Manila')->format('Y-m-d\TH:i')" required :aria-invalid="$errors->has('hearing_at') ? 'true' : 'false'" :aria-describedby="$errors->has('hearing_at') ? 'hearing-at-help hearing-at-error' : 'hearing-at-help'" />
+                            <p id="hearing-at-help" class="incident-field-help">Use Philippine time (UTC+8). Residents will see the same scheduled time.</p>
+                            <x-form.error id="hearing-at-error" :message="$errors->first('hearing_at')" />
+                        </div>
                         <details class="complaint-optional-fields" @if ($errors->has('message')) open @endif>
                             <summary>Add an update message <span>(optional)</span></summary>
-                            <div class="complaint-optional-body"><div class="resident-field"><x-form.label for="message">Case update</x-form.label><x-form.textarea name="message" rows="4" maxlength="2000" placeholder="Add instructions or a short update." :aria-invalid="$errors->has('message') ? 'true' : 'false'" :aria-describedby="$errors->has('message') ? 'message-error' : null">{{ old('message') }}</x-form.textarea><x-form.error :message="$errors->first('message')" :id="'message-error'" /></div></div>
+                            <div class="complaint-optional-body"><div class="resident-field"><x-form.label for="message">Case update</x-form.label><x-form.textarea name="message" rows="3" maxlength="2000" placeholder="Add instructions or a short update." :aria-invalid="$errors->has('message') ? 'true' : 'false'" :aria-describedby="$errors->has('message') ? 'message-error' : null">{{ old('message') }}</x-form.textarea><x-form.error :message="$errors->first('message')" :id="'message-error'" /></div></div>
                         </details>
-                        <button type="submit" class="button button-primary">Accept case <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+                        <button type="submit" class="button button-primary"><i data-lucide="calendar-clock" aria-hidden="true"></i> Accept &amp; schedule mediation</button>
                     </form>
+
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line);">
+                        <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" style="margin: 0;">
+                            @csrf
+                            <input type="hidden" name="action" value="accept">
+                            <button type="submit" class="button-outline">Accept case</button>
+                        </form>
+                        <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" style="margin: 0;">
+                            @csrf
+                            <input type="hidden" name="action" value="settle">
+                            <button type="submit" class="button-outline"><i data-lucide="check" aria-hidden="true"></i> Mark settled</button>
+                        </form>
+                        <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" style="margin: 0;">
+                            @csrf
+                            <input type="hidden" name="action" value="dismiss">
+                            <button type="submit" class="button button-danger-outline">Dismiss case</button>
+                        </form>
+                    </div>
                 @elseif ($blotter->assigned_to === auth()->id() && $blotter->status === \App\Models\Blotter::STATUS_ACCEPTED)
                     <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" class="incident-action-form">
                         @csrf
@@ -75,21 +99,51 @@
                         </div>
                         <details class="complaint-optional-fields" @if ($errors->has('message')) open @endif>
                             <summary>Add an update message <span>(optional)</span></summary>
-                            <div class="complaint-optional-body"><div class="resident-field"><x-form.label for="message">Case update</x-form.label><x-form.textarea name="message" rows="4" maxlength="2000" :aria-invalid="$errors->has('message') ? 'true' : 'false'" :aria-describedby="$errors->has('message') ? 'message-error' : null">{{ old('message') }}</x-form.textarea><x-form.error :message="$errors->first('message')" :id="'message-error'" /></div></div>
+                            <div class="complaint-optional-body"><div class="resident-field"><x-form.label for="message">Case update</x-form.label><x-form.textarea name="message" rows="3" maxlength="2000" :aria-invalid="$errors->has('message') ? 'true' : 'false'" :aria-describedby="$errors->has('message') ? 'message-error' : null">{{ old('message') }}</x-form.textarea><x-form.error :message="$errors->first('message')" :id="'message-error'" /></div></div>
                         </details>
                         <button type="submit" class="button button-primary"><i data-lucide="calendar-clock" aria-hidden="true"></i> Save schedule</button>
                     </form>
+
+                    <details class="complaint-optional-fields" style="margin-top: 1rem;">
+                        <summary>Close case now without scheduling <span>(settled / dismissed)</span></summary>
+                        <div class="complaint-optional-body">
+                            <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" class="incident-action-form">
+                                @csrf
+                                <div class="resident-field"><x-form.label for="close_message_accepted">Outcome notes</x-form.label><x-form.textarea name="message" id="close_message_accepted" rows="3" maxlength="2000" placeholder="Summarize the agreement or reason for closing." /></div>
+                                <div class="staff-request-review-actions">
+                                    <button type="submit" name="action" value="settle" class="button button-primary"><i data-lucide="check" aria-hidden="true"></i> Mark settled</button>
+                                    <button type="submit" name="action" value="dismiss" class="button button-danger-outline">Dismiss case</button>
+                                </div>
+                            </form>
+                        </div>
+                    </details>
                 @elseif ($blotter->assigned_to === auth()->id() && $blotter->status === \App\Models\Blotter::STATUS_SCHEDULED)
                     <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" class="incident-action-form">
                         @csrf
-                        <input type="hidden" name="action" value="start">
-                        <p class="incident-action-help">Scheduled for <strong>{{ $blotter->hearing_at?->timezone('Asia/Manila')->format('M j, Y \a\t g:i A') }}</strong>. Start this step when the mediation session begins.</p>
-                        <details class="complaint-optional-fields" @if ($errors->has('message')) open @endif>
-                            <summary>Add an update message <span>(optional)</span></summary>
-                            <div class="complaint-optional-body"><div class="resident-field"><x-form.label for="message">Case update</x-form.label><x-form.textarea name="message" rows="4" maxlength="2000" :aria-invalid="$errors->has('message') ? 'true' : 'false'" :aria-describedby="$errors->has('message') ? 'message-error' : null">{{ old('message') }}</x-form.textarea><x-form.error :message="$errors->first('message')" :id="'message-error'" /></div></div>
-                        </details>
-                        <button type="submit" class="button button-primary">Start mediation <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+                        <p class="incident-action-help">Hearing scheduled for <strong>{{ $blotter->hearing_at?->timezone('Asia/Manila')->format('M j, Y \a\t g:i A') }}</strong>. Record the final outcome right away once completed, or mark mediation in progress.</p>
+                        <div class="resident-field"><x-form.label for="message">Outcome or update notes</x-form.label><x-form.textarea name="message" rows="3" maxlength="2000" placeholder="Summarize the settlement, dismissal reason, or mediation update." :aria-invalid="$errors->has('message') ? 'true' : 'false'" :aria-describedby="$errors->has('message') ? 'message-error' : null">{{ old('message') }}</x-form.textarea><x-form.error :message="$errors->first('message')" :id="'message-error'" /></div>
+                        <div class="staff-request-review-actions">
+                            <button type="submit" name="action" value="settle" class="button button-primary"><i data-lucide="check" aria-hidden="true"></i> Mark settled</button>
+                            <button type="submit" name="action" value="start" class="button-outline">Start mediation</button>
+                            <button type="submit" name="action" value="dismiss" class="button button-danger-outline">Dismiss case</button>
+                        </div>
                     </form>
+
+                    <details class="complaint-optional-fields" style="margin-top: 1rem;" @if ($errors->has('hearing_at')) open @endif>
+                        <summary>Reschedule mediation hearing</summary>
+                        <div class="complaint-optional-body">
+                            <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" class="incident-action-form">
+                                @csrf
+                                <input type="hidden" name="action" value="schedule">
+                                <div class="resident-field">
+                                    <x-form.label for="reschedule_hearing_at" required>New mediation schedule</x-form.label>
+                                    <x-form.input type="datetime-local" id="reschedule_hearing_at" name="hearing_at" :value="old('hearing_at', $blotter->hearing_at?->timezone('Asia/Manila')->format('Y-m-d\TH:i'))" :min="now('Asia/Manila')->format('Y-m-d\TH:i')" required />
+                                    <x-form.error id="hearing-at-error" :message="$errors->first('hearing_at')" />
+                                </div>
+                                <button type="submit" class="button-outline"><i data-lucide="calendar-clock" aria-hidden="true"></i> Update schedule</button>
+                            </form>
+                        </div>
+                    </details>
                 @elseif ($blotter->assigned_to === auth()->id() && $blotter->status === \App\Models\Blotter::STATUS_MEDIATION)
                     <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" class="incident-action-form">
                         @csrf
@@ -122,7 +176,7 @@
                         <span class="incident-timeline-dot" aria-hidden="true"></span>
                         <div>
                             <x-blotter-status :status="\App\Models\Blotter::STATUS_PENDING" />
-                            <time datetime="{{ $blotter->created_at->toIso8601String() }}">{{ $blotter->created_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A') }}</time>
+                            <time datetime="{{ ($blotter->serviceRequest?->created_at ?? $blotter->created_at)->toIso8601String() }}">{{ ($blotter->serviceRequest?->created_at ?? $blotter->created_at)->timezone('Asia/Manila')->format('M j, Y \a\t g:i A') }}</time>
                             <p>The blotter case was recorded and is waiting for staff review.</p>
                         </div>
                     </li>

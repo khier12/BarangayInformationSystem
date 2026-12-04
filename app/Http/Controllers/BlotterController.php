@@ -38,7 +38,7 @@ class BlotterController extends Controller
             $query->where('status', $filters['status']);
         }
 
-        $blotters = $query->latest('incident_date')->paginate(10)->withQueryString();
+        $blotters = $query->latest('updated_at')->latest('id')->paginate(10)->withQueryString();
 
         return view('blotters.index', compact('blotters'));
     }
@@ -90,70 +90,82 @@ class BlotterController extends Controller
     {
         $validated = $request->validated();
         $updated = DB::transaction(function () use ($request, $blotter, $validated): bool {
-            $record = Blotter::query()->lockForUpdate()->findOrFail($blotter->id);
+            $record = Blotter::query()->with('serviceRequest')->lockForUpdate()->findOrFail($blotter->id);
             $action = $validated['action'];
 
-            if ($action === 'accept') {
-                if ($record->status !== Blotter::STATUS_PENDING) {
-                    return false;
-                }
+            if (in_array($record->status, [Blotter::STATUS_SETTLED, Blotter::STATUS_DISMISSED], true)) {
+                return false;
+            }
 
-                $record->update([
+            if ($record->assigned_to !== null && $record->assigned_to !== $request->user()->id) {
+                abort(403);
+            }
+
+            $allowedStatuses = match ($action) {
+                'accept' => [Blotter::STATUS_PENDING],
+                'schedule' => [Blotter::STATUS_PENDING, Blotter::STATUS_ACCEPTED, Blotter::STATUS_SCHEDULED],
+                'start' => [Blotter::STATUS_SCHEDULED],
+                'settle', 'dismiss' => [
+                    Blotter::STATUS_PENDING,
+                    Blotter::STATUS_ACCEPTED,
+                    Blotter::STATUS_SCHEDULED,
+                    Blotter::STATUS_MEDIATION,
+                ],
+            };
+
+            if (! in_array($record->status, $allowedStatuses, true)) {
+                return false;
+            }
+
+            $baseAssignment = $record->assigned_to === null
+                ? [
+                    'assigned_to' => $request->user()->id,
+                    'accepted_at' => $record->accepted_at ?? now(),
+                ]
+                : [];
+
+            $changes = array_merge($baseAssignment, match ($action) {
+                'accept' => [
                     'status' => Blotter::STATUS_ACCEPTED,
                     'assigned_to' => $request->user()->id,
                     'accepted_at' => now(),
-                ]);
-                $message = filled($validated['message'] ?? null)
-                    ? $validated['message']
-                    : 'Your blotter case has been accepted for barangay mediation.';
-            } else {
-                abort_unless($record->assigned_to === $request->user()->id, 403);
+                ],
+                'schedule' => [
+                    'status' => Blotter::STATUS_SCHEDULED,
+                    'hearing_at' => Carbon::createFromFormat('!Y-m-d\TH:i', $validated['hearing_at'], 'Asia/Manila')->utc(),
+                ],
+                'start' => [
+                    'status' => Blotter::STATUS_MEDIATION,
+                    'mediation_started_at' => now(),
+                ],
+                'settle' => [
+                    'status' => Blotter::STATUS_SETTLED,
+                    'closed_at' => now(),
+                ],
+                'dismiss' => [
+                    'status' => Blotter::STATUS_DISMISSED,
+                    'closed_at' => now(),
+                ],
+            });
+            $record->update($changes);
 
-                $expectedStatus = match ($action) {
-                    'schedule' => Blotter::STATUS_ACCEPTED,
-                    'start' => Blotter::STATUS_SCHEDULED,
-                    'settle', 'dismiss' => Blotter::STATUS_MEDIATION,
+            $message = filled($validated['message'] ?? null)
+                ? $validated['message']
+                : match ($action) {
+                    'accept' => 'Your blotter case has been accepted for barangay mediation.',
+                    'schedule' => 'Barangay mediation has been scheduled for '.$record->hearing_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A').'.',
+                    'start' => 'Barangay mediation is now in progress.',
+                    'settle' => 'The blotter case has been marked as settled.',
+                    'dismiss' => 'The blotter case has been dismissed.',
                 };
-
-                if ($record->status !== $expectedStatus) {
-                    return false;
-                }
-
-                $changes = match ($action) {
-                    'schedule' => [
-                        'status' => Blotter::STATUS_SCHEDULED,
-                        'hearing_at' => Carbon::createFromFormat('!Y-m-d\TH:i', $validated['hearing_at'], 'Asia/Manila')->utc(),
-                    ],
-                    'start' => [
-                        'status' => Blotter::STATUS_MEDIATION,
-                        'mediation_started_at' => now(),
-                    ],
-                    'settle' => [
-                        'status' => Blotter::STATUS_SETTLED,
-                        'closed_at' => now(),
-                    ],
-                    'dismiss' => [
-                        'status' => Blotter::STATUS_DISMISSED,
-                        'closed_at' => now(),
-                    ],
-                };
-                $record->update($changes);
-
-                $message = filled($validated['message'] ?? null)
-                    ? $validated['message']
-                    : match ($action) {
-                        'schedule' => 'Barangay mediation has been scheduled for '.$record->hearing_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A').'.',
-                        'start' => 'Barangay mediation is now in progress.',
-                        'settle' => 'The blotter case has been marked as settled.',
-                        'dismiss' => 'The blotter case has been dismissed.',
-                    };
-            }
 
             $record->updates()->create([
                 'user_id' => $request->user()->id,
                 'status' => $record->status,
                 'message' => $message,
             ]);
+
+            $record->serviceRequest?->touch();
 
             return true;
         });

@@ -98,6 +98,44 @@ void main() {
     expect(model.certificateReleased, isTrue);
     expect(model.certificateClaimedBy, 'Kiervin Dixon');
 
+    final blotterReq = ServiceRequestModel.fromJson({
+      'id': 15,
+      'reference_number': 'BLT-2026-0015',
+      'type': 'blotter',
+      'title': 'Blotter / Mediation Request',
+      'respondent': 'Juan Dela Cruz',
+      'incident': 'Noise dispute near gate.',
+      'fee_amount': 0.0,
+      'fee_label': 'Free',
+      'status': 'Completed',
+      'progress_step': 2,
+      'qr_payload': 'KAY-ANLOG-CONNECT|BLT-2026-0015|REQ_ID:15|STATUS:Completed',
+      'blotter': {
+        'id': 9,
+        'status': 'Scheduled',
+        'status_label': 'Scheduled',
+        'hearing_at': '2026-12-05T02:00:00Z',
+        'updates': [
+          {
+            'id': 1,
+            'status': 'Accepted',
+            'message': 'Logged for Lupon mediation.',
+            'created_at': '2026-12-04T02:00:00Z',
+          },
+          {
+            'id': 2,
+            'status': 'Scheduled',
+            'message': 'Please appear at Barangay Hall.',
+            'created_at': '2026-12-04T02:30:00Z',
+          },
+        ],
+      },
+    });
+    expect(blotterReq.isBlotter, isTrue);
+    expect(blotterReq.hasActiveBlotter, isTrue);
+    expect(blotterReq.displayStatus, 'Scheduled');
+    expect(blotterReq.blotter?.updates.length, 2);
+
     final payment = PaymentModel.fromJson({
       'public_id': 'PAY-001',
       'provider': 'paypal',

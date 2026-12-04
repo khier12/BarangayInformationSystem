@@ -211,10 +211,11 @@ class HomeScreen extends StatelessWidget {
     final user = controller.user;
     final resident = user?.resident;
     final activeReq = dash?.activeRequest;
-    final forPickupCount = controller.requests.where((r) => r.isForPickup).length;
+    final forPickupOrBlotterCount =
+        controller.requests.where((r) => r.isForPickup || r.hasActiveBlotter).length;
     final activeCount = (dash?.requestCounts['pending'] ?? 0) +
         (dash?.requestCounts['awaiting_payment'] ?? 0) +
-        forPickupCount;
+        forPickupOrBlotterCount;
     final hasAttention = activeCount > 0 || controller.incidents.any((i) => i.status != 'Resolved' && i.status != 'Closed');
 
     return RefreshIndicator(
@@ -611,13 +612,19 @@ class _ActiveRequestCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            needsPay
-                ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
-                : (request.isReleased
-                    ? 'Claimed at Window 2 · Tap to view receipt →'
-                    : (request.isForPickup
-                        ? 'Ready at Window 2 · Tap to view QR Pass →'
-                        : 'Tap to view Digital QR Pass →')),
+            request.isBlotter
+                ? (request.blotter?.hearingAt != null && request.hasActiveBlotter
+                    ? 'Hearing: ${formatCompactDate(request.blotter!.hearingAt)} · Tap for updates →'
+                    : (request.blotter != null
+                        ? 'Case #${request.blotter!.id} · ${request.blotter!.statusLabel} · Tap for updates →'
+                        : 'Waiting for staff review · Tap for details →'))
+                : (needsPay
+                    ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
+                    : (request.isReleased
+                        ? 'Claimed at Window 2 · Tap to view receipt →'
+                        : (request.isForPickup
+                            ? 'Ready at Window 2 · Tap to view QR Pass →'
+                            : 'Tap to view Digital QR Pass →'))),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppText.captionBold.copyWith(color: AppColors.primary),

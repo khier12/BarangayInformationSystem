@@ -310,11 +310,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
     final incidents = widget.controller.incidents;
     final totalCount = requests.length + incidents.length;
 
-    final inReviewCount =
-        requests.where((r) => r.status == 'Pending' || r.status == 'Awaiting Payment').length;
+    final inReviewCount = requests
+        .where((r) => r.status == 'Pending' || r.status == 'Awaiting Payment' || r.hasActiveBlotter)
+        .length;
     final forPickupCount = requests.where((r) => r.isForPickup).length;
-    final releasedCount =
-        requests.where((r) => r.status == 'Completed' && !r.isForPickup).length;
+    final releasedCount = requests
+        .where((r) => r.status == 'Completed' && !r.isForPickup && !r.hasActiveBlotter)
+        .length;
     final incidentCount = incidents.length;
 
     final filters = [
@@ -327,9 +329,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
     bool matchesRequestFilter(ServiceRequestModel r) {
       return switch (_filter) {
-        'In Review' => r.status == 'Pending' || r.status == 'Awaiting Payment',
+        'In Review' => r.status == 'Pending' || r.status == 'Awaiting Payment' || r.hasActiveBlotter,
         'For Pickup' => r.isForPickup,
-        'Released' => r.status == 'Completed' && !r.isForPickup,
+        'Released' => r.status == 'Completed' && !r.isForPickup && !r.hasActiveBlotter,
         _ => true,
       };
     }
@@ -346,6 +348,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
               ) ??
               matchingReqs.cast<ServiceRequestModel?>().firstWhere(
                 (r) => r!.isForPickup,
+                orElse: () => null,
+              ) ??
+              matchingReqs.cast<ServiceRequestModel?>().firstWhere(
+                (r) => r!.hasActiveBlotter,
                 orElse: () => null,
               ) ??
               matchingReqs.cast<ServiceRequestModel?>().firstWhere(
@@ -677,28 +683,44 @@ class _FeaturedStepperCard extends StatelessWidget {
           const SizedBox(height: 16),
           _ProgressStepper(
             step: step,
-            middleLabel: needsPay ? 'Payment' : 'Review',
-            readyLabel: request.status == 'Completed'
-                ? (request.isCertificate
+            middleLabel: request.isBlotter
+                ? (request.blotter != null
+                    ? (request.blotter!.hearingAt != null ? 'Scheduled' : 'Mediation')
+                    : 'Review')
+                : (needsPay ? 'Payment' : 'Review'),
+            readyLabel: request.isBlotter
+                ? (request.status == 'Declined'
+                    ? 'Declined'
+                    : (request.blotter?.status == 'Settled'
+                        ? 'Settled'
+                        : (request.blotter?.status == 'Dismissed' ? 'Dismissed' : 'Resolved')))
+                : (request.status == 'Completed'
                     ? (request.certificateReleased
                         ? 'Released'
                         : (request.isForPickup ? 'For Pickup' : 'Issued'))
-                    : 'Recorded')
-                : (request.status == 'Declined' ? 'Declined' : 'Pickup'),
-            declined: request.status == 'Declined',
+                    : (request.status == 'Declined' ? 'Declined' : 'Pickup')),
+            declined: request.status == 'Declined' || request.blotter?.status == 'Dismissed',
             finalPending: request.isForPickup,
           ),
           const SizedBox(height: 14),
           Text(
-            needsPay
-                ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
-                : (request.certificateReleased
-                    ? 'Claimed at Window 2 · Tap to view receipt →'
-                    : (request.isForPickup && request.certificateControlNumber != null
-                        ? 'Ready at Window 2 · Tap to view QR Pass (#${request.certificateControlNumber!}) →'
-                        : (request.certificateControlNumber != null
-                            ? 'Tap to view Digital QR Pass (#${request.certificateControlNumber!}) →'
-                            : 'Tap to view Digital QR Pass →'))),
+            request.isBlotter
+                ? (request.blotter?.hearingAt != null && request.hasActiveBlotter
+                    ? 'Mediation: ${formatCompactDate(request.blotter!.hearingAt)} · Tap for case updates →'
+                    : (request.blotter != null
+                        ? 'Case #${request.blotter!.id} · ${request.blotter!.statusLabel} · Tap for updates →'
+                        : (request.status == 'Declined'
+                            ? 'Declined by barangay staff · Tap to read note →'
+                            : 'Waiting for barangay staff review · Tap for details →')))
+                : (needsPay
+                    ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
+                    : (request.certificateReleased
+                        ? 'Claimed at Window 2 · Tap to view receipt →'
+                        : (request.isForPickup && request.certificateControlNumber != null
+                            ? 'Ready at Window 2 · Tap to view QR Pass (#${request.certificateControlNumber!}) →'
+                            : (request.certificateControlNumber != null
+                                ? 'Tap to view Digital QR Pass (#${request.certificateControlNumber!}) →'
+                                : 'Tap to view Digital QR Pass →')))),
             style: AppText.captionBold.copyWith(color: AppColors.primary),
           ),
         ],
@@ -978,7 +1000,10 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
   Timer? _liveTimer;
 
   bool get _needsLiveSync =>
-      _current.status == 'Pending' || _current.status == 'Awaiting Payment' || _current.isForPickup;
+      _current.status == 'Pending' ||
+      _current.status == 'Awaiting Payment' ||
+      _current.isForPickup ||
+      _current.hasActiveBlotter;
 
   @override
   void initState() {
@@ -1008,6 +1033,9 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
         latest.responseNote != _current.responseNote ||
         latest.certificateControlNumber != _current.certificateControlNumber ||
         latest.certificateReleased != _current.certificateReleased ||
+        latest.blotter?.status != _current.blotter?.status ||
+        latest.blotter?.hearingAt != _current.blotter?.hearingAt ||
+        latest.blotter?.updates.length != _current.blotter?.updates.length ||
         latest.latestPayment?.status != _current.latestPayment?.status ||
         latest.latestPayment?.provider != _current.latestPayment?.provider ||
         latest.latestPayment?.receiptNumber != _current.latestPayment?.receiptNumber;
@@ -1015,12 +1043,20 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
 
     final prevStatus = _current.status;
     final prevReleased = _current.certificateReleased;
+    final prevBlotterStatus = _current.blotter?.status;
     setState(() => _current = latest);
     _syncPollingTimer();
 
     if (!prevReleased && latest.certificateReleased) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Your certificate has been marked as claimed at Window 2.')),
+      );
+      return;
+    }
+
+    if (latest.blotter != null && prevBlotterStatus != latest.blotter!.status) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Blotter Case #${latest.blotter!.id} updated: ${latest.blotter!.statusLabel}.')),
       );
       return;
     }
@@ -1097,8 +1133,12 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
         final next = detail.request;
         final prevReleased = _current.certificateReleased;
         final prevStatus = _current.status;
+        final prevBlotterStatus = _current.blotter?.status;
         final changed = next.status != _current.status ||
             next.certificateReleased != _current.certificateReleased ||
+            next.blotter?.status != _current.blotter?.status ||
+            next.blotter?.hearingAt != _current.blotter?.hearingAt ||
+            next.blotter?.updates.length != _current.blotter?.updates.length ||
             next.latestPayment?.status != _current.latestPayment?.status ||
             next.latestPayment?.provider != _current.latestPayment?.provider ||
             next.latestPayment?.receiptNumber != _current.latestPayment?.receiptNumber;
@@ -1110,9 +1150,19 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Your certificate has been marked as claimed at Window 2.')),
             );
+          } else if (mounted && next.blotter != null && prevBlotterStatus != next.blotter!.status) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Blotter Case #${next.blotter!.id} updated: ${next.blotter!.statusLabel}.')),
+            );
           } else if (mounted && prevStatus != 'Completed' && next.status == 'Completed') {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Payment confirmed! Your certificate has been issued.')),
+              SnackBar(
+                content: Text(
+                  next.isCertificate
+                      ? 'Payment confirmed! Your certificate has been issued.'
+                      : 'Your blotter report has been accepted for mediation.',
+                ),
+              ),
             );
           }
         }
@@ -1207,108 +1257,120 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: _ProgressStepper(
               step: current.progressStep,
-              middleLabel: current.isAwaitingPayment ? 'Payment' : 'Review',
-              readyLabel: current.status == 'Completed'
-                  ? (current.isCertificate
+              middleLabel: current.isBlotter
+                  ? (current.blotter != null
+                      ? (current.blotter!.hearingAt != null ? 'Scheduled' : 'Mediation')
+                      : 'Review')
+                  : (current.isAwaitingPayment ? 'Payment' : 'Review'),
+              readyLabel: current.isBlotter
+                  ? (current.status == 'Declined'
+                      ? 'Declined'
+                      : (current.blotter?.status == 'Settled'
+                          ? 'Settled'
+                          : (current.blotter?.status == 'Dismissed' ? 'Dismissed' : 'Resolved')))
+                  : (current.status == 'Completed'
                       ? (current.certificateReleased
                           ? 'Released'
                           : (current.isForPickup ? 'For Pickup' : 'Issued'))
-                      : 'Recorded')
-                  : (current.status == 'Declined' ? 'Declined' : 'Pickup'),
-              declined: current.status == 'Declined',
+                      : (current.status == 'Declined' ? 'Declined' : 'Pickup')),
+              declined: current.status == 'Declined' || current.blotter?.status == 'Dismissed',
               finalPending: current.isForPickup,
             ),
           ),
           const SizedBox(height: 14),
 
-          // Scannable Digital QR Pickup Pass (or Claimed Redemption Stamp once released)
-          if (current.certificateReleased)
-            FigmaCard(
-              color: AppColors.primarySoft,
-              borderColor: AppColors.primaryBorder,
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.verified_rounded, color: AppColors.onDark, size: 26),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text('DOCUMENT CLAIMED & RELEASED', style: AppText.overline),
-                  const SizedBox(height: 4),
-                  Text(
-                    current.certificateControlNumber != null
-                        ? '#${current.certificateControlNumber!} · ${current.referenceNumber}'
-                        : current.referenceNumber,
-                    textAlign: TextAlign.center,
-                    style: AppText.cardTitle.copyWith(color: AppColors.primaryDark),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Claimed on ${formatShortDate(current.certificateReleasedAt)}'
-                    '${current.certificateClaimedBy != null ? ' by ${current.certificateClaimedBy}' : ''}.\n'
-                    'This one-time pickup pass has already been redeemed.',
-                    textAlign: TextAlign.center,
-                    style: AppText.caption.copyWith(color: AppColors.primaryDark),
-                  ),
-                ],
-              ),
-            )
-          else
-            FigmaCard(
-              borderColor: AppColors.primaryBorder,
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  const Text('DIGITAL QR PICKUP PASS', style: AppText.overline),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: 140,
-                    height: 140,
-                    child: QrImageView(
-                      data: current.qrPayload,
-                      size: 140,
-                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
-                      dataModuleStyle: const QrDataModuleStyle(
-                        dataModuleShape: QrDataModuleShape.square,
-                        color: AppColors.deepForest,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    current.referenceNumber,
-                    style: AppText.section.copyWith(color: AppColors.primary),
-                  ),
-                  if (current.certificateControlNumber != null) ...[
-                    const SizedBox(height: 6),
+          // Certificate: Claimed Stamp or Digital QR Pickup Pass | Blotter: Mediation Schedule & Case Progress
+          if (current.isCertificate) ...[
+            if (current.certificateReleased)
+              FigmaCard(
+                color: AppColors.primarySoft,
+                borderColor: AppColors.primaryBorder,
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AppColors.primaryBorder),
+                      width: 48,
+                      height: 48,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
                       ),
-                      child: Text(
-                        'Certificate #${current.certificateControlNumber!}',
-                        style: AppText.badge.copyWith(color: AppColors.primary),
-                      ),
+                      child: const Icon(Icons.verified_rounded, color: AppColors.onDark, size: 26),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text('DOCUMENT CLAIMED & RELEASED', style: AppText.overline),
+                    const SizedBox(height: 4),
+                    Text(
+                      current.certificateControlNumber != null
+                          ? '#${current.certificateControlNumber!} · ${current.referenceNumber}'
+                          : current.referenceNumber,
+                      textAlign: TextAlign.center,
+                      style: AppText.cardTitle.copyWith(color: AppColors.primaryDark),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Claimed on ${formatShortDate(current.certificateReleasedAt)}'
+                      '${current.certificateClaimedBy != null ? ' by ${current.certificateClaimedBy}' : ''}.\n'
+                      'This one-time pickup pass has already been redeemed.',
+                      textAlign: TextAlign.center,
+                      style: AppText.caption.copyWith(color: AppColors.primaryDark),
                     ),
                   ],
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Present this QR pass at Barangay Kay-Anlog Window 2',
-                    textAlign: TextAlign.center,
-                    style: AppText.caption,
-                  ),
-                ],
+                ),
+              )
+            else
+              FigmaCard(
+                borderColor: AppColors.primaryBorder,
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    const Text('DIGITAL QR PICKUP PASS', style: AppText.overline),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: 140,
+                      height: 140,
+                      child: QrImageView(
+                        data: current.qrPayload,
+                        size: 140,
+                        eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
+                        dataModuleStyle: const QrDataModuleStyle(
+                          dataModuleShape: QrDataModuleShape.square,
+                          color: AppColors.deepForest,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      current.referenceNumber,
+                      style: AppText.section.copyWith(color: AppColors.primary),
+                    ),
+                    if (current.certificateControlNumber != null) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppColors.primaryBorder),
+                        ),
+                        child: Text(
+                          'Certificate #${current.certificateControlNumber!}',
+                          style: AppText.badge.copyWith(color: AppColors.primary),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Present this QR pass at Barangay Kay-Anlog Window 2',
+                      textAlign: TextAlign.center,
+                      style: AppText.caption,
+                    ),
+                  ],
+                ),
               ),
-            ),
+          ] else ...[
+            _BlotterStatusSummaryCard(request: current),
+          ],
           const SizedBox(height: 14),
 
           FigmaCard(
@@ -1317,9 +1379,12 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _kv('Type', current.isCertificate ? 'Certificate Request' : 'Blotter / Mediation'),
+                if (current.blotter != null) _kv('Case Number', 'Case #${current.blotter!.id}'),
                 if (current.purpose != null) _kv('Purpose', current.purpose!),
                 if (current.respondent != null) _kv('Respondent', current.respondent!),
-                if (current.incident != null) _kv('Incident', current.incident!),
+                if (current.incidentDate != null) _kv('Incident Date', current.incidentDate!),
+                if (current.blotter?.hearingAt != null)
+                  _kv('Mediation Schedule', formatShortDate(current.blotter!.hearingAt)),
                 _kv('Fee', current.feeLabel),
                 if (current.certificateControlNumber != null) ...[
                   _kv('Certificate #', '#${current.certificateControlNumber!}'),
@@ -1336,6 +1401,26 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
                   if (current.latestPayment!.receiptNumber != null)
                     _kv('OR / Receipt #', current.latestPayment!.receiptNumber!),
                 ],
+                if (current.incident != null && current.incident!.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.canvas,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('INCIDENT DETAILS', style: AppText.overline),
+                        const SizedBox(height: 5),
+                        Text(current.incident!, style: AppText.body),
+                      ],
+                    ),
+                  ),
+                ],
                 if (current.responseNote != null && current.responseNote!.isNotEmpty) ...[
                   const Divider(height: 18, color: AppColors.border),
                   Text('Staff Note', style: AppText.captionBold.copyWith(color: AppColors.primary)),
@@ -1345,6 +1430,108 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
               ],
             ),
           ),
+
+          if (current.blotter != null && current.blotter!.updates.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                const Expanded(child: Text('Case Timeline', style: AppText.section)),
+                Text(
+                  'Latest first',
+                  style: AppText.badge.copyWith(color: AppColors.muted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Builder(
+              builder: (_) {
+                final timeline = current.blotter!.updates.reversed.toList();
+                return FigmaCard(
+                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+                  child: Column(
+                    children: List.generate(timeline.length, (i) {
+                      final u = timeline[i];
+                      final isLatest = i == 0;
+                      final isLast = i == timeline.length - 1;
+                      return IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: 22,
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: isLatest ? 16 : 12,
+                                    height: isLatest ? 16 : 12,
+                                    margin: EdgeInsets.only(top: isLatest ? 2 : 4),
+                                    decoration: BoxDecoration(
+                                      color: isLatest ? AppColors.primary : AppColors.primarySoft,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: isLatest
+                                            ? AppColors.primarySoft
+                                            : AppColors.primaryBorder,
+                                        width: isLatest ? 3 : 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                  if (!isLast)
+                                    Expanded(
+                                      child: Container(
+                                        width: 2,
+                                        margin: const EdgeInsets.symmetric(vertical: 3),
+                                        color: AppColors.primaryBorder,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            u.statusLabel,
+                                            style: AppText.captionBold.copyWith(
+                                              color: isLatest ? AppColors.primary : AppColors.ink,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          formatCompactDate(u.createdAt),
+                                          style: AppText.badge.copyWith(
+                                            color: AppColors.hint,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      u.message,
+                                      style: isLatest ? AppText.body : AppText.caption,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ),
+                );
+              },
+            ),
+          ],
 
           if (current.isAwaitingPayment) ...[
             const SizedBox(height: 18),
@@ -1417,6 +1604,108 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
               ),
             ],
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BlotterStatusSummaryCard extends StatelessWidget {
+  const _BlotterStatusSummaryCard({required this.request});
+
+  final ServiceRequestModel request;
+
+  @override
+  Widget build(BuildContext context) {
+    final blotter = request.blotter;
+    final tone = StatusBadge.toneForStatus(request.displayStatus);
+    final (bg, border, iconBg, iconFg, icon) = switch (tone) {
+      StatusTone.success => (
+          AppColors.primarySoft,
+          AppColors.primaryBorder,
+          AppColors.primary,
+          AppColors.onDark,
+          Icons.verified_rounded,
+        ),
+      StatusTone.info => (
+          AppColors.infoSoft,
+          AppColors.border,
+          AppColors.info,
+          AppColors.onDark,
+          Icons.event_available_rounded,
+        ),
+      StatusTone.danger => (
+          AppColors.dangerSoft,
+          AppColors.dangerBorder,
+          AppColors.danger,
+          AppColors.onDark,
+          Icons.cancel_outlined,
+        ),
+      _ => (
+          AppColors.amberSoft,
+          AppColors.border,
+          AppColors.amberDark,
+          AppColors.onDark,
+          Icons.gavel_rounded,
+        ),
+    };
+
+    final heading = switch (blotter?.status) {
+      'Scheduled' => 'MEDIATION HEARING SCHEDULED',
+      'Mediation' => 'MEDIATION IN PROGRESS',
+      'Settled' => 'BLOTTER CASE SETTLED',
+      'Dismissed' => 'BLOTTER CASE DISMISSED',
+      'Accepted' => 'CASE ACCEPTED FOR MEDIATION',
+      _ => request.status == 'Declined' ? 'BLOTTER REQUEST DECLINED' : 'AWAITING BARANGAY REVIEW',
+    };
+
+    final summary = switch (blotter?.status) {
+      'Scheduled' => blotter?.hearingAt != null
+          ? 'Please attend barangay mediation on ${formatShortDate(blotter!.hearingAt)} at the Barangay Hall Lupon.'
+          : 'Your mediation schedule has been set by barangay staff.',
+      'Mediation' => 'Barangay mediation is currently underway. Follow case updates below.',
+      'Settled' => 'Both parties reached a resolution and this blotter case is now closed.',
+      'Dismissed' => 'This blotter case has been dismissed and closed by barangay staff.',
+      'Accepted' => 'Logged as Case #${blotter!.id}. Staff will set your mediation hearing schedule soon.',
+      _ => request.status == 'Declined'
+          ? 'Please read the staff note below for details.'
+          : 'Your blotter report has been submitted and is waiting for barangay staff verification.',
+    };
+
+    return FigmaCard(
+      color: bg,
+      borderColor: border,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: iconFg, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(heading, style: AppText.overline),
+                const SizedBox(height: 3),
+                if (blotter?.hearingAt != null && blotter!.status == 'Scheduled') ...[
+                  Text(
+                    formatShortDate(blotter.hearingAt),
+                    style: AppText.cardTitle.copyWith(color: AppColors.ink),
+                  ),
+                  const SizedBox(height: 3),
+                ],
+                Text(summary, style: AppText.caption.copyWith(color: AppColors.ink)),
+              ],
+            ),
+          ),
         ],
       ),
     );

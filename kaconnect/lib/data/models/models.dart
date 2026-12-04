@@ -241,6 +241,66 @@ class PaymentModel {
   }
 }
 
+class BlotterUpdateModel {
+  const BlotterUpdateModel({
+    required this.id,
+    required this.status,
+    required this.message,
+    this.createdAt,
+  });
+
+  final int id;
+  final String status;
+  final String message;
+  final DateTime? createdAt;
+
+  String get statusLabel => status == 'Mediation' ? 'Under Mediation' : status;
+
+  factory BlotterUpdateModel.fromJson(Map<String, dynamic> json) {
+    return BlotterUpdateModel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      status: (json['status'] as String?) ?? 'Pending',
+      message: (json['message'] as String?) ?? '',
+      createdAt: json['created_at'] is String ? DateTime.tryParse(json['created_at'] as String) : null,
+    );
+  }
+}
+
+class BlotterModel {
+  const BlotterModel({
+    required this.id,
+    required this.status,
+    required this.statusLabel,
+    this.hearingAt,
+    this.updates = const [],
+  });
+
+  final int id;
+  final String status;
+  final String statusLabel;
+  final DateTime? hearingAt;
+  final List<BlotterUpdateModel> updates;
+
+  bool get isClosed => status == 'Settled' || status == 'Dismissed';
+  bool get isActive => !isClosed;
+
+  factory BlotterModel.fromJson(Map<String, dynamic> json) {
+    final status = (json['status'] as String?) ?? 'Pending';
+    final rawUpdates = json['updates'] as List<dynamic>? ?? const [];
+    return BlotterModel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      status: status,
+      statusLabel: (json['status_label'] as String?) ??
+          (status == 'Mediation' ? 'Under Mediation' : status),
+      hearingAt: json['hearing_at'] is String ? DateTime.tryParse(json['hearing_at'] as String) : null,
+      updates: rawUpdates
+          .whereType<Map<String, dynamic>>()
+          .map(BlotterUpdateModel.fromJson)
+          .toList(),
+    );
+  }
+}
+
 class ServiceRequestModel {
   const ServiceRequestModel({
     required this.id,
@@ -266,6 +326,7 @@ class ServiceRequestModel {
     this.certificateReleased = false,
     this.certificateReleasedAt,
     this.certificateClaimedBy,
+    this.blotter,
     this.latestPayment,
   });
 
@@ -292,20 +353,27 @@ class ServiceRequestModel {
   final bool certificateReleased;
   final DateTime? certificateReleasedAt;
   final String? certificateClaimedBy;
+  final BlotterModel? blotter;
   final PaymentModel? latestPayment;
 
   bool get isCertificate => type == 'certificate';
+  bool get isBlotter => type == 'blotter';
   bool get isAwaitingPayment => status == 'Awaiting Payment' && isCertificate && feeAmount > 0;
   bool get isForPickup =>
       isCertificate && status == 'Completed' && certificateId != null && !certificateReleased;
   bool get isReleased => isCertificate && status == 'Completed' && certificateReleased;
+  bool get hasActiveBlotter => isBlotter && status == 'Completed' && (blotter?.isActive ?? false);
+  bool get hasClosedBlotter => isBlotter && status == 'Completed' && (blotter?.isClosed ?? false);
 
   /// Human-friendly status shown on badges so residents immediately know
-  /// whether an issued certificate is still waiting for pickup or already claimed.
+  /// whether a certificate is for pickup/released or where a blotter case stands.
   String get displayStatus {
     if (isCertificate && status == 'Completed') {
       if (certificateReleased) return 'Released';
       if (certificateId != null) return 'For Pickup';
+    }
+    if (isBlotter && status == 'Completed' && blotter != null) {
+      return blotter!.statusLabel;
     }
     return status;
   }
@@ -317,6 +385,9 @@ class ServiceRequestModel {
     final certId = (certMap?['id'] as num?)?.toInt();
     final certControl = (certMap?['control_number'] as String?) ??
         (certId != null ? 'CERT-${certId.toString().padLeft(4, '0')}' : null);
+    final blotterMap = json['blotter'] is Map<String, dynamic>
+        ? json['blotter'] as Map<String, dynamic>
+        : null;
 
     return ServiceRequestModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
@@ -344,6 +415,7 @@ class ServiceRequestModel {
           ? DateTime.tryParse(certMap!['released_at'] as String)
           : null,
       certificateClaimedBy: certMap?['claimed_by'] as String?,
+      blotter: blotterMap != null ? BlotterModel.fromJson(blotterMap) : null,
       latestPayment: json['latest_payment'] is Map<String, dynamic>
           ? PaymentModel.fromJson(json['latest_payment'] as Map<String, dynamic>)
           : null,

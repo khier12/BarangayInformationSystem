@@ -89,17 +89,17 @@
                 </div>
 
                 @if ($serviceRequest->status === 'Pending')
-                    <p class="staff-request-review-help">{{ $serviceRequest->type === 'certificate' ? 'Verify the request details. The fixed fee is applied automatically; free documents are issued immediately after approval.' : 'Completing this request creates an official blotter record.' }} If you decline it, explain why in the message below.</p>
+                    <p class="staff-request-review-help">{{ $serviceRequest->type === 'certificate' ? 'Verify the request details. The fixed fee is applied automatically; free documents are issued immediately after approval.' : 'Accepting logs an official blotter case assigned to you and opens it so you can schedule mediation right away.' }} If you decline it, explain why in the message below.</p>
                     <form method="POST" action="{{ route('service-requests.review', $serviceRequest) }}" class="staff-request-review-form">
                         @csrf
                         <div class="staff-request-review-field">
                             <x-form.label for="response_note">Message to resident</x-form.label>
-                            <x-form.textarea name="response_note" rows="4" maxlength="1000" placeholder="Add collection instructions or explain why the request was declined" :aria-describedby="$errors->has('response_note') ? 'response_note_help response_note-error' : 'response_note_help'" :aria-invalid="$errors->has('response_note') ? 'true' : null">{{ old('response_note') }}</x-form.textarea>
+                            <x-form.textarea name="response_note" rows="4" maxlength="1000" :placeholder="$serviceRequest->type === 'certificate' ? 'Add collection instructions or explain why the request was declined' : 'Add initial mediation note or explain why the request was declined'" :aria-describedby="$errors->has('response_note') ? 'response_note_help response_note-error' : 'response_note_help'" :aria-invalid="$errors->has('response_note') ? 'true' : null">{{ old('response_note') }}</x-form.textarea>
                             <p id="response_note_help">Optional when completing; required when declining.</p>
                             <x-form.error :message="$errors->first('response_note')" :id="'response_note-error'" />
                         </div>
                         <div class="staff-request-review-actions">
-                            <button type="submit" name="decision" value="complete" class="button button-primary"><i data-lucide="check" aria-hidden="true"></i> {{ $serviceRequest->type === 'certificate' ? 'Approve request' : 'Complete request' }}</button>
+                            <button type="submit" name="decision" value="complete" class="button button-primary"><i data-lucide="check" aria-hidden="true"></i> {{ $serviceRequest->type === 'certificate' ? 'Approve request' : 'Accept & record blotter' }}</button>
                             <button type="submit" name="decision" value="decline" class="button button-danger-outline">Decline request</button>
                         </div>
                         <x-form.error :message="$errors->first('decision')" />
@@ -145,6 +145,17 @@
                                             For pickup at Window 2 ({{ $serviceRequest->certificate->print_count > 0 ? 'Printed '.$serviceRequest->certificate->print_count.'×' : 'Not printed yet' }})
                                         @endif
                                     </dd>
+                                </div>
+                            @endif
+                        @elseif ($serviceRequest->blotter)
+                            <div>
+                                <dt>Blotter case</dt>
+                                <dd>Case #{{ $serviceRequest->blotter->id }} · <x-blotter-status :status="$serviceRequest->blotter->status" /></dd>
+                            </div>
+                            @if ($serviceRequest->blotter->hearing_at)
+                                <div>
+                                    <dt>Mediation schedule</dt>
+                                    <dd>{{ $serviceRequest->blotter->hearing_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A') }}</dd>
                                 </div>
                             @endif
                         @endif

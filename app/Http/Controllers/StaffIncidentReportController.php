@@ -41,7 +41,11 @@ class StaffIncidentReportController extends Controller
             });
         }
 
-        $reports = $query->oldest()->paginate(10)->withQueryString();
+        $reports = ($status === IncidentReport::STATUS_SUBMITTED
+            ? $query->oldest()
+            : $query->latest('updated_at')->latest('id'))
+            ->paginate(10)
+            ->withQueryString();
         $statusCounts = IncidentReport::query()->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')->pluck('total', 'status');
 
@@ -62,21 +66,63 @@ class StaffIncidentReportController extends Controller
         $validated = $request->validated();
         $updated = DB::transaction(function () use ($request, $incidentReport, $validated): bool {
             $report = IncidentReport::query()->lockForUpdate()->findOrFail($incidentReport->id);
+            $action = $validated['action'];
 
-            if ($validated['action'] === 'accept') {
+            if ($report->status === IncidentReport::STATUS_CLOSED) {
+                return false;
+            }
+
+            if ($report->assigned_to !== null && $report->assigned_to !== $request->user()->id) {
+                abort(403);
+            }
+
+            if ($action === 'accept') {
                 if ($report->status !== IncidentReport::STATUS_SUBMITTED) {
                     return false;
                 }
 
+                $team = $validated['team'] ?? $report->suggested_team;
                 $report->update([
                     'status' => IncidentReport::STATUS_ASSIGNED,
-                    'assigned_team' => $validated['team'],
+                    'assigned_team' => $team,
                     'assigned_to' => $request->user()->id,
                     'assigned_at' => now(),
                 ]);
                 $message = filled($validated['message'] ?? null)
                     ? $validated['message']
-                    : 'Your report has been assigned to '.IncidentReport::TEAM_LABELS[$validated['team']].'.';
+                    : 'Your report has been assigned to '.IncidentReport::TEAM_LABELS[$team].'.';
+            } elseif ($action === 'respond') {
+                if (! in_array($report->status, [IncidentReport::STATUS_SUBMITTED, IncidentReport::STATUS_ASSIGNED], true)) {
+                    return false;
+                }
+
+                $team = $validated['team'] ?? $report->assigned_team ?? $report->suggested_team;
+                $now = now();
+                $report->update([
+                    'status' => IncidentReport::STATUS_RESPONDING,
+                    'assigned_team' => $team,
+                    'assigned_to' => $report->assigned_to ?? $request->user()->id,
+                    'assigned_at' => $report->assigned_at ?? $now,
+                    'responding_at' => $now,
+                ]);
+                $message = filled($validated['message'] ?? null)
+                    ? $validated['message']
+                    : IncidentReport::TEAM_LABELS[$team].' are now responding to your report.';
+            } elseif ($action === 'close') {
+                $team = $validated['team'] ?? $report->assigned_team ?? $report->suggested_team;
+                $now = now();
+                $report->update([
+                    'status' => IncidentReport::STATUS_CLOSED,
+                    'assigned_team' => $team,
+                    'assigned_to' => $report->assigned_to ?? $request->user()->id,
+                    'assigned_at' => $report->assigned_at ?? $now,
+                    'responding_at' => $report->responding_at ?? $now,
+                    'resolved_at' => $report->resolved_at ?? $now,
+                    'closed_at' => $now,
+                ]);
+                $message = filled($validated['message'] ?? null)
+                    ? $validated['message']
+                    : 'Barangay staff have resolved and closed your report.';
             } else {
                 abort_unless($report->assigned_to === $request->user()->id, 403);
                 $nextStatus = $report->nextStatus();

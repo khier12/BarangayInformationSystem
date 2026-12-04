@@ -27,7 +27,7 @@ class ServiceRequestController extends Controller
 
         $query = ServiceRequest::query()
             ->where('resident_id', $request->user()->resident_id)
-            ->with(['latestPayment', 'certificate', 'blotter']);
+            ->with(['latestPayment', 'certificate', 'blotter.updates']);
 
         if (($filters['type'] ?? null) !== null) {
             $query->where('type', $filters['type']);

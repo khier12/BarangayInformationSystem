@@ -17,6 +17,8 @@ class ConfirmationScreen extends StatelessWidget {
     required this.details,
     required this.onTrackPressed,
     this.onHomePressed,
+    this.cardEyebrow = 'DIGITAL PICKUP PASS',
+    this.showQr = true,
   });
 
   final String title;
@@ -29,6 +31,8 @@ class ConfirmationScreen extends StatelessWidget {
   final List<(String, String)> details;
   final VoidCallback onTrackPressed;
   final VoidCallback? onHomePressed;
+  final String cardEyebrow;
+  final bool showQr;
 
   @override
   Widget build(BuildContext context) {
@@ -78,46 +82,63 @@ class ConfirmationScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'DIGITAL PICKUP PASS',
+                            cardEyebrow,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppText.overline,
                           ),
                         ),
                         const SizedBox(width: 8),
-                        StatusBadge(label: statusLabel, tone: StatusTone.success),
+                        StatusBadge(label: statusLabel),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: SizedBox(
-                            width: 88,
-                            height: 88,
-                            child: QrImageView(
-                              data: qrPayload,
-                              size: 88,
-                              eyeStyle: const QrEyeStyle(
-                                eyeShape: QrEyeShape.square,
-                                color: AppColors.deepForest,
-                              ),
-                              dataModuleStyle: const QrDataModuleStyle(
-                                dataModuleShape: QrDataModuleShape.square,
-                                color: AppColors.deepForest,
+                        if (showQr) ...[
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: SizedBox(
+                              width: 88,
+                              height: 88,
+                              child: QrImageView(
+                                data: qrPayload,
+                                size: 88,
+                                eyeStyle: const QrEyeStyle(
+                                  eyeShape: QrEyeShape.square,
+                                  color: AppColors.deepForest,
+                                ),
+                                dataModuleStyle: const QrDataModuleStyle(
+                                  dataModuleShape: QrDataModuleShape.square,
+                                  color: AppColors.deepForest,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 16),
+                          const SizedBox(width: 16),
+                        ] else ...[
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.gavel_rounded,
+                              color: AppColors.primary,
+                              size: 26,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                        ],
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
