@@ -7,7 +7,16 @@
 @endsection
 
 @section('content')
-    <div class="staff-requests-page staff-request-detail">
+    @php
+        $staffLiveActive = in_array($serviceRequest->status, [\App\Models\ServiceRequest::STATUS_PENDING, \App\Models\ServiceRequest::STATUS_AWAITING_PAYMENT], true);
+        $staffLiveSignature = \App\Support\LiveSignatures::staffServiceRequest($serviceRequest);
+    @endphp
+    <div class="staff-requests-page staff-request-detail"
+        data-live-target="staff-request-detail"
+        @if ($staffLiveActive)
+            data-live-refresh="{{ route('service-requests.live-status', $serviceRequest) }}"
+            data-live-signature="{{ $staffLiveSignature }}"
+        @endif>
         <x-workspace.page-header :title="$serviceRequest->type === 'certificate' ? $serviceRequest->certificate_type : 'Blotter report'" :description="'Request #'.str_pad($serviceRequest->id, 5, '0', STR_PAD_LEFT).' · Submitted '.$serviceRequest->created_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A')" :icon="$serviceRequest->type === 'certificate' ? 'files' : 'notebook-pen'">
             <x-slot:status><x-request-status :status="$serviceRequest->status" /></x-slot:status>
         </x-workspace.page-header>

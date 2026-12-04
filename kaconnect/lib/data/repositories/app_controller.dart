@@ -17,6 +17,7 @@ class AppController extends ChangeNotifier {
 
   bool _initializing = true;
   bool _loadingDashboard = false;
+  bool _refreshing = false;
   String? _error;
   UserModel? _user;
   DashboardData? _dashboard;
@@ -102,6 +103,8 @@ class AppController extends ChangeNotifier {
 
   Future<void> refreshAll({bool silent = false}) async {
     if (!isVerifiedResident) return;
+    if (_refreshing && silent) return;
+    _refreshing = true;
     if (!silent) {
       _loadingDashboard = true;
       _error = null;
@@ -121,8 +124,11 @@ class AppController extends ChangeNotifier {
       _incidents = results[2] as List<IncidentReportModel>;
       _error = null;
     } catch (e) {
-      _error = e.toString();
+      if (!silent) {
+        _error = e.toString();
+      }
     } finally {
+      _refreshing = false;
       _loadingDashboard = false;
       notifyListeners();
     }

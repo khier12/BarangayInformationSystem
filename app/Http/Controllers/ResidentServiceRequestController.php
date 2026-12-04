@@ -7,6 +7,8 @@ use App\Http\Requests\StoreResidentBlotterRequest;
 use App\Http\Requests\StoreResidentCertificateRequest;
 use App\Models\ServiceRequest;
 use App\Support\CertificateFees;
+use App\Support\LiveSignatures;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -94,5 +96,21 @@ class ResidentServiceRequestController extends Controller
         $onlinePaymentAvailable = $gateway->isConfigured();
 
         return view('service-requests.resident.show', compact('serviceRequest', 'onlinePaymentAvailable'));
+    }
+
+    public function liveStatus(Request $request, ServiceRequest $serviceRequest): JsonResponse
+    {
+        abort_unless($serviceRequest->resident_id === $request->user()->resident_id, 404);
+        $serviceRequest->load(['latestPayment', 'blotter']);
+        $payment = $serviceRequest->latestPayment;
+
+        return response()->json([
+            'status' => $serviceRequest->status,
+            'payment_provider' => $payment?->provider,
+            'payment_status' => $payment?->status,
+            'receipt_number' => $payment?->receipt_number,
+            'signature' => LiveSignatures::residentServiceRequest($serviceRequest),
+            'done' => LiveSignatures::residentServiceRequestDone($serviceRequest),
+        ]);
     }
 }

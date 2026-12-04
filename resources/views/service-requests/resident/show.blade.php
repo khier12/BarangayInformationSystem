@@ -3,7 +3,16 @@
 @section('title', 'Request Details | Barangay Information System')
 
 @section('content')
-    <div class="resident-detail-page">
+    @php
+        $residentLiveActive = ! \App\Support\LiveSignatures::residentServiceRequestDone($serviceRequest);
+        $residentLiveSignature = \App\Support\LiveSignatures::residentServiceRequest($serviceRequest);
+    @endphp
+    <div class="resident-detail-page"
+        data-live-target="resident-request-detail"
+        @if ($residentLiveActive)
+            data-live-refresh="{{ route('account.requests.live-status', $serviceRequest) }}"
+            data-live-signature="{{ $residentLiveSignature }}"
+        @endif>
         <x-workspace.page-header :title="$serviceRequest->type === 'certificate' ? $serviceRequest->certificate_type : 'Blotter report'" :description="'Request #'.str_pad($serviceRequest->id, 5, '0', STR_PAD_LEFT).' · Submitted '.$serviceRequest->created_at->timezone('Asia/Manila')->format('M j, Y')" :icon="$serviceRequest->type === 'certificate' ? 'files' : 'notebook-pen'">
             <x-slot:status><x-request-status :status="$serviceRequest->status" /></x-slot:status>
             <x-slot:actions>

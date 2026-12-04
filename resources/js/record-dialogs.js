@@ -4,9 +4,11 @@ export default function initializeRecordDialogs() {
     const initializedDialogs = new WeakSet();
 
     document.querySelectorAll('[data-household-dialog-trigger], [data-record-dialog-trigger]').forEach(trigger => {
+        if (trigger.dataset.recordDialogBound === 'true') return;
         const dialog = document.getElementById(trigger.getAttribute('aria-controls'));
 
         if (!dialog || typeof dialog.showModal !== 'function') return;
+        trigger.dataset.recordDialogBound = 'true';
 
         function openRecordDialog() {
             const invalidField = dialog.querySelector('[aria-invalid="true"]');
@@ -32,48 +34,56 @@ export default function initializeRecordDialogs() {
     });
 }
 
+let pendingConfirmForm = null;
+let pendingConfirmSubmitter = null;
+let confirmedFormRef = null;
+
 export function initializeConfirmDialogs() {
     const dialog = document.querySelector('[data-confirm-dialog]');
     if (!dialog || typeof dialog.showModal !== 'function') return;
 
     const confirmButton = dialog.querySelector('[data-confirm-submit]');
-    let pendingForm = null;
-    let submitter = null;
-    let confirmedForm = null;
 
     document.querySelectorAll('form[data-confirm-message]').forEach(form => {
+        if (form.dataset.confirmBound === 'true') return;
+        form.dataset.confirmBound = 'true';
         form.removeAttribute('onsubmit');
         form.addEventListener('submit', event => {
-            if (confirmedForm === form) {
-                confirmedForm = null;
+            if (confirmedFormRef === form) {
+                confirmedFormRef = null;
                 return;
             }
             event.preventDefault();
-            pendingForm = form;
-            submitter = event.submitter;
+            pendingConfirmForm = form;
+            pendingConfirmSubmitter = event.submitter;
             dialog.querySelector('[data-dialog-heading]').textContent = form.dataset.confirmTitle;
             dialog.querySelector('[data-confirm-message]').textContent = form.dataset.confirmMessage;
             confirmButton.textContent = form.dataset.confirmLabel;
-            openDialog(dialog, submitter ?? document.activeElement);
+            openDialog(dialog, pendingConfirmSubmitter ?? document.activeElement);
         });
     });
 
+    if (dialog.dataset.confirmDialogBound === 'true') return;
+    dialog.dataset.confirmDialogBound = 'true';
+
     confirmButton.addEventListener('click', () => {
-        if (!pendingForm) return;
-        const form = pendingForm;
-        pendingForm = null;
-        confirmedForm = form;
+        if (!pendingConfirmForm) return;
+        const form = pendingConfirmForm;
+        const submitter = pendingConfirmSubmitter;
+        pendingConfirmForm = null;
+        pendingConfirmSubmitter = null;
+        confirmedFormRef = form;
         if (submitter) {
             form.requestSubmit(submitter);
         } else {
             form.requestSubmit();
         }
-        confirmedForm = null;
+        confirmedFormRef = null;
         closeDialog(dialog);
     });
 
     dialog.addEventListener('close', () => {
-        pendingForm = null;
-        submitter = null;
+        pendingConfirmForm = null;
+        pendingConfirmSubmitter = null;
     });
 }

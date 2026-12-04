@@ -38,6 +38,9 @@
             </aside>
         </div>
     @else
+        <div data-live-target="resident-dashboard"
+            data-live-refresh="{{ route('account.live-status', ['scope' => 'dashboard']) }}"
+            data-live-signature="{{ \App\Support\LiveSignatures::residentDashboard($user->resident_id) }}">
         <section class="resident-dashboard-overview" aria-labelledby="resident-progress-title">
             <div class="overview-attention resident-attention">
                 <div class="overview-attention-intro">
@@ -135,6 +138,7 @@
                     <a href="{{ route('account.incidents.index') }}" class="resident-inline-link">My reports <i data-lucide="arrow-right" aria-hidden="true"></i></a>
                 </div>
             </section>
+        </div>
         </div>
     @endif
 

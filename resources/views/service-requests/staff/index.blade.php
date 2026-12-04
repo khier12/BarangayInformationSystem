@@ -7,7 +7,10 @@
 @endsection
 
 @section('content')
-    <div class="staff-requests-page">
+    <div class="staff-requests-page"
+        data-live-target="staff-requests-list"
+        data-live-refresh="{{ route('service-requests.live-status.index') }}"
+        data-live-signature="{{ $liveSignature }}">
         <x-workspace.page-header title="Resident requests" description="Review document requests and blotter reports submitted by residents." icon="inbox" />
 
         <nav class="staff-request-statuses" aria-label="Filter resident requests by status">

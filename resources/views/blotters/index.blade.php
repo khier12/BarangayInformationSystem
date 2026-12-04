@@ -45,6 +45,9 @@
         </form>
     </div>
 
+    <div data-live-target="staff-blotters"
+        data-live-refresh="{{ route('staff.live-status', ['scope' => 'blotters']) }}"
+        data-live-signature="{{ \App\Support\LiveSignatures::staffBlotters() }}">
     <!-- Data Table -->
     <x-workspace.table-scroll label="Blotter records">
         <table class="workspace-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
@@ -107,13 +110,14 @@
         {{ $blotters->links() }}
     </div>
 
-    <x-record-dialog id="blotter-create-dialog" title="Record blotter" description="New cases start as Pending." icon="notebook-pen" :open-on-load="$errors->any() && old('_record_form') === 'blotters.create'">
-        <x-blotters.create-form :modal="true" />
-    </x-record-dialog>
-
     @foreach ($blotters as $blotter)
         <x-record-dialog :id="'blotter-edit-dialog-'.$blotter->getKey()" title="Edit blotter record" :description="'Case #'.$blotter->getKey().' — '.$blotter->complainant" icon="notebook-pen" :open-on-load="$errors->any() && old('_record_form') === 'blotters.edit.'.$blotter->getKey()">
             <x-blotters.edit-form :blotter="$blotter" :modal="true" />
         </x-record-dialog>
     @endforeach
+    </div>
+
+    <x-record-dialog id="blotter-create-dialog" title="Record blotter" description="New cases start as Pending." icon="notebook-pen" :open-on-load="$errors->any() && old('_record_form') === 'blotters.create'">
+        <x-blotters.create-form :modal="true" />
+    </x-record-dialog>
 @endsection

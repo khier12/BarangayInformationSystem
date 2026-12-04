@@ -7,7 +7,10 @@
 @endsection
 
 @section('content')
-    <div class="staff-requests-page">
+    <div class="staff-requests-page"
+        data-live-target="staff-incident-reports"
+        data-live-refresh="{{ route('staff.live-status', ['scope' => 'incident-reports']) }}"
+        data-live-signature="{{ \App\Support\LiveSignatures::staffIncidentReports() }}">
         <x-workspace.page-header title="Incident reports" description="Review incident reports, accept cases, and keep residents updated." icon="message-square-warning">
             <x-slot:actions>
                 <a href="{{ route('incident-report-contacts.index') }}" class="button button-primary"><i data-lucide="bell" aria-hidden="true"></i> Alert contacts</a>

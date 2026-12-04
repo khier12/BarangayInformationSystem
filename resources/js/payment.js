@@ -1,5 +1,8 @@
 export default function initializePayments() {
     document.querySelectorAll('[data-payment-monitor]').forEach(monitor => {
+        if (monitor.dataset.paymentMonitorBound === 'true') return;
+        monitor.dataset.paymentMonitorBound = 'true';
+
         const statusText = monitor.querySelector('[data-payment-status]');
         const waitingMessage = statusText.textContent;
         let pollTimer;

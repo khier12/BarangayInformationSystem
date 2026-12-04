@@ -13,7 +13,12 @@
 @endsection
 
 @section('content')
-    <div class="staff-requests-page">
+    <div class="staff-requests-page"
+        data-live-target="staff-blotter-detail"
+        @if (! in_array($blotter->status, [\App\Models\Blotter::STATUS_SETTLED, \App\Models\Blotter::STATUS_DISMISSED], true))
+            data-live-refresh="{{ route('staff.live-status', ['scope' => 'blotter', 'id' => $blotter->id]) }}"
+            data-live-signature="{{ \App\Support\LiveSignatures::staffBlotter($blotter) }}"
+        @endif>
         <x-workspace.page-header :title="'Blotter #'.$blotter->id" description="Review the case details and record each step of barangay mediation." icon="notebook-pen">
             <x-slot:status><x-blotter-status :status="$blotter->status" /></x-slot:status>
             <x-slot:actions>

@@ -8,6 +8,9 @@
             <a href="{{ route('account.incidents.create') }}" class="resident-button resident-button-primary"><i data-lucide="plus" aria-hidden="true"></i> Report an incident</a>
         </x-slot:actions>
     </x-workspace.page-header>
+    <div data-live-target="resident-incidents-list"
+        data-live-refresh="{{ route('account.live-status', ['scope' => 'incidents']) }}"
+        data-live-signature="{{ \App\Support\LiveSignatures::residentIncidentReports(auth()->user()->resident_id) }}">
     <section class="resident-card incident-list-card" aria-label="Your incident reports">
         <nav class="resident-history-filters" aria-label="Filter reports by status">
             <a href="{{ route('account.incidents.index') }}" @if ($status === null) aria-current="page" @endif>All reports</a>
@@ -38,4 +41,5 @@
         @endforelse
     </section>
     @if ($reports->hasPages())<div class="resident-pagination">{{ $reports->links() }}</div>@endif
+    </div>
 @endsection

@@ -46,6 +46,9 @@
         </form>
     </div>
 
+    <div data-live-target="staff-certificates"
+        data-live-refresh="{{ route('staff.live-status', ['scope' => 'certificates']) }}"
+        data-live-signature="{{ \App\Support\LiveSignatures::staffCertificates() }}">
     <!-- Data Table -->
     <x-workspace.table-scroll label="Certificate records">
         <table class="workspace-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
@@ -117,6 +120,7 @@
 
     <div style="margin-top: 20px;">
         {{ $certificates->links() }}
+    </div>
     </div>
 
     <x-record-dialog id="certificate-create-dialog" title="Issue certificate" description="Create a document for a registered resident." icon="files" :open-on-load="$errors->any() && old('_record_form') === 'certificates.create'">

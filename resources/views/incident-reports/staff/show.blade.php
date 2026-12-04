@@ -7,7 +7,12 @@
 @endsection
 
 @section('content')
-    <div class="staff-requests-page">
+    <div class="staff-requests-page"
+        data-live-target="staff-incident-report-detail"
+        @if ($incidentReport->status !== \App\Models\IncidentReport::STATUS_CLOSED)
+            data-live-refresh="{{ route('staff.live-status', ['scope' => 'incident-report', 'id' => $incidentReport->id]) }}"
+            data-live-signature="{{ \App\Support\LiveSignatures::staffIncidentReport($incidentReport) }}"
+        @endif>
         <x-workspace.page-header :title="$incidentReport->categoryLabel()" :description="$incidentReport->reference_number.' · Submitted '.$incidentReport->created_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A')" icon="message-square-warning">
             <x-slot:status><x-incident-status :status="$incidentReport->status" /></x-slot:status>
         </x-workspace.page-header>

@@ -476,6 +476,60 @@ class PaymentControllerTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_staff_and_resident_live_status_endpoints_reflect_completed_payment_without_reload(): void
+    {
+        [$residentUser, $serviceRequest] = $this->awaitingPaymentRequest();
+        $otherResident = Resident::factory()->create();
+        $otherUser = User::factory()->create(['role' => 'resident', 'resident_id' => $otherResident->id]);
+        $staff = User::factory()->create(['role' => 'staff']);
+
+        $initialStaff = $this->actingAs($staff)
+            ->getJson(route('service-requests.live-status', $serviceRequest))
+            ->assertOk()
+            ->assertJsonPath('status', ServiceRequest::STATUS_AWAITING_PAYMENT)
+            ->assertJsonPath('done', false)
+            ->json('signature');
+
+        $this->actingAs($staff)
+            ->getJson(route('service-requests.live-status.index'))
+            ->assertOk()
+            ->assertJsonPath('counts.Awaiting Payment', 1);
+
+        $this->actingAs($otherUser)
+            ->getJson(route('account.requests.live-status', $serviceRequest))
+            ->assertNotFound();
+
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '7LV190127TN364715L',
+        ]);
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/7LV190127TN364715L' => Http::response($this->orderPayload($payment, 'APPROVED')),
+            self::SANDBOX_API.'/v2/checkout/orders/7LV190127TN364715L/capture' => Http::response($this->orderPayload($payment, 'COMPLETED', 'CAPLIVE88')),
+        ]);
+
+        $this->get(route('payments.paypal.return', ['payment' => $payment, 'token' => '7LV190127TN364715L']))
+            ->assertOk();
+
+        $updatedStaff = $this->actingAs($staff)
+            ->getJson(route('service-requests.live-status', $serviceRequest))
+            ->assertOk()
+            ->assertJsonPath('status', ServiceRequest::STATUS_COMPLETED)
+            ->assertJsonPath('payment_provider', Payment::PROVIDER_PAYPAL)
+            ->assertJsonPath('payment_status', Payment::STATUS_PAID)
+            ->assertJsonPath('receipt_number', 'CAPLIVE88')
+            ->assertJsonPath('done', true)
+            ->json('signature');
+
+        $this->assertNotSame($initialStaff, $updatedStaff);
+
+        $this->actingAs($residentUser)
+            ->getJson(route('account.requests.live-status', $serviceRequest))
+            ->assertOk()
+            ->assertJsonPath('status', ServiceRequest::STATUS_COMPLETED)
+            ->assertJsonPath('done', true);
+    }
+
     /** @return array{0: User, 1: ServiceRequest} */
     private function awaitingPaymentRequest(): array
     {

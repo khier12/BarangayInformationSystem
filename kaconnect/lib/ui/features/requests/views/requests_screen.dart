@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -31,7 +33,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
     showRequestDetailSheet(context, widget.controller, request);
   }
 
-  void _openIncidentDetail(IncidentReportModel incident) {
+  void _openIncidentDetail(IncidentReportModel initialIncident) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -39,111 +41,120 @@ class _RequestsScreenState extends State<RequestsScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (_) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.72,
-        maxChildSize: 0.92,
-        builder: (_, scroll) => ListView(
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      builder: (_) => ListenableBuilder(
+        listenable: widget.controller,
+        builder: (_, _) {
+          final incident = widget.controller.incidents
+              .cast<IncidentReportModel?>()
+              .firstWhere((item) => item?.id == initialIncident.id, orElse: () => initialIncident)!;
+
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.72,
+            maxChildSize: 0.92,
+            builder: (_, scroll) => ListView(
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(incident.categoryLabel, style: AppText.appBar),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Ref #${incident.referenceNumber} · ${formatShortDate(incident.createdAt)}',
-                        style: AppText.caption,
-                      ),
-                    ],
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                StatusBadge(label: incident.status),
-              ],
-            ),
-            const SizedBox(height: 14),
-            FigmaCard(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _kv('Location', incident.location),
-                  _kv('Assigned Team', incident.assignedTeamLabel ?? incident.suggestedTeamLabel),
-                  _kv('Confidentiality', incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard'),
-                  if (incident.hasEvidence) _kv('Evidence', incident.evidenceOriginalName ?? 'Attached'),
-                  const Divider(height: 20, color: AppColors.border),
-                  Text('Details', style: AppText.captionBold.copyWith(color: AppColors.muted)),
-                  const SizedBox(height: 5),
-                  Text(incident.description, style: AppText.body),
-                ],
-              ),
-            ),
-            if (incident.updates.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              const Text('Response Timeline', style: AppText.section),
-              const SizedBox(height: 10),
-              FigmaCard(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  children: List.generate(incident.updates.length, (i) {
-                    final u = incident.updates[i];
-                    final isLast = i == incident.updates.length - 1;
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
-                      child: Row(
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 5),
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: i == 0 ? AppColors.primary : AppColors.primaryBorder,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${u.status} · ${formatShortDate(u.createdAt)}',
-                                  style: AppText.captionBold,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(u.message, style: AppText.caption),
-                              ],
-                            ),
+                          Text(incident.categoryLabel, style: AppText.appBar),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Ref #${incident.referenceNumber} · ${formatShortDate(incident.createdAt)}',
+                            style: AppText.caption,
                           ),
                         ],
                       ),
-                    );
-                  }),
+                    ),
+                    const SizedBox(width: 8),
+                    StatusBadge(label: incident.status),
+                  ],
                 ),
-              ),
-            ],
-          ],
-        ),
+                const SizedBox(height: 14),
+                FigmaCard(
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _kv('Location', incident.location),
+                      _kv('Assigned Team', incident.assignedTeamLabel ?? incident.suggestedTeamLabel),
+                      _kv('Confidentiality', incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard'),
+                      if (incident.hasEvidence) _kv('Evidence', incident.evidenceOriginalName ?? 'Attached'),
+                      const Divider(height: 20, color: AppColors.border),
+                      Text('Details', style: AppText.captionBold.copyWith(color: AppColors.muted)),
+                      const SizedBox(height: 5),
+                      Text(incident.description, style: AppText.body),
+                    ],
+                  ),
+                ),
+                if (incident.updates.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  const Text('Response Timeline', style: AppText.section),
+                  const SizedBox(height: 10),
+                  FigmaCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      children: List.generate(incident.updates.length, (i) {
+                        final u = incident.updates[i];
+                        final isLast = i == incident.updates.length - 1;
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 5),
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: i == 0 ? AppColors.primary : AppColors.primaryBorder,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${u.status} · ${formatShortDate(u.createdAt)}',
+                                      style: AppText.captionBold,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(u.message, style: AppText.caption),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -670,31 +681,137 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
   late ServiceRequestModel _current;
   bool _loadingPayment = false;
   bool _awaitingPayPalReturn = false;
+  bool _polling = false;
+  bool _isForeground = true;
+  Timer? _liveTimer;
+
+  bool get _needsLiveSync =>
+      _current.status == 'Pending' || _current.status == 'Awaiting Payment';
 
   @override
   void initState() {
     super.initState();
     _current = widget.initialRequest;
     WidgetsBinding.instance.addObserver(this);
+    widget.controller.addListener(_onControllerUpdated);
+    _syncPollingTimer();
   }
 
   @override
   void dispose() {
+    _liveTimer?.cancel();
+    widget.controller.removeListener(_onControllerUpdated);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
+  void _onControllerUpdated() {
+    if (!mounted) return;
+    final latest = widget.controller.requests
+        .cast<ServiceRequestModel?>()
+        .firstWhere((item) => item?.id == _current.id, orElse: () => null);
+    if (latest == null) return;
+
+    final changed = latest.status != _current.status ||
+        latest.responseNote != _current.responseNote ||
+        latest.latestPayment?.status != _current.latestPayment?.status ||
+        latest.latestPayment?.provider != _current.latestPayment?.provider ||
+        latest.latestPayment?.receiptNumber != _current.latestPayment?.receiptNumber;
+    if (!changed) return;
+
+    final prevStatus = _current.status;
+    setState(() => _current = latest);
+    _syncPollingTimer();
+
+    if (prevStatus != latest.status) {
+      final msg = switch (latest.status) {
+        'Awaiting Payment' => 'Request approved! You can now settle the fee below.',
+        'Completed' => latest.isCertificate
+            ? 'Payment confirmed! Your certificate has been issued.'
+            : 'Your blotter request has been recorded.',
+        'Declined' => 'This request was declined by barangay staff.',
+        _ => null,
+      };
+      if (msg != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      }
+    }
+  }
+
+  void _syncPollingTimer() {
+    if (_needsLiveSync) {
+      _liveTimer ??= Timer.periodic(
+        const Duration(seconds: 5),
+        (_) => _pollLiveUpdate(),
+      );
+    } else {
+      _liveTimer?.cancel();
+      _liveTimer = null;
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        _awaitingPayPalReturn &&
-        !_loadingPayment &&
-        _current.isAwaitingPayment &&
-        _current.latestPayment?.provider == 'paypal' &&
-        _current.latestPayment?.status == 'pending' &&
-        _current.latestPayment!.publicId.isNotEmpty) {
-      _awaitingPayPalReturn = false;
-      _checkPayPalStatus(silentIfPending: true);
+    _isForeground = state == AppLifecycleState.resumed;
+    if (state == AppLifecycleState.resumed && !_loadingPayment && _needsLiveSync) {
+      if (_awaitingPayPalReturn &&
+          _current.latestPayment?.provider == 'paypal' &&
+          _current.latestPayment?.status == 'pending' &&
+          _current.latestPayment!.publicId.isNotEmpty) {
+        _awaitingPayPalReturn = false;
+        _checkPayPalStatus(silentIfPending: true);
+      } else {
+        _pollLiveUpdate();
+      }
+    }
+  }
+
+  Future<void> _pollLiveUpdate() async {
+    if (!mounted || !_isForeground || _loadingPayment || _polling || !_needsLiveSync) return;
+    _polling = true;
+    try {
+      final hasPendingPayPal = _current.latestPayment?.provider == 'paypal' &&
+          _current.latestPayment?.status == 'pending' &&
+          _current.latestPayment!.publicId.isNotEmpty;
+
+      if (hasPendingPayPal) {
+        final res = await widget.controller.checkPaymentStatus(_current.latestPayment!.publicId);
+        if (!mounted) return;
+        final changed = res.request.status != _current.status ||
+            res.request.latestPayment?.status != _current.latestPayment?.status ||
+            res.request.latestPayment?.receiptNumber != _current.latestPayment?.receiptNumber;
+        if (changed) {
+          setState(() => _current = res.request);
+          _syncPollingTimer();
+          if (res.status == 'paid') {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('PayPal payment confirmed! Your certificate has been issued.')),
+            );
+          }
+        }
+      } else {
+        final detail = await widget.controller.getRequestDetail(_current.id);
+        if (!mounted) return;
+        final next = detail.request;
+        final changed = next.status != _current.status ||
+            next.latestPayment?.status != _current.latestPayment?.status ||
+            next.latestPayment?.provider != _current.latestPayment?.provider ||
+            next.latestPayment?.receiptNumber != _current.latestPayment?.receiptNumber;
+        if (changed) {
+          setState(() => _current = next);
+          _syncPollingTimer();
+          await widget.controller.refreshAll(silent: true);
+          if (mounted && next.status == 'Completed') {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Payment confirmed! Your certificate has been issued.')),
+            );
+          }
+        }
+      }
+    } catch (_) {
+      // Quietly retry on next tick
+    } finally {
+      _polling = false;
     }
   }
 
@@ -707,6 +824,7 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
       final res = await widget.controller.checkPaymentStatus(publicId);
       if (!mounted) return;
       setState(() => _current = res.request);
+      _syncPollingTimer();
       final paid = res.status == 'paid';
       if (paid || !silentIfPending) {
         ScaffoldMessenger.of(context).showSnackBar(

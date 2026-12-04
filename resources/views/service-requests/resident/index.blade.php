@@ -9,6 +9,9 @@
         </x-slot:actions>
     </x-workspace.page-header>
 
+    <div data-live-target="resident-requests-list"
+        data-live-refresh="{{ route('account.live-status', ['scope' => 'requests']) }}"
+        data-live-signature="{{ \App\Support\LiveSignatures::residentServiceRequests(auth()->user()->resident_id) }}">
     <section class="resident-card resident-history-card" aria-label="Submitted requests">
         <nav class="resident-history-type-filters" aria-label="Filter requests by type">
             <a href="{{ route('account.requests.index', array_filter(['status' => $status])) }}" @if ($type === null) aria-current="page" @endif>All requests</a>
@@ -42,4 +45,5 @@
         @endif
     </section>
     <div class="resident-pagination">{{ $requests->links() }}</div>
+    </div>
 @endsection

@@ -8,6 +8,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\IncidentAlertContactController;
 use App\Http\Controllers\IncidentReportEvidenceController;
+use App\Http\Controllers\LiveStatusController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\NewPasswordController;
 use App\Http\Controllers\OfficialController;
@@ -68,6 +69,8 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::middleware(['auth', 'resident.verified'])->group(function (): void {
+    Route::get('/account/live-status', [LiveStatusController::class, 'resident'])
+        ->middleware('throttle:90,1')->name('account.live-status');
     Route::get('/account/profile', [ResidentProfileController::class, 'edit'])->name('account.profile.edit');
     Route::patch('/account/profile/password', [ResidentProfileController::class, 'updatePassword'])
         ->middleware('throttle:5,1')->name('account.profile.password.update');
@@ -79,6 +82,8 @@ Route::middleware(['auth', 'resident.verified'])->group(function (): void {
     Route::post('/account/requests/blotter', [ResidentServiceRequestController::class, 'storeBlotter'])
         ->middleware('throttle:5,1')->name('account.requests.blotter.store');
     Route::get('/account/requests/{serviceRequest}', [ResidentServiceRequestController::class, 'show'])->name('account.requests.show');
+    Route::get('/account/requests/{serviceRequest}/live-status', [ResidentServiceRequestController::class, 'liveStatus'])
+        ->middleware('throttle:60,1')->name('account.requests.live-status');
     Route::post('/account/requests/{serviceRequest}/payment', [PaymentController::class, 'store'])
         ->middleware('throttle:10,1')->name('account.requests.payment.store');
     Route::post('/account/requests/{serviceRequest}/cash-payment', [PaymentController::class, 'storeCash'])
@@ -95,6 +100,8 @@ Route::middleware(['auth', 'resident.verified'])->group(function (): void {
 });
 
 Route::middleware('staff.session')->group(function (): void {
+    Route::get('/live-status', [LiveStatusController::class, 'staff'])
+        ->middleware('throttle:90,1')->name('staff.live-status');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/profile', [StaffProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [StaffProfileController::class, 'update'])->name('profile.update');
@@ -104,7 +111,11 @@ Route::middleware('staff.session')->group(function (): void {
     Route::post('/residents/{resident}/registration-code', [ResidentRegistrationCodeController::class, 'store'])
         ->name('residents.registration-code.store');
     Route::get('/service-requests', [StaffServiceRequestController::class, 'index'])->name('service-requests.index');
+    Route::get('/service-requests/live-status', [StaffServiceRequestController::class, 'indexLiveStatus'])
+        ->middleware('throttle:60,1')->name('service-requests.live-status.index');
     Route::get('/service-requests/{serviceRequest}', [StaffServiceRequestController::class, 'show'])->name('service-requests.show');
+    Route::get('/service-requests/{serviceRequest}/live-status', [StaffServiceRequestController::class, 'liveStatus'])
+        ->middleware('throttle:60,1')->name('service-requests.live-status');
     Route::post('/service-requests/{serviceRequest}/review', [StaffServiceRequestController::class, 'review'])->name('service-requests.review');
     Route::post('/payments/{payment}/cash/confirm', [PaymentController::class, 'confirmCash'])
         ->name('payments.cash.confirm');

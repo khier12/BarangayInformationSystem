@@ -4,11 +4,14 @@ import initializeResidentNavigation from './resident-navigation';
 import initializeProjectChatbot from './chatbot';
 import initializeRecordDialogs, { initializeConfirmDialogs } from './record-dialogs';
 import initializePayments from './payment';
+import initializeLiveRefresh from './live-refresh';
 import initializeCertificatePreview from './certificate-preview';
 import initializeTableScrolling from './table-scrolling';
 import { openDialog, closeDialog, initializeDialogMotion, initializeFormFeedback } from './motion';
 
-createIcons({ icons: { ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpRight, BadgeCheck, Bell, Building2, CalendarClock, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, ChevronRight, CircleX, ClipboardList, Clock, Download, ExternalLink, FileCheck2, FilePlus, Files, Flag, Globe, Grid2x2, HandHeart, HeartHandshake, HeartPulse, History, House, Inbox, Info, Landmark, LayoutDashboard, LogIn, LogOut, MapPin, Megaphone, Menu, MessageSquareWarning, MessagesSquare, NotebookPen, PanelLeft, Pencil, Phone, Plus, Printer, QrCode, RotateCcw, Search, SearchX, ShieldCheck, Sprout, Trash2, TrendingUp, UserPlus, UserRound, UserRoundPlus, UsersRound, X, Zap } });
+const iconMap = { ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, ArrowUpRight, BadgeCheck, Bell, Building2, CalendarClock, CalendarDays, ChartNoAxesCombined, Check, ChevronDown, ChevronRight, CircleX, ClipboardList, Clock, Download, ExternalLink, FileCheck2, FilePlus, Files, Flag, Globe, Grid2x2, HandHeart, HeartHandshake, HeartPulse, History, House, Inbox, Info, Landmark, LayoutDashboard, LogIn, LogOut, MapPin, Megaphone, Menu, MessageSquareWarning, MessagesSquare, NotebookPen, PanelLeft, Pencil, Phone, Plus, Printer, QrCode, RotateCcw, Search, SearchX, ShieldCheck, Sprout, Trash2, TrendingUp, UserPlus, UserRound, UserRoundPlus, UsersRound, X, Zap };
+
+createIcons({ icons: iconMap });
 
 initializeWorkspace();
 initializeResidentNavigation();
@@ -18,6 +21,13 @@ initializeRecordDialogs();
 initializeConfirmDialogs();
 initializeFormFeedback();
 initializePayments();
+initializeLiveRefresh(() => {
+    createIcons({ icons: iconMap });
+    initializePayments();
+    initializeRecordDialogs();
+    initializeConfirmDialogs();
+    initializeTableScrolling();
+});
 initializeCertificatePreview();
 initializeTableScrolling();
 

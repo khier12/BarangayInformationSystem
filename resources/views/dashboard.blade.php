@@ -3,7 +3,10 @@
 @section('title', 'Dashboard | Barangay Information System')
 
 @section('content')
-    <div class="staff-overview">
+    <div class="staff-overview"
+        data-live-target="staff-dashboard"
+        data-live-refresh="{{ route('staff.live-status', ['scope' => 'dashboard']) }}"
+        data-live-signature="{{ \App\Support\LiveSignatures::staffDashboard() }}">
         <header class="overview-heading">
             <div>
                 <h1>Barangay overview</h1>

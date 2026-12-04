@@ -7,6 +7,8 @@ use App\Models\Blotter;
 use App\Models\Certificate;
 use App\Models\ServiceRequest;
 use App\Support\CertificateFees;
+use App\Support\LiveSignatures;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +42,30 @@ class StaffServiceRequestController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('service-requests.staff.index', compact('requests', 'status', 'statusCounts'));
+        $liveSignature = LiveSignatures::staffServiceRequests();
+
+        return view('service-requests.staff.index', compact('requests', 'status', 'statusCounts', 'liveSignature'));
+    }
+
+    public function indexLiveStatus(): JsonResponse
+    {
+        $totals = ServiceRequest::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $counts = [
+            ServiceRequest::STATUS_PENDING => (int) ($totals[ServiceRequest::STATUS_PENDING] ?? 0),
+            ServiceRequest::STATUS_AWAITING_PAYMENT => (int) ($totals[ServiceRequest::STATUS_AWAITING_PAYMENT] ?? 0),
+            ServiceRequest::STATUS_COMPLETED => (int) ($totals[ServiceRequest::STATUS_COMPLETED] ?? 0),
+            ServiceRequest::STATUS_DECLINED => (int) ($totals[ServiceRequest::STATUS_DECLINED] ?? 0),
+        ];
+
+        return response()->json([
+            'counts' => $counts,
+            'updated_at' => (string) (ServiceRequest::query()->max('updated_at') ?? ''),
+            'signature' => LiveSignatures::staffServiceRequests(),
+        ]);
     }
 
     public function show(ServiceRequest $serviceRequest): View
@@ -51,6 +76,22 @@ class StaffServiceRequestController extends Controller
             : null;
 
         return view('service-requests.staff.show', compact('serviceRequest', 'certificateFee'));
+    }
+
+    public function liveStatus(ServiceRequest $serviceRequest): JsonResponse
+    {
+        $serviceRequest->load('latestPayment');
+        $payment = $serviceRequest->latestPayment;
+
+        return response()->json([
+            'status' => $serviceRequest->status,
+            'payment_provider' => $payment?->provider,
+            'payment_status' => $payment?->status,
+            'receipt_number' => $payment?->receipt_number,
+            'certificate_id' => $serviceRequest->certificate_id,
+            'signature' => LiveSignatures::staffServiceRequest($serviceRequest),
+            'done' => in_array($serviceRequest->status, [ServiceRequest::STATUS_COMPLETED, ServiceRequest::STATUS_DECLINED], true),
+        ]);
     }
 
     public function review(ReviewServiceRequest $request, ServiceRequest $serviceRequest): RedirectResponse

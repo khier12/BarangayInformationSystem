@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,14 +19,56 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
+  bool _isForeground = true;
+  bool _syncing = false;
+  Timer? _syncTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _syncTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _syncIfActive(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isForeground = state == AppLifecycleState.resumed;
+    if (_isForeground) {
+      _syncIfActive();
+    }
+  }
+
+  Future<void> _syncIfActive() async {
+    if (!mounted || !_isForeground || _syncing || !widget.controller.isVerifiedResident) return;
+
+    _syncing = true;
+    try {
+      await widget.controller.refreshAll(silent: true);
+    } finally {
+      _syncing = false;
+    }
+  }
 
   void _selectTab(int index) {
     if (index != _tabIndex) {
       HapticFeedback.selectionClick();
     }
     setState(() => _tabIndex = index);
+    if (index == 0 || index == 2) {
+      _syncIfActive();
+    }
   }
 
   @override

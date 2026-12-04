@@ -3,7 +3,12 @@
 @section('title', 'Incident Report '.$incidentReport->reference_number.' | Barangay Information System')
 
 @section('content')
-    <div class="incident-detail-page">
+    <div class="incident-detail-page"
+        data-live-target="resident-incident-detail"
+        @if ($incidentReport->status !== \App\Models\IncidentReport::STATUS_CLOSED)
+            data-live-refresh="{{ route('account.live-status', ['scope' => 'incident', 'id' => $incidentReport->id]) }}"
+            data-live-signature="{{ \App\Support\LiveSignatures::residentIncidentReport($incidentReport) }}"
+        @endif>
         <x-workspace.page-header :title="$incidentReport->categoryLabel()" :description="$incidentReport->reference_number.' · Submitted '.$incidentReport->created_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A')" icon="message-square-warning">
             <x-slot:status><x-incident-status :status="$incidentReport->status" /></x-slot:status>
             <x-slot:actions>
