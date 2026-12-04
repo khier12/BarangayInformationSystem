@@ -483,10 +483,19 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Confirm Certificate Details'), findsOneWidget);
-    expect(find.text('SELECTED DOCUMENT'), findsOneWidget);
+    expect(find.text('Step 1 of 2 · Choose a Document'), findsOneWidget);
+    expect(find.text('Select a document to request'), findsOneWidget);
+    expect(find.text('Select a Document First'), findsOneWidget);
     expect(find.text('Employment'), findsOneWidget);
     expect(find.text('How Will You Claim It? *'), findsNothing);
+
+    await tester.tap(find.text('Select a document to request'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Barangay Clearance'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 of 2 · Confirm Details'), findsOneWidget);
+    expect(find.text('SELECTED DOCUMENT'), findsOneWidget);
+    expect(find.text('Submit Request'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Other'));
     await tester.pumpAndSettle();

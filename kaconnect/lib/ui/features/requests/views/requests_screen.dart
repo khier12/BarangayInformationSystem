@@ -33,6 +33,18 @@ class _RequestsScreenState extends State<RequestsScreen> {
     showRequestDetailSheet(context, widget.controller, request);
   }
 
+  void _openNewRequest() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RequestCertificateScreen(
+          controller: widget.controller,
+          onGoToRequests: widget.onGoToRequests,
+          onGoToHome: widget.onBackToHome,
+        ),
+      ),
+    );
+  }
+
   IconData _incidentIcon(String category) {
     final c = category.toLowerCase();
     if (c.contains('noise')) return Icons.volume_up_outlined;
@@ -426,31 +438,23 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Material(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(13),
-                    child: InkWell(
+                  Tooltip(
+                    message: 'Request new certificate',
+                    child: Material(
+                      color: AppColors.primary,
                       borderRadius: BorderRadius.circular(13),
-                      onTap: () => widget.controller.refreshAll(),
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: widget.controller.isLoadingDashboard
-                            ? const Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.2,
-                                    color: AppColors.onDark,
-                                  ),
-                                ),
-                              )
-                            : const Icon(
-                                Icons.refresh_rounded,
-                                color: AppColors.onDark,
-                                size: 22,
-                              ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: _openNewRequest,
+                        child: const SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            Icons.add_rounded,
+                            color: AppColors.onDark,
+                            size: 24,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -597,17 +601,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => RequestCertificateScreen(
-                            controller: widget.controller,
-                            onGoToRequests: widget.onGoToRequests,
-                            onGoToHome: widget.onBackToHome,
-                          ),
-                        ),
-                      );
-                    },
+                    onPressed: _openNewRequest,
                     child: const Text('+ Request New Certificate'),
                   ),
                 ],

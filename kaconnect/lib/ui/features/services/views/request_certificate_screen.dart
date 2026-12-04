@@ -30,7 +30,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
   final _customPurposeController = TextEditingController();
   final _notesController = TextEditingController();
 
-  late String _selectedType;
+  String? _selectedType;
   String _selectedPurpose = _purposeOptions.first.$2;
   bool _submitting = false;
   String? _error;
@@ -47,9 +47,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
   @override
   void initState() {
     super.initState();
-    final services = widget.controller.dashboard?.services ?? const <ServiceCatalogItem>[];
-    _selectedType = widget.initialType ??
-        (services.isNotEmpty ? services.first.type : 'Barangay Clearance');
+    _selectedType = widget.initialType;
   }
 
   @override
@@ -60,11 +58,13 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
   }
 
   ServiceCatalogItem? get _currentService {
+    final selected = _selectedType;
+    if (selected == null) return null;
     final services = widget.controller.dashboard?.services ?? const <ServiceCatalogItem>[];
     for (final s in services) {
-      if (s.type == _selectedType) return s;
+      if (s.type == selected) return s;
     }
-    return services.isNotEmpty ? services.first : null;
+    return null;
   }
 
   IconData _iconForCategory(String category) {
@@ -78,7 +78,8 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
 
   Future<void> _openDocumentPicker() async {
     final services = widget.controller.dashboard?.services ?? const <ServiceCatalogItem>[];
-    if (services.length <= 1) return;
+    if (services.isEmpty) return;
+    if (_selectedType != null && services.length <= 1) return;
 
     final picked = await showModalBottomSheet<String>(
       context: context,
@@ -176,6 +177,8 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
   }
 
   Future<void> _submit() async {
+    final selectedType = _selectedType;
+    if (selectedType == null) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _submitting = true;
@@ -193,7 +196,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
 
     try {
       final created = await widget.controller.submitCertificateRequest(
-        certificateType: _selectedType,
+        certificateType: selectedType,
         purpose: combinedPurpose,
       );
       if (!mounted) return;
@@ -234,10 +237,11 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
   Widget build(BuildContext context) {
     final resident = widget.controller.user?.resident;
     final services = widget.controller.dashboard?.services ?? const <ServiceCatalogItem>[];
+    final hasSelection = _selectedType != null;
     final currentSvc = _currentService;
-    final isFree = (currentSvc?.feeAmount ?? 50) <= 0;
+    final isFree = hasSelection && (currentSvc?.feeAmount ?? 50) <= 0;
     final feeLabel = currentSvc?.feeLabel ?? '₱50.00';
-    final canSwitchDocument = services.length > 1;
+    final canOpenPicker = hasSelection ? services.length > 1 : services.isNotEmpty;
 
     return Scaffold(
       appBar: const KayAnlogAppBar(title: 'Request Certificate'),
@@ -254,9 +258,9 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      widget.initialType != null
+                      hasSelection
                           ? 'Step 2 of 2 · Confirm Details'
-                          : 'Confirm Certificate Details',
+                          : 'Step 1 of 2 · Choose a Document',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppText.captionBold.copyWith(color: AppColors.primary),
@@ -283,7 +287,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                     child: Container(
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
+                        color: hasSelection ? AppColors.primary : AppColors.border,
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
@@ -309,70 +313,137 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(12),
+                    if (hasSelection)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              _iconForCategory(currentSvc?.category ?? 'clearance'),
+                              color: AppColors.onDark,
+                              size: 22,
+                            ),
                           ),
-                          child: Icon(
-                            _iconForCategory(currentSvc?.category ?? 'clearance'),
-                            color: AppColors.onDark,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'SELECTED DOCUMENT',
-                                style: AppText.overline.copyWith(color: AppColors.onDarkSubtle),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                _selectedType,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.section.copyWith(color: AppColors.onDark),
-                              ),
-                              if (currentSvc != null) ...[
-                                const SizedBox(height: 3),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Text(
-                                  '${currentSvc.turnaround} · Valid ${currentSvc.validity}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
+                                  'SELECTED DOCUMENT',
+                                  style: AppText.overline.copyWith(color: AppColors.onDarkSubtle),
                                 ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _selectedType!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.section.copyWith(color: AppColors.onDark),
+                                ),
+                                if (currentSvc != null) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${currentSvc.turnaround} · Valid ${currentSvc.validity}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                        if (canSwitchDocument) ...[
-                          const SizedBox(width: 8),
-                          Material(
-                            color: AppColors.onDark.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(10),
-                            child: InkWell(
+                          if (canOpenPicker) ...[
+                            const SizedBox(width: 8),
+                            Material(
+                              color: AppColors.onDark.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
-                              onTap: _openDocumentPicker,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                child: Text(
-                                  'Change',
-                                  style: AppText.badge.copyWith(color: AppColors.onDark),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: _openDocumentPicker,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  child: Text(
+                                    'Change',
+                                    style: AppText.badge.copyWith(color: AppColors.onDark),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
-                    ),
+                      )
+                    else
+                      Material(
+                        color: AppColors.onDark.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: canOpenPicker ? _openDocumentPicker : null,
+                          child: Container(
+                            padding: const EdgeInsets.all(13),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppColors.onDark.withValues(alpha: 0.24),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    Icons.description_outlined,
+                                    color: AppColors.onDark,
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'DOCUMENT TYPE *',
+                                        style: AppText.overline.copyWith(color: AppColors.onDarkSubtle),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Select a document to request',
+                                        style: AppText.cardTitle.copyWith(color: AppColors.onDark),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Tap to choose from available certificates & fees',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: AppColors.onDark,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -540,9 +611,11 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                     const SizedBox(width: 9),
                     Expanded(
                       child: Text(
-                        isFree
-                            ? 'Staff will verify your record and issue this certificate at no cost.'
-                            : 'No upfront payment required. Once staff approves your request, settle via PayPal or Cash at Window 2.',
+                        !hasSelection
+                            ? 'Select a document above to view its fee and claiming instructions.'
+                            : (isFree
+                                ? 'Staff will verify your record and issue this certificate at no cost.'
+                                : 'No upfront payment required. Once staff approves your request, settle via PayPal or Cash at Window 2.'),
                         style: AppText.caption.copyWith(
                           color: AppColors.primaryDark,
                           fontWeight: FontWeight.w500,
@@ -586,7 +659,11 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                         children: [
                           const Text('Total Processing Fee', style: AppText.captionBold),
                           Text(
-                            isFree ? 'No fee · Priority release' : 'PayPal or Cash after approval',
+                            !hasSelection
+                                ? 'Choose a document to see fee'
+                                : (isFree
+                                    ? 'No fee · Priority release'
+                                    : 'PayPal or Cash after approval'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppText.caption,
@@ -596,21 +673,23 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      feeLabel,
-                      style: AppText.pageTitle.copyWith(color: AppColors.primary),
+                      hasSelection ? feeLabel : '—',
+                      style: AppText.pageTitle.copyWith(
+                        color: hasSelection ? AppColors.primary : AppColors.muted,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
-                  onPressed: _submitting ? null : _submit,
+                  onPressed: (_submitting || !hasSelection) ? null : _submit,
                   child: _submitting
                       ? const SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onDark),
                         )
-                      : const Text('Submit Request'),
+                      : Text(hasSelection ? 'Submit Request' : 'Select a Document First'),
                 ),
               ],
             ),

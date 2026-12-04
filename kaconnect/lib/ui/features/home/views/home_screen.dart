@@ -5,6 +5,7 @@ import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../incidents/views/report_incident_screen.dart';
+import '../../services/views/request_blotter_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -369,7 +370,7 @@ class HomeScreen extends StatelessWidget {
                     _QuickTile(
                       icon: Icons.gpp_maybe_outlined,
                       title: 'Report Issue',
-                      subtitle: 'Blotter & Tanod',
+                      subtitle: 'Online Sumbong · Tanod',
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -383,10 +384,20 @@ class HomeScreen extends StatelessWidget {
                       },
                     ),
                     _QuickTile(
-                      icon: Icons.badge_outlined,
-                      title: 'My Digital ID',
-                      subtitle: resident?.residentCode ?? 'Verified ID',
-                      onTap: () => onNavigateTab(3),
+                      icon: Icons.gavel_rounded,
+                      title: 'File a Blotter',
+                      subtitle: 'Mediation & Lupon',
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => RequestBlotterScreen(
+                              controller: controller,
+                              onGoToRequests: () => onNavigateTab(2),
+                              onGoToHome: () => onNavigateTab(0),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
