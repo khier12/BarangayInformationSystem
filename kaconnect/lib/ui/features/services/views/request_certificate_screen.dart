@@ -32,7 +32,6 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
 
   late String _selectedType;
   String _selectedPurpose = _purposeOptions.first.$2;
-  String _selectedClaimOption = _claimOptions.first.$1;
   bool _submitting = false;
   String? _error;
 
@@ -43,19 +42,6 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
     ('School / Scholarship', 'School / Scholarship Requirement'),
     ('Business Permit', 'Business Permit / Renewal'),
     ('Other', 'Other (Specify)'),
-  ];
-
-  static const _claimOptions = <(String title, String subtitle, IconData icon)>[
-    (
-      'Barangay Hall Express Pickup',
-      'Claim personally at Window 2 with a valid ID',
-      Icons.storefront_outlined,
-    ),
-    (
-      'Authorized Representative Pickup',
-      'Bring signed authorization letter & valid IDs',
-      Icons.people_outline_rounded,
-    ),
   ];
 
   @override
@@ -225,7 +211,6 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
             qrPayload: created.qrPayload,
             details: [
               ('Claim Window', 'Barangay Hall · Window 2'),
-              ('Claim Option', _selectedClaimOption),
               ('Document Fee', created.feeAmount > 0 ? '${created.feeLabel} (Pay upon approval)' : 'Free'),
               ('SMS Updates', resident?.contactNumber ?? widget.controller.user?.email ?? '-'),
             ],
@@ -517,87 +502,9 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                       ),
                     ],
 
-                    const Divider(height: 28, color: AppColors.border),
+                    const Divider(height: 24, color: AppColors.border),
 
-                    // 2. Claim Option — 1-tap visual radio cards
-                    const Text('How Will You Claim It? *', style: AppText.fieldLabel),
-                    const SizedBox(height: 10),
-                    ..._claimOptions.map((opt) {
-                      final (title, subtitle, icon) = opt;
-                      final selected = _selectedClaimOption == title;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Material(
-                          color: selected ? AppColors.primarySoft : AppColors.canvas,
-                          borderRadius: BorderRadius.circular(13),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(13),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setState(() => _selectedClaimOption = title);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(13),
-                                border: Border.all(
-                                  color: selected ? AppColors.primary : AppColors.border,
-                                  width: selected ? 1.5 : 1.0,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color: selected ? AppColors.primary : AppColors.surface,
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: selected
-                                          ? null
-                                          : Border.all(color: AppColors.border),
-                                    ),
-                                    child: Icon(
-                                      icon,
-                                      size: 19,
-                                      color: selected ? AppColors.onDark : AppColors.muted,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          title,
-                                          style: AppText.captionBold.copyWith(
-                                            color: selected ? AppColors.primaryDark : AppColors.ink,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(subtitle, style: AppText.caption),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Icon(
-                                    selected
-                                        ? Icons.check_circle_rounded
-                                        : Icons.radio_button_unchecked_rounded,
-                                    color: selected ? AppColors.primary : AppColors.hint,
-                                    size: 20,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-
-                    const Divider(height: 22, color: AppColors.border),
-
-                    // 3. Additional Notes (Optional)
+                    // 2. Additional Notes (Optional)
                     const Text('Additional Notes (Optional)', style: AppText.fieldLabel),
                     const SizedBox(height: 6),
                     TextFormField(

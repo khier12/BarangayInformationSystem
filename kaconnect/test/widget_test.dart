@@ -448,7 +448,7 @@ void main() {
     expect(find.text('Confirm Certificate Details'), findsOneWidget);
     expect(find.text('SELECTED DOCUMENT'), findsOneWidget);
     expect(find.text('Employment'), findsOneWidget);
-    expect(find.text('Barangay Hall Express Pickup'), findsOneWidget);
+    expect(find.text('How Will You Claim It? *'), findsNothing);
 
     await tester.ensureVisible(find.text('Other'));
     await tester.pumpAndSettle();

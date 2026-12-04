@@ -235,7 +235,8 @@ class StatusBadge extends StatelessWidget {
 
   static StatusTone toneForStatus(String status) {
     return switch (status.toLowerCase()) {
-      'completed' || 'resolved' || 'paid' || 'verified' || 'released' || 'queued' => StatusTone.success,
+      'completed' || 'resolved' || 'closed' || 'paid' || 'verified' || 'released' || 'queued' =>
+        StatusTone.success,
       'awaiting payment' || 'pending' || 'submitted' || 'in progress' || 'assigned' || 'staff review' =>
         StatusTone.warning,
       'responding' || 'standard' || 'active' || 'ready to claim' => StatusTone.info,
@@ -279,4 +280,14 @@ String formatShortDate(DateTime? dt) {
   final min = local.minute.toString().padLeft(2, '0');
   final ampm = local.hour >= 12 ? 'PM' : 'AM';
   return '${months[local.month - 1]} ${local.day}, ${local.year} · $hour:$min $ampm';
+}
+
+String formatCompactDate(DateTime? dt) {
+  if (dt == null) return 'Just now';
+  final local = dt.toLocal();
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final min = local.minute.toString().padLeft(2, '0');
+  final ampm = local.hour >= 12 ? 'PM' : 'AM';
+  return '${months[local.month - 1]} ${local.day}, $hour:$min $ampm';
 }

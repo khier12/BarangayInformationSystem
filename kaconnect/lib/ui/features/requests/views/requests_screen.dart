@@ -33,6 +33,21 @@ class _RequestsScreenState extends State<RequestsScreen> {
     showRequestDetailSheet(context, widget.controller, request);
   }
 
+  IconData _incidentIcon(String category) {
+    final c = category.toLowerCase();
+    if (c.contains('noise')) return Icons.volume_up_outlined;
+    if (c.contains('peace') || c.contains('disturbance') || c.contains('safety')) {
+      return Icons.shield_outlined;
+    }
+    if (c.contains('road') || c.contains('light') || c.contains('infra') || c.contains('drain')) {
+      return Icons.construction_outlined;
+    }
+    if (c.contains('waste') || c.contains('garbage') || c.contains('sanit')) {
+      return Icons.delete_outline_rounded;
+    }
+    return Icons.report_problem_outlined;
+  }
+
   void _openIncidentDetail(IncidentReportModel initialIncident) {
     showModalBottomSheet<void>(
       context: context,
@@ -48,10 +63,20 @@ class _RequestsScreenState extends State<RequestsScreen> {
               .cast<IncidentReportModel?>()
               .firstWhere((item) => item?.id == initialIncident.id, orElse: () => initialIncident)!;
 
+          final statusTone = StatusBadge.toneForStatus(incident.status);
+          final (iconBg, iconFg) = switch (statusTone) {
+            StatusTone.success => (AppColors.primarySoft, AppColors.primary),
+            StatusTone.info => (AppColors.infoSoft, AppColors.info),
+            StatusTone.warning => (AppColors.amberSoft, AppColors.amberDark),
+            StatusTone.danger => (AppColors.dangerSoft, AppColors.danger),
+            StatusTone.neutral => (AppColors.surfaceMuted, AppColors.muted),
+          };
+          final timeline = incident.updates.reversed.toList();
+
           return DraggableScrollableSheet(
             expand: false,
-            initialChildSize: 0.72,
-            maxChildSize: 0.92,
+            initialChildSize: 0.78,
+            maxChildSize: 0.94,
             builder: (_, scroll) => ListView(
               controller: scroll,
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -67,9 +92,21 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+
+                // Header with Category Icon + Reference + Status Badge
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: iconBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(_incidentIcon(incident.category), color: iconFg, size: 22),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -88,60 +125,156 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
+
+                // 5-Stage Case Progress Card
+                _IncidentProgressCard(
+                  status: incident.status,
+                  teamLabel: incident.assignedTeamLabel ?? incident.suggestedTeamLabel,
+                ),
+                const SizedBox(height: 14),
+
+                // Structured Details Card with Icon Rows + Quoted Report Description
                 FigmaCard(
-                  padding: const EdgeInsets.all(15),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _kv('Location', incident.location),
-                      _kv('Assigned Team', incident.assignedTeamLabel ?? incident.suggestedTeamLabel),
-                      _kv('Confidentiality', incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard'),
-                      if (incident.hasEvidence) _kv('Evidence', incident.evidenceOriginalName ?? 'Attached'),
-                      const Divider(height: 20, color: AppColors.border),
-                      Text('Details', style: AppText.captionBold.copyWith(color: AppColors.muted)),
-                      const SizedBox(height: 5),
-                      Text(incident.description, style: AppText.body),
+                      _iconKv(Icons.location_on_outlined, 'Location', incident.location),
+                      _iconKv(
+                        Icons.shield_outlined,
+                        'Assigned Team',
+                        incident.assignedTeamLabel ?? incident.suggestedTeamLabel,
+                      ),
+                      _iconKv(
+                        incident.keepIdentityConfidential
+                            ? Icons.lock_outline_rounded
+                            : Icons.verified_user_outlined,
+                        'Confidentiality',
+                        incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard',
+                      ),
+                      if (incident.hasEvidence)
+                        _iconKv(
+                          Icons.attach_file_rounded,
+                          'Evidence',
+                          incident.evidenceOriginalName ?? 'Attached',
+                        ),
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.canvas,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('REPORTED DETAILS', style: AppText.overline),
+                            const SizedBox(height: 5),
+                            Text(incident.description, style: AppText.body),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                if (incident.updates.isNotEmpty) ...[
+
+                if (timeline.isNotEmpty) ...[
                   const SizedBox(height: 18),
-                  const Text('Response Timeline', style: AppText.section),
+                  Row(
+                    children: [
+                      const Expanded(child: Text('Response Timeline', style: AppText.section)),
+                      Text(
+                        'Latest first',
+                        style: AppText.badge.copyWith(color: AppColors.muted),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 10),
                   FigmaCard(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
                     child: Column(
-                      children: List.generate(incident.updates.length, (i) {
-                        final u = incident.updates[i];
-                        final isLast = i == incident.updates.length - 1;
-                        return Padding(
-                          padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
+                      children: List.generate(timeline.length, (i) {
+                        final u = timeline[i];
+                        final isLatest = i == 0;
+                        final isLast = i == timeline.length - 1;
+                        return IntrinsicHeight(
                           child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 5),
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: i == 0 ? AppColors.primary : AppColors.primaryBorder,
-                                    shape: BoxShape.circle,
-                                  ),
+                              SizedBox(
+                                width: 22,
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      width: isLatest ? 16 : 12,
+                                      height: isLatest ? 16 : 12,
+                                      margin: EdgeInsets.only(top: isLatest ? 2 : 4),
+                                      decoration: BoxDecoration(
+                                        color: isLatest ? AppColors.primary : AppColors.primarySoft,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: isLatest ? AppColors.primarySoft : AppColors.primaryBorder,
+                                          width: isLatest ? 3 : 1.5,
+                                        ),
+                                      ),
+                                    ),
+                                    if (!isLast)
+                                      Expanded(
+                                        child: Container(
+                                          width: 2,
+                                          margin: const EdgeInsets.symmetric(vertical: 3),
+                                          color: AppColors.primaryBorder,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '${u.status} · ${formatShortDate(u.createdAt)}',
-                                      style: AppText.captionBold,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(u.message, style: AppText.caption),
-                                  ],
+                                child: Padding(
+                                  padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              u.status,
+                                              style: AppText.captionBold.copyWith(
+                                                color: isLatest ? AppColors.primary : AppColors.ink,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            formatShortDate(u.createdAt),
+                                            style: AppText.badge.copyWith(
+                                              color: AppColors.hint,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        u.message,
+                                        style: isLatest ? AppText.body : AppText.caption,
+                                      ),
+                                      if (u.author != null && u.author!.isNotEmpty) ...[
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          'By ${u.author!}',
+                                          style: AppText.badge.copyWith(
+                                            color: AppColors.muted,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -209,7 +342,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
           historyEntries.add(
             _HistoryEntry(
               title: r.title,
-              subtitle: '#${r.referenceNumber} · ${formatShortDate(r.createdAt)}',
+              subtitle: '#${r.referenceNumber} · ${formatCompactDate(r.createdAt)}',
               status: r.status,
               icon: r.isCertificate ? Icons.description_outlined : Icons.gavel_rounded,
               iconBg: AppColors.primarySoft,
@@ -225,10 +358,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
       for (final inc in incidents) {
         historyEntries.add(
           _HistoryEntry(
-            title: 'Incident Report (${inc.categoryLabel})',
-            subtitle: '#${inc.referenceNumber} · ${formatShortDate(inc.createdAt)}',
+            title: inc.categoryLabel,
+            subtitle: '#${inc.referenceNumber} · ${formatCompactDate(inc.createdAt)}',
             status: inc.status,
-            icon: Icons.report_problem_outlined,
+            icon: _incidentIcon(inc.category),
             iconBg: AppColors.dangerSoft,
             iconColor: AppColors.danger,
             sortDate: inc.createdAt ?? DateTime(2000),
@@ -643,6 +776,117 @@ Widget _kv(String k, String v) {
       ],
     ),
   );
+}
+
+Widget _iconKv(IconData icon, String k, String v) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 9),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 16, color: AppColors.primary),
+        ),
+        const SizedBox(width: 8),
+        Text(k, style: AppText.caption),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            v,
+            textAlign: TextAlign.right,
+            style: AppText.captionBold,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _IncidentProgressCard extends StatelessWidget {
+  const _IncidentProgressCard({
+    required this.status,
+    required this.teamLabel,
+  });
+
+  final String status;
+  final String teamLabel;
+
+  static const _stages = ['Submitted', 'Assigned', 'Responding', 'Resolved', 'Closed'];
+
+  int get _currentStageIndex {
+    final idx = _stages.indexWhere((s) => s.toLowerCase() == status.toLowerCase());
+    return idx >= 0 ? idx : 0;
+  }
+
+  String get _summaryCopy {
+    return switch (status.toLowerCase()) {
+      'submitted' => 'Received by Barangay Kay-Anlog and awaiting team assignment.',
+      'assigned' => 'Assigned to $teamLabel for action.',
+      'responding' => '$teamLabel is currently responding to your report.',
+      'resolved' => 'Marked resolved by $teamLabel.',
+      'closed' => 'Case resolved and officially closed.',
+      _ => 'Handled by $teamLabel.',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activeIndex = _currentStageIndex;
+    final isDone = activeIndex >= 3;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDone ? AppColors.primarySoft : AppColors.canvas,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDone ? AppColors.primaryBorder : AppColors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: List.generate(_stages.length, (i) {
+              final filled = i <= activeIndex;
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: i == _stages.length - 1 ? 0 : 5),
+                  child: Container(
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: filled ? AppColors.primary : AppColors.border,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(
+                isDone ? Icons.check_circle_rounded : Icons.schedule_rounded,
+                size: 16,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  _summaryCopy,
+                  style: AppText.captionBold.copyWith(
+                    color: isDone ? AppColors.primaryDark : AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 Future<void> showRequestDetailSheet(
