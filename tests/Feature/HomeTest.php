@@ -83,4 +83,34 @@ class HomeTest extends TestCase
             ->assertSee('Resident Portal')
             ->assertSee(route('account'));
     }
+
+    public function test_web_portal_shows_android_app_download_links_from_config(): void
+    {
+        $apkUrl = 'https://github.com/khier12/BarangayInformationSystem/releases/latest/download/kaconnect.apk';
+        config()->set('mobile_app.latest_version', '1.0.0');
+        config()->set('mobile_app.download_url', $apkUrl);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Download Android APK')
+            ->assertSee('v1.0.0')
+            ->assertSee($apkUrl, false);
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Download Kay-Anlog Connect APK (v1.0.0)')
+            ->assertSee($apkUrl, false);
+
+        $resident = Resident::factory()->create();
+        $residentUser = User::factory()->create([
+            'role' => 'resident',
+            'resident_id' => $resident->id,
+        ]);
+
+        $this->actingAs($residentUser)
+            ->get(route('account'))
+            ->assertOk()
+            ->assertSee('Android App (v1.0.0)')
+            ->assertSee($apkUrl, false);
+    }
 }

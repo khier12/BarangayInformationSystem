@@ -59,10 +59,10 @@
             </a>
             
             <!-- Desktop Nav Links -->
-            <nav class="hidden lg:flex items-center gap-8 text-sm font-semibold text-slate-600">
+            <nav class="hidden lg:flex items-center gap-7 text-sm font-semibold text-slate-600">
                 <a href="#services" class="hover:text-emerald-700 transition-colors py-2">Services</a>
                 <a href="#how-it-works" class="hover:text-emerald-700 transition-colors py-2">How It Works</a>
-                <a href="#demographics" class="hover:text-emerald-700 transition-colors py-2">Demographics</a>
+                <a href="#mobile-app" class="hover:text-emerald-700 transition-colors py-2">Mobile App</a>
                 <a href="#officials" class="hover:text-emerald-700 transition-colors py-2">Officials</a>
                 <a href="#emergency" class="hover:text-emerald-700 transition-colors py-2">Hotlines</a>
             </nav>
@@ -106,6 +106,9 @@
                 <a href="#how-it-works" class="mobile-nav-link flex items-center justify-between px-4 py-3 rounded-xl text-base font-semibold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 transition-colors">
                     How It Works <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
                 </a>
+                <a href="#mobile-app" class="mobile-nav-link flex items-center justify-between px-4 py-3 rounded-xl text-base font-semibold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 transition-colors">
+                    Mobile App <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </a>
                 <a href="#demographics" class="mobile-nav-link flex items-center justify-between px-4 py-3 rounded-xl text-base font-semibold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 transition-colors">
                     Demographics <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
                 </a>
@@ -120,6 +123,12 @@
                 @guest
                     <a href="{{ route('register') }}" class="w-full py-3 text-center text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors">Create Resident Account</a>
                 @endguest
+                @if (config('mobile_app.download_url'))
+                    <a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener" class="w-full py-3 px-4 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Download Android App (v{{ config('mobile_app.latest_version', '1.0.0') }})</span>
+                    </a>
+                @endif
             </div>
         </div>
     </header>
@@ -151,7 +160,7 @@
                 </p>
                 
                 <!-- CTA Action Buttons -->
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mb-8">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mb-5">
                     @auth
                         @if (auth()->user()->role === 'staff')
                             <a href="{{ route('dashboard') }}" class="inline-flex justify-center items-center gap-2 px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-900/30 hover:-translate-y-0.5">
@@ -179,6 +188,19 @@
                         </a>
                     @endauth
                 </div>
+
+                @if (config('mobile_app.download_url'))
+                    <div class="mb-7">
+                        <a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2.5 text-sm font-semibold text-emerald-200 hover:text-white transition-colors group">
+                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                                <i data-lucide="smartphone" class="w-4 h-4"></i>
+                            </span>
+                            <span>Download <strong>Kay-Anlog Connect</strong> for Android</span>
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-emerald-200 border border-white/15">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
+                            <i data-lucide="download" class="w-4 h-4 text-emerald-300 group-hover:translate-y-0.5 transition-transform"></i>
+                        </a>
+                    </div>
+                @endif
 
                 <!-- Trust Micro-Badges -->
                 <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-slate-300 font-medium pt-4 border-t border-white/10">
@@ -404,6 +426,76 @@
         </div>
     </section>
 
+    @if (config('mobile_app.download_url'))
+    <!-- Mobile App Download Section -->
+    <section id="mobile-app" class="py-16 bg-slate-50 border-t border-slate-200/80">
+        <div class="container mx-auto px-4 lg:px-8">
+            <div class="bg-primary-active text-white rounded-3xl p-7 sm:p-10 lg:p-12 shadow-xl relative overflow-hidden border border-emerald-900/60">
+                <div class="absolute -top-28 -right-28 w-80 h-80 bg-emerald-400/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                    <div class="lg:col-span-7">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-xs font-bold uppercase tracking-wider mb-4">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                            <span>Kay-Anlog Connect · Android App</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-3">
+                            Download the Official Android App
+                        </h2>
+                        <p class="text-sm sm:text-base text-emerald-100/90 leading-relaxed mb-6 max-w-2xl">
+                            Carry your Digital Resident ID, request barangay clearances and blotter mediation, send Online Sumbong with photo evidence, and receive real-time status updates right on your Android phone.
+                        </p>
+                        <div class="grid sm:grid-cols-3 gap-3 mb-7 text-xs sm:text-sm text-emerald-50">
+                            <div class="flex items-center gap-2 bg-white/10 border border-white/10 rounded-xl px-3.5 py-2.5">
+                                <i data-lucide="qr-code" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
+                                <span>Digital Resident ID</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white/10 border border-white/10 rounded-xl px-3.5 py-2.5">
+                                <i data-lucide="bell" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
+                                <span>Live Request Tracking</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-white/10 border border-white/10 rounded-xl px-3.5 py-2.5">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
+                                <span>In-App Auto Updates</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3.5">
+                            <a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener" class="inline-flex justify-center items-center gap-2.5 px-7 py-3.5 bg-white hover:bg-emerald-50 text-emerald-950 font-extrabold rounded-xl transition-all shadow-lg hover:-translate-y-0.5">
+                                <i data-lucide="download" class="w-5 h-5 text-emerald-700"></i>
+                                <span>Download Android APK</span>
+                                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
+                            </a>
+                            <span class="text-xs text-emerald-200/90">Direct official APK · Android 8.0+ · Free</span>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5">
+                        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-6">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-200 mb-4 flex items-center gap-2">
+                                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                                <span>Quick Install Guide</span>
+                            </h3>
+                            <ol class="space-y-3.5 text-sm text-emerald-50/95">
+                                <li class="flex items-start gap-3">
+                                    <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                                    <span>Tap <strong>Download Android APK</strong> to save <code>kaconnect.apk</code> on your phone.</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                                    <span>Open the downloaded file and allow <strong>Install unknown apps</strong> for your browser if prompted.</span>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                                    <span>Sign in with your verified Barangay Kay-Anlog resident account — future updates will notify you automatically.</span>
+                                </li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    @endif
+
     <!-- Officials Section -->
     <section id="officials" class="py-20 bg-white border-t border-slate-200">
         <div class="container mx-auto px-4 lg:px-8">
@@ -598,6 +690,9 @@
                         @endauth
                         <li><a href="#officials" class="hover:text-emerald-700 transition-colors">Barangay Officials Roster</a></li>
                         <li><a href="#emergency" class="hover:text-emerald-700 transition-colors">24/7 Emergency Hotlines</a></li>
+                        @if (config('mobile_app.download_url'))
+                            <li><a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener" class="hover:text-emerald-700 transition-colors font-semibold text-emerald-700">Download Android App (v{{ config('mobile_app.latest_version', '1.0.0') }})</a></li>
+                        @endif
                     </ul>
                 </div>
             </div>
