@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kaconnect/data/models/models.dart';
 import 'package:kaconnect/data/repositories/app_controller.dart';
 import 'package:kaconnect/data/services/app_version.dart';
+import 'package:kaconnect/data/services/in_app_updater.dart';
 import 'package:kaconnect/main.dart';
 import 'package:kaconnect/ui/core/theme/app_theme.dart';
 import 'package:kaconnect/ui/features/home/views/home_screen.dart';
@@ -691,8 +692,9 @@ void main() {
     expect(find.text('New Version Available'), findsOneWidget);
     expect(find.text('v1.1.0'), findsOneWidget);
     expect(find.text('Added online updates and faster sync.'), findsOneWidget);
-    expect(find.text('Download Update'), findsOneWidget);
+    expect(find.text('Update Now'), findsOneWidget);
     expect(find.text('Later'), findsOneWidget);
+    expect(InAppUpdater.formatMegabytes(35 * 1024 * 1024), '35.0 MB');
 
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();

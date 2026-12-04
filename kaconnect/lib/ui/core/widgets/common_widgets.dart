@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/models/models.dart';
 import '../../../data/services/app_version.dart';
+import '../../../data/services/in_app_updater.dart';
 import '../theme/app_theme.dart';
 
 /// Custom AppBar matching the exact Kay-Anlog Connect Figma AppBar component
@@ -296,14 +297,160 @@ String formatCompactDate(DateTime? dt) {
   return '${months[local.month - 1]} ${local.day}, $hour:$min $ampm';
 }
 
-/// Shows the Kay-Anlog Connect in-app update dialog directing Android residents
-/// to download and install the latest signed APK from GitHub Releases.
+/// Shows the Kay-Anlog Connect in-app update dialog. On Android, streams the
+/// APK directly inside the app with a live progress bar and launches Android's
+/// native package installer (no browser redirect).
 Future<void> showAppUpdateDialog(BuildContext context, AppVersionInfo info) {
   return showDialog<void>(
     context: context,
     barrierDismissible: !info.isRequired,
-    builder: (ctx) => PopScope(
-      canPop: !info.isRequired,
+    builder: (ctx) => _AppUpdateDialog(info: info),
+  );
+}
+
+enum _UpdatePhase { idle, downloading, permissionRequired, readyToInstall, error }
+
+class _AppUpdateDialog extends StatefulWidget {
+  const _AppUpdateDialog({required this.info});
+
+  final AppVersionInfo info;
+
+  @override
+  State<_AppUpdateDialog> createState() => _AppUpdateDialogState();
+}
+
+class _AppUpdateDialogState extends State<_AppUpdateDialog> with WidgetsBindingObserver {
+  _UpdatePhase _phase = _UpdatePhase.idle;
+  double? _progress;
+  int _receivedBytes = 0;
+  int _totalBytes = 0;
+  String? _downloadedPath;
+  String? _errorMessage;
+  bool _cancelled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    _cancelled = true;
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // When returning from Android's "Install unknown apps" settings screen,
+    // automatically launch the installer if permission was granted.
+    if (state == AppLifecycleState.resumed &&
+        _phase == _UpdatePhase.permissionRequired &&
+        _downloadedPath != null) {
+      _resumeInstallAfterPermission();
+    }
+  }
+
+  Future<void> _resumeInstallAfterPermission() async {
+    final allowed = await InAppUpdater.canInstallPackages();
+    if (!mounted || !allowed || _downloadedPath == null) return;
+    await _launchInstaller(_downloadedPath!);
+  }
+
+  Future<void> _startUpdate() async {
+    if (!widget.info.hasDownloadUrl) return;
+
+    if (!InAppUpdater.isSupported) {
+      await _openInBrowser();
+      return;
+    }
+
+    setState(() {
+      _phase = _UpdatePhase.downloading;
+      _progress = null;
+      _receivedBytes = 0;
+      _totalBytes = 0;
+      _errorMessage = null;
+      _cancelled = false;
+    });
+
+    try {
+      final path = await InAppUpdater.downloadApk(
+        url: widget.info.downloadUrl,
+        isCancelled: () => _cancelled || !mounted,
+        onProgress: (progress, received, total) {
+          if (!mounted) return;
+          setState(() {
+            _progress = progress;
+            _receivedBytes = received;
+            _totalBytes = total;
+          });
+        },
+      );
+      if (!mounted) return;
+      _downloadedPath = path;
+      await _launchInstaller(path);
+    } on UpdateCancelledException {
+      if (!mounted) return;
+      setState(() => _phase = _UpdatePhase.idle);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _UpdatePhase.error;
+        _errorMessage = e.toString();
+      });
+    }
+  }
+
+  Future<void> _launchInstaller(String path) async {
+    try {
+      final status = await InAppUpdater.installApk(path);
+      if (!mounted) return;
+      setState(() {
+        _phase = status == InAppInstallStatus.permissionRequired
+            ? _UpdatePhase.permissionRequired
+            : _UpdatePhase.readyToInstall;
+        _errorMessage = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _UpdatePhase.error;
+        _errorMessage = e.toString();
+      });
+    }
+  }
+
+  Future<void> _openInBrowser() async {
+    final uri = Uri.tryParse(widget.info.downloadUrl);
+    final launched = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to open the update download link right now.')),
+        );
+      }
+      return;
+    }
+    if (!widget.info.isRequired && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final info = widget.info;
+    final isDownloading = _phase == _UpdatePhase.downloading;
+    final canDismiss = !info.isRequired && !isDownloading;
+
+    final percentLabel = _progress != null ? '${(_progress! * 100).round()}%' : null;
+    final sizeLabel = _totalBytes > 0
+        ? '${InAppUpdater.formatMegabytes(_receivedBytes)} / ${InAppUpdater.formatMegabytes(_totalBytes)}'
+        : (_receivedBytes > 0 ? InAppUpdater.formatMegabytes(_receivedBytes) : 'Connecting...');
+
+    return PopScope(
+      canPop: canDismiss,
       child: Dialog(
         backgroundColor: AppColors.surface,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -413,42 +560,162 @@ Future<void> showAppUpdateDialog(BuildContext context, AppVersionInfo info) {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Tap Download Update to open the latest Kay-Anlog Connect APK and install it over your existing app.',
-                        style: AppText.caption,
-                      ),
-                      const SizedBox(height: 18),
-                      FilledButton.icon(
-                        onPressed: !info.hasDownloadUrl
-                            ? null
-                            : () async {
-                                final uri = Uri.tryParse(info.downloadUrl);
-                                final launched = uri != null &&
-                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                if (!launched) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Unable to open the update download link right now.'),
-                                      ),
-                                    );
-                                  }
-                                  return;
-                                }
-                                if (!info.isRequired && ctx.mounted) {
-                                  Navigator.of(ctx).pop();
-                                }
-                              },
-                        icon: const Icon(Icons.download_rounded, size: 19),
-                        label: const Text('Download Update'),
-                      ),
-                      if (!info.isRequired) ...[
-                        const SizedBox(height: 6),
-                        TextButton(
-                          onPressed: () => Navigator.of(ctx).pop(),
-                          child: const Text('Later'),
+                      const SizedBox(height: 14),
+                      if (isDownloading) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.primaryBorder),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Downloading update...', style: AppText.captionBold),
+                                  Text(
+                                    percentLabel ?? '...',
+                                    style: AppText.captionBold.copyWith(color: AppColors.primary),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(999),
+                                child: LinearProgressIndicator(
+                                  value: _progress,
+                                  minHeight: 7,
+                                  backgroundColor: AppColors.surface,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(sizeLabel, style: AppText.caption),
+                            ],
+                          ),
                         ),
+                        const SizedBox(height: 12),
+                        if (!info.isRequired)
+                          TextButton(
+                            onPressed: () {
+                              _cancelled = true;
+                              Navigator.of(context).pop();
+                            },
+                            child: const Text('Cancel Download'),
+                          ),
+                      ] else if (_phase == _UpdatePhase.permissionRequired) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.amberSoft,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: const Text(
+                            'Allow "Install unknown apps" for Kay-Anlog Connect in Android Settings (one-time only), then tap Install Update below.',
+                            style: AppText.caption,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          onPressed: _downloadedPath == null
+                              ? _startUpdate
+                              : () => _launchInstaller(_downloadedPath!),
+                          icon: const Icon(Icons.install_mobile_rounded, size: 19),
+                          label: const Text('Install Update'),
+                        ),
+                        if (!info.isRequired) ...[
+                          const SizedBox(height: 6),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Text('Later'),
+                          ),
+                        ],
+                      ] else if (_phase == _UpdatePhase.readyToInstall) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.primaryBorder),
+                          ),
+                          child: const Text(
+                            'Update downloaded! Tap Update on the Android prompt to apply it right away.',
+                            style: AppText.caption,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          onPressed: _downloadedPath == null
+                              ? _startUpdate
+                              : () => _launchInstaller(_downloadedPath!),
+                          icon: const Icon(Icons.install_mobile_rounded, size: 19),
+                          label: const Text('Install Update'),
+                        ),
+                        if (!info.isRequired) ...[
+                          const SizedBox(height: 6),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ] else ...[
+                        if (_phase == _UpdatePhase.error && _errorMessage != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppColors.dangerSoft,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.dangerBorder),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.error_outline_rounded,
+                                  color: AppColors.danger,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _errorMessage!,
+                                    style: AppText.caption.copyWith(color: AppColors.danger),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ] else ...[
+                          const Text(
+                            'Tap Update Now to download and install this update directly inside Kay-Anlog Connect.',
+                            style: AppText.caption,
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        FilledButton.icon(
+                          onPressed: !info.hasDownloadUrl ? null : _startUpdate,
+                          icon: const Icon(Icons.system_update_alt_rounded, size: 19),
+                          label: Text(_phase == _UpdatePhase.error ? 'Retry Update' : 'Update Now'),
+                        ),
+                        if (_phase == _UpdatePhase.error && info.hasDownloadUrl) ...[
+                          const SizedBox(height: 6),
+                          TextButton(
+                            onPressed: _openInBrowser,
+                            child: const Text('Download in Browser Instead'),
+                          ),
+                        ],
+                        if (!info.isRequired) ...[
+                          const SizedBox(height: 4),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Text('Later'),
+                          ),
+                        ],
                       ],
                     ],
                   ),
@@ -458,6 +725,6 @@ Future<void> showAppUpdateDialog(BuildContext context, AppVersionInfo info) {
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
