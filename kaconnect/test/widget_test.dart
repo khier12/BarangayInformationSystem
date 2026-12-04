@@ -444,6 +444,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Confirm Certificate Details'), findsOneWidget);
+    expect(find.text('SELECTED DOCUMENT'), findsOneWidget);
+    expect(find.text('Employment'), findsOneWidget);
+    expect(find.text('Barangay Hall Express Pickup'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Other'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Other'));
+    await tester.pumpAndSettle();
+    expect(find.text('Specify your purpose (e.g. Passport renewal)'), findsOneWidget);
 
     await tester.pumpWidget(
       MaterialApp(
