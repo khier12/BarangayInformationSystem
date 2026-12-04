@@ -28,9 +28,32 @@ class CurrentDatabaseSeeder extends Seeder
                 }
             }
 
+            $isPostgres = DB::getDriverName() === 'pgsql';
+            $booleanColumns = ['is_voter', 'keep_identity_confidential', 'is_active'];
+
             foreach ($snapshot['tables'] as $table => $records) {
+                if ($isPostgres) {
+                    $records = array_map(static function (array $row) use ($booleanColumns): array {
+                        foreach ($booleanColumns as $column) {
+                            if (array_key_exists($column, $row) && $row[$column] !== null) {
+                                $row[$column] = (bool) $row[$column];
+                            }
+                        }
+
+                        return $row;
+                    }, $records);
+                }
+
                 foreach (array_chunk($records, 100) as $chunk) {
                     DB::table($table)->insert($chunk);
+                }
+
+                if ($isPostgres && ! empty($records) && array_key_exists('id', $records[0])) {
+                    $sequence = DB::selectOne('SELECT pg_get_serial_sequence(?, ?) AS seq', [$table, 'id']);
+                    if ($sequence?->seq) {
+                        $maxId = (int) (DB::table($table)->max('id') ?? 1);
+                        DB::selectOne('SELECT setval(?, ?, true)', [$sequence->seq, max(1, $maxId)]);
+                    }
                 }
             }
 
