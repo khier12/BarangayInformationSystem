@@ -9,12 +9,17 @@ sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-
 
 mkdir -p \
     storage/app/private \
-    storage/app/public \
+    storage/app/public/officials \
     storage/framework/cache/data \
     storage/framework/sessions \
     storage/framework/views \
     storage/logs \
     bootstrap/cache
+
+# Seed bundled Barangay Officials photos into ephemeral container storage if absent
+if [ -d "public/images/officials" ]; then
+    cp -rn public/images/officials/. storage/app/public/officials/ 2>/dev/null || true
+fi
 
 chown -R www-data:www-data storage bootstrap/cache
 

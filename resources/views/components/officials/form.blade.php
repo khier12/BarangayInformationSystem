@@ -54,9 +54,12 @@
 
     <div class="record-form-field">
         <x-form.label :for="$fieldId('photo')">Official photo</x-form.label>
+        @php $officialPhotoUrl = $editing ? $official->photoUrl() : null; @endphp
         @if ($editing && $official->image_path)
             <div class="official-photo-preview">
-                <img src="{{ asset('storage/'.$official->image_path) }}" alt="Current photo of {{ $official->name }}" width="56" height="56">
+                @if ($officialPhotoUrl)
+                    <img src="{{ $officialPhotoUrl }}" alt="Current photo of {{ $official->name }}" width="56" height="56">
+                @endif
                 <label for="{{ $fieldId('remove_photo') }}"><input type="checkbox" name="remove_photo" id="{{ $fieldId('remove_photo') }}" value="1" aria-invalid="{{ $error('remove_photo') ? 'true' : 'false' }}" @if ($error('remove_photo')) aria-describedby="{{ $fieldId('remove_photo') }}-error" @endif @checked($value('remove_photo', false))> Remove current photo</label>
             </div>
         @endif

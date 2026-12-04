@@ -527,9 +527,10 @@
                         
                         <div class="px-5 pb-6 -mt-12 flex-grow flex flex-col items-center relative z-10">
                             <!-- Avatar / Initials -->
+                            @php $photoUrl = $official->photoUrl(); @endphp
                             <div class="w-28 h-28 mx-auto rounded-full bg-white border-4 border-white shadow-md flex items-center justify-center overflow-hidden mb-3.5 group-hover:scale-105 transition-transform duration-300">
-                                @if(!empty($official->image_path))
-                                    <img src="{{ asset('storage/' . $official->image_path) }}" alt="{{ $official->name }}" class="w-full h-full object-cover">
+                                @if($photoUrl)
+                                    <img src="{{ $photoUrl }}" alt="{{ $official->name }}" class="w-full h-full object-cover" loading="lazy">
                                 @else
                                     <div class="w-full h-full {{ $isLeader ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-emerald-800' }} flex items-center justify-center font-bold text-2xl">
                                         {{ $initials ?: 'BO' }}

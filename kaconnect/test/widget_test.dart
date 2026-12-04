@@ -66,10 +66,16 @@ class _TestProfileController extends AppController {
 }
 
 void main() {
-  testWidgets('Kay-Anlog Connect boots to Resident Sign In screen', (tester) async {
+  testWidgets('Kay-Anlog Connect shows branded splash screen then transitions to Resident Sign In', (tester) async {
     SharedPreferences.setMockInitialValues({});
 
     await tester.pumpWidget(const KayAnlogConnectApp());
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Kay-Anlog Connect'), findsOneWidget);
+    expect(find.text('OFFICIAL RESIDENT E-SERVICES'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1200));
     await tester.pumpAndSettle();
 
     expect(find.text('KAY-ANLOG CONNECT'), findsOneWidget);

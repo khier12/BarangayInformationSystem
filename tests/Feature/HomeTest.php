@@ -113,4 +113,26 @@ class HomeTest extends TestCase
             ->assertSee('Android App (v1.0.0)')
             ->assertSee($apkUrl, false);
     }
+
+    public function test_official_photo_url_resolves_bundled_public_images_and_gracefully_handles_missing_files(): void
+    {
+        $bundled = Official::factory()->create([
+            'name' => 'Hon. Kiervin Dixon',
+            'position' => 'Barangay Captain',
+            'image_path' => 'officials/ShHNUofeG9F1LIQvwkcwJtTcWHNbKHbm4C0IgFXI.jpg',
+        ]);
+        $missing = Official::factory()->create([
+            'name' => 'Hon. Missing Photo',
+            'position' => 'Barangay Kagawad',
+            'image_path' => 'officials/does-not-exist-file.webp',
+        ]);
+
+        $this->assertNotNull($bundled->photoUrl());
+        $this->assertNull($missing->photoUrl());
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee($bundled->photoUrl(), false)
+            ->assertDontSee('does-not-exist-file.webp');
+    }
 }

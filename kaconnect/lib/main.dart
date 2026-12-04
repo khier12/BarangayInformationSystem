@@ -1,11 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'data/repositories/app_controller.dart';
 import 'ui/core/theme/app_theme.dart';
-import 'ui/core/widgets/common_widgets.dart';
 import 'ui/features/auth/views/login_screen.dart';
 import 'ui/features/auth/views/verify_resident_screen.dart';
 import 'ui/features/shell/views/main_shell.dart';
+import 'ui/features/splash/views/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,9 +15,14 @@ void main() {
 }
 
 class KayAnlogConnectApp extends StatefulWidget {
-  const KayAnlogConnectApp({super.key, this.controller});
+  const KayAnlogConnectApp({
+    super.key,
+    this.controller,
+    this.minimumSplashDuration = const Duration(milliseconds: 1400),
+  });
 
   final AppController? controller;
+  final Duration minimumSplashDuration;
 
   @override
   State<KayAnlogConnectApp> createState() => _KayAnlogConnectAppState();
@@ -24,6 +31,8 @@ class KayAnlogConnectApp extends StatefulWidget {
 class _KayAnlogConnectAppState extends State<KayAnlogConnectApp> {
   late final AppController _controller;
   late final bool _ownsController;
+  Timer? _splashTimer;
+  bool _splashElapsed = false;
 
   @override
   void initState() {
@@ -31,10 +40,21 @@ class _KayAnlogConnectAppState extends State<KayAnlogConnectApp> {
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? AppController();
     _controller.initialize();
+
+    if (widget.minimumSplashDuration <= Duration.zero) {
+      _splashElapsed = true;
+    } else {
+      _splashTimer = Timer(widget.minimumSplashDuration, () {
+        if (mounted) {
+          setState(() => _splashElapsed = true);
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
+    _splashTimer?.cancel();
     if (_ownsController) {
       _controller.dispose();
     }
@@ -81,45 +101,23 @@ class _KayAnlogConnectAppState extends State<KayAnlogConnectApp> {
       home: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
-          if (_controller.isInitializing) {
-            return Scaffold(
-              backgroundColor: AppColors.deepForest,
-              body: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const BrandSeal(size: 80),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Kay-Anlog Connect',
-                      style: AppText.pageTitle.copyWith(color: AppColors.onDark),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Barangay Kay-Anlog · Calamba City',
-                      style: AppText.body.copyWith(color: AppColors.onDarkMuted),
-                    ),
-                    const SizedBox(height: 22),
-                    const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.primarySoft),
-                    ),
-                  ],
-                ),
-              ),
-            );
+          final Widget target;
+          if (_controller.isInitializing || !_splashElapsed) {
+            target = const SplashScreen(key: ValueKey('splash'));
+          } else if (!_controller.isAuthenticated) {
+            target = LoginScreen(key: const ValueKey('login'), controller: _controller);
+          } else if (!_controller.isVerifiedResident) {
+            target = VerifyResidentScreen(key: const ValueKey('verify'), controller: _controller);
+          } else {
+            target = MainShell(key: const ValueKey('shell'), controller: _controller);
           }
 
-          if (!_controller.isAuthenticated) {
-            return LoginScreen(controller: _controller);
-          }
-
-          if (!_controller.isVerifiedResident) {
-            return VerifyResidentScreen(controller: _controller);
-          }
-
-          return MainShell(controller: _controller);
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 320),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: target,
+          );
         },
       ),
     );
