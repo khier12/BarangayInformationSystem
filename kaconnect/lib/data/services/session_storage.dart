@@ -1,20 +1,19 @@
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SessionStorage {
   static const _tokenKey = 'kaconnect_api_token';
 
+  /// Production Kay-Anlog Connect backend URL (override with `--dart-define=API_BASE_URL=...`).
+  static const String productionBaseUrl = 'https://ka-connect.onrender.com';
+
   /// Configured at build time via `--dart-define=API_BASE_URL=https://...`.
-  /// Defaults to the local development backend when omitted.
+  /// Defaults to the hosted Kay-Anlog Connect backend so mobile & web sync on any network.
   static String get defaultBaseUrl {
     const envUrl = String.fromEnvironment('API_BASE_URL');
     if (envUrl.isNotEmpty) {
       return _normalize(envUrl);
     }
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000';
-    }
-    return 'http://127.0.0.1:8000';
+    return productionBaseUrl;
   }
 
   static String _normalize(String url) {
