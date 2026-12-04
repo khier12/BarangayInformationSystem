@@ -263,6 +263,9 @@ class ServiceRequestModel {
     required this.qrPayload,
     this.certificateId,
     this.certificateControlNumber,
+    this.certificateReleased = false,
+    this.certificateReleasedAt,
+    this.certificateClaimedBy,
     this.latestPayment,
   });
 
@@ -286,6 +289,9 @@ class ServiceRequestModel {
   final String qrPayload;
   final int? certificateId;
   final String? certificateControlNumber;
+  final bool certificateReleased;
+  final DateTime? certificateReleasedAt;
+  final String? certificateClaimedBy;
   final PaymentModel? latestPayment;
 
   bool get isCertificate => type == 'certificate';
@@ -320,6 +326,11 @@ class ServiceRequestModel {
       qrPayload: (json['qr_payload'] as String?) ?? '',
       certificateId: certId,
       certificateControlNumber: certControl,
+      certificateReleased: (certMap?['is_released'] as bool?) ?? false,
+      certificateReleasedAt: certMap?['released_at'] is String
+          ? DateTime.tryParse(certMap!['released_at'] as String)
+          : null,
+      certificateClaimedBy: certMap?['claimed_by'] as String?,
       latestPayment: json['latest_payment'] is Map<String, dynamic>
           ? PaymentModel.fromJson(json['latest_payment'] as Map<String, dynamic>)
           : null,

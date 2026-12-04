@@ -39,3 +39,24 @@
 .button-outline { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.5rem; padding: .5rem .95rem; border: 1px solid var(--line-strong); border-radius: .55rem; background: var(--surface); color: var(--ink); font-size: .8rem; font-weight: 650; text-decoration: none; cursor: pointer; }
 .button-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .button-outline svg { width: 1rem; height: 1rem; }
+.pickup-pass-duplicate-alert { padding: .65rem .85rem; border-radius: .6rem; background: var(--danger-soft); color: var(--danger); border: 1px solid #efc7c7; font-size: .77rem; font-weight: 600; line-height: 1.45; }
+.pickup-pass-release-box { display: grid; gap: .45rem; padding: .75rem .85rem; border: 1px solid var(--success-line); border-radius: .65rem; background: var(--surface); }
+.pickup-pass-release-label { font-size: .73rem; font-weight: 700; color: var(--ink); }
+.cert-status-pill { display: inline-flex; align-items: center; padding: .2rem .55rem; border-radius: 99px; font-size: .7rem; font-weight: 700; }
+.cert-status-released { background: var(--success-soft); color: var(--success); border: 1px solid var(--success-line); }
+.cert-status-pending { background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning-line); }
+.cert-release-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; max-width: 8.5in; margin: 0 auto 1.25rem; padding: 1rem 1.25rem; border-radius: .85rem; border: 1px solid var(--line-strong); background: var(--surface); }
+.cert-release-bar-released { background: var(--danger-soft); border-color: #efc7c7; }
+.cert-release-bar-pending { background: var(--surface); border-color: var(--success-line); }
+.cert-release-info { flex: 1; min-width: 240px; }
+.cert-release-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .4rem; }
+.cert-release-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .65rem; border-radius: 99px; font-size: .74rem; font-weight: 750; }
+.cert-release-pill svg { width: .9rem; height: .9rem; }
+.cert-release-pill-released { background: var(--danger); color: #ffffff; }
+.cert-release-pill-pending { background: var(--warning-soft); color: var(--warning); }
+.cert-print-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .55rem; border-radius: 99px; background: var(--surface-soft); border: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 650; }
+.cert-print-badge svg { width: .85rem; height: .85rem; }
+.cert-release-meta { margin: 0; color: var(--ink); font-size: .8rem; line-height: 1.5; }
+.cert-release-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; }
+.cert-release-field { display: grid; gap: .25rem; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.cert-release-field input { min-width: 12.5rem; }

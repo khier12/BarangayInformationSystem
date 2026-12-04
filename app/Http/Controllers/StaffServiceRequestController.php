@@ -97,26 +97,26 @@ class StaffServiceRequestController extends Controller
 
         if ($parsed['request_id'] !== null) {
             $serviceRequest = ServiceRequest::query()
-                ->with(['resident', 'certificate', 'latestPayment'])
+                ->with(['resident', 'certificate.releaser', 'latestPayment'])
                 ->find($parsed['request_id']);
         } elseif ($parsed['certificate_id'] !== null) {
             $certificate = Certificate::query()
-                ->with(['resident', 'serviceRequest.latestPayment'])
+                ->with(['resident', 'releaser', 'serviceRequest.latestPayment'])
                 ->find($parsed['certificate_id']);
             $serviceRequest = $certificate?->serviceRequest;
         } elseif ($parsed['numeric_id'] !== null) {
             $serviceRequest = ServiceRequest::query()
-                ->with(['resident', 'certificate', 'latestPayment'])
+                ->with(['resident', 'certificate.releaser', 'latestPayment'])
                 ->find($parsed['numeric_id']);
             if ($serviceRequest === null) {
                 $certificate = Certificate::query()
-                    ->with(['resident', 'serviceRequest.latestPayment'])
+                    ->with(['resident', 'releaser', 'serviceRequest.latestPayment'])
                     ->find($parsed['numeric_id']);
                 $serviceRequest = $certificate?->serviceRequest;
             }
         } else {
             $payment = Payment::query()
-                ->with(['serviceRequest.resident', 'serviceRequest.certificate', 'serviceRequest.latestPayment'])
+                ->with(['serviceRequest.resident', 'serviceRequest.certificate.releaser', 'serviceRequest.latestPayment'])
                 ->where('receipt_number', $raw)
                 ->orWhere('provider_reference', $raw)
                 ->latest('id')
@@ -134,6 +134,7 @@ class StaffServiceRequestController extends Controller
                 'kind' => 'service_request',
                 'request_id' => $serviceRequest->id,
                 'request_reference' => $serviceRequest->referenceCode(),
+                'certificate_id' => $certificate?->id,
                 'certificate_control' => $certificate ? '#'.$certificate->controlNumber() : null,
                 'status' => $serviceRequest->status,
                 'document_type' => $serviceRequest->type === ServiceRequest::TYPE_CERTIFICATE
@@ -152,7 +153,14 @@ class StaffServiceRequestController extends Controller
                 'receipt_number' => $payment?->receipt_number,
                 'paid_at' => $payment?->paid_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
                 'date_issued' => $certificate?->date_issued?->format('M j, Y'),
+                'is_released' => $certificate?->isReleased() ?? false,
+                'released_at' => $certificate?->released_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
+                'released_by' => $certificate?->releaser?->name,
+                'claimed_by' => $certificate?->claimed_by,
+                'print_count' => $certificate?->print_count ?? 0,
+                'last_printed_at' => $certificate?->last_printed_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
                 'certificate_url' => $certificate ? route('certificates.show', $certificate) : null,
+                'release_url' => $certificate && ! $certificate->isReleased() ? route('certificates.release', $certificate) : null,
                 'request_url' => route('service-requests.show', $serviceRequest),
             ]);
         }
@@ -163,8 +171,9 @@ class StaffServiceRequestController extends Controller
                 'kind' => 'certificate',
                 'request_id' => null,
                 'request_reference' => 'Walk-in Issuance',
+                'certificate_id' => $certificate->id,
                 'certificate_control' => '#'.$certificate->controlNumber(),
-                'status' => 'Issued',
+                'status' => $certificate->isReleased() ? 'Released' : 'Issued',
                 'document_type' => $certificate->certificate_type,
                 'purpose' => $certificate->purpose,
                 'resident_name' => $certificate->resident?->full_name ?? 'Resident record unavailable',
@@ -175,7 +184,14 @@ class StaffServiceRequestController extends Controller
                 'receipt_number' => null,
                 'paid_at' => null,
                 'date_issued' => $certificate->date_issued?->format('M j, Y'),
+                'is_released' => $certificate->isReleased(),
+                'released_at' => $certificate->released_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
+                'released_by' => $certificate->releaser?->name,
+                'claimed_by' => $certificate->claimed_by,
+                'print_count' => $certificate->print_count,
+                'last_printed_at' => $certificate->last_printed_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
                 'certificate_url' => route('certificates.show', $certificate),
+                'release_url' => ! $certificate->isReleased() ? route('certificates.release', $certificate) : null,
                 'request_url' => null,
             ]);
         }

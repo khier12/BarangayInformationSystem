@@ -75,25 +75,35 @@ export default function initializePickupPass() {
     const renderResult = data => {
         resultWrap.replaceChildren();
 
-        const isReady = Boolean(data.certificate_url);
+        const isReleased = Boolean(data.is_released);
+        const isReady = Boolean(data.certificate_url) && !isReleased;
         const isAwaiting = data.status === 'Awaiting Payment';
         const isDeclined = data.status === 'Declined';
-        const tone = isReady ? 'success' : (isDeclined ? 'danger' : 'warning');
+        const tone = isReleased ? 'danger' : (isReady ? 'success' : (isDeclined ? 'danger' : 'warning'));
 
         const banner = document.createElement('div');
         banner.className = `pickup-pass-banner pickup-pass-banner-${tone}`;
 
         const title = document.createElement('strong');
-        title.textContent = isReady
-            ? 'Verified — Ready to Print'
-            : (isAwaiting ? 'Payment Required Before Release' : (isDeclined ? 'Request Declined' : 'Pending Staff Review'));
+        title.textContent = isReleased
+            ? 'ALREADY RELEASED / CLAIMED'
+            : (isReady
+                ? 'Verified — Ready for Release'
+                : (isAwaiting ? 'Payment Required Before Release' : (isDeclined ? 'Request Declined' : 'Pending Staff Review')));
 
         const badge = document.createElement('span');
         badge.className = 'pickup-pass-status-pill';
-        badge.textContent = data.status;
+        badge.textContent = isReleased ? 'Already Claimed' : (isReady ? 'For Pickup' : data.status);
 
         banner.append(title, badge);
         resultWrap.append(banner);
+
+        if (isReleased) {
+            const warn = document.createElement('div');
+            warn.className = 'pickup-pass-duplicate-alert';
+            warn.textContent = `Duplicate claim warning: This document was already handed over on ${data.released_at || 'an earlier date'}. Require a new request for another copy.`;
+            resultWrap.append(warn);
+        }
 
         const meta = document.createElement('div');
         meta.className = 'pickup-pass-meta';
@@ -117,7 +127,86 @@ export default function initializePickupPass() {
         if (data.date_issued) {
             meta.append(renderRow('Date Issued', data.date_issued));
         }
+        if (data.certificate_url) {
+            const prints = Number(data.print_count || 0);
+            meta.append(renderRow('Print History', prints > 0 ? `Printed ${prints}×${data.last_printed_at ? ` (${data.last_printed_at})` : ''}` : 'Not printed yet'));
+        }
+        if (isReleased) {
+            meta.append(renderRow('Released On', data.released_at || 'Recorded'));
+            if (data.claimed_by) meta.append(renderRow('Claimed By', data.claimed_by));
+            if (data.released_by) meta.append(renderRow('Released By', data.released_by));
+        }
         resultWrap.append(meta);
+
+        if (isReady && data.release_url) {
+            const releaseBox = document.createElement('form');
+            releaseBox.className = 'pickup-pass-release-box';
+
+            const label = document.createElement('label');
+            label.className = 'pickup-pass-release-label';
+            label.textContent = 'Claimed by (Resident or Authorized Representative)';
+
+            const claimRow = document.createElement('div');
+            claimRow.className = 'pickup-pass-input-row';
+
+            const claimInput = document.createElement('input');
+            claimInput.type = 'text';
+            claimInput.className = 'form-control';
+            claimInput.maxLength = 150;
+            claimInput.value = data.resident_name || '';
+            claimInput.placeholder = 'Full name of claimant';
+
+            const releaseBtn = document.createElement('button');
+            releaseBtn.type = 'submit';
+            releaseBtn.className = 'button button-primary';
+            releaseBtn.textContent = 'Mark as Released';
+
+            claimRow.append(claimInput, releaseBtn);
+            releaseBox.append(label, claimRow);
+
+            releaseBox.addEventListener('submit', async event => {
+                event.preventDefault();
+                releaseBtn.disabled = true;
+                releaseBtn.textContent = 'Saving…';
+                clearFeedback();
+
+                try {
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    const res = await fetch(data.release_url, {
+                        method: 'POST',
+                        headers: {
+                            Accept: 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ claimed_by: claimInput.value.trim() }),
+                    });
+                    const payload = await res.json();
+                    if (res.ok || res.status === 409) {
+                        showFeedback(payload.message || 'Release status updated.', res.ok ? 'info' : 'warning');
+                        renderResult({
+                            ...data,
+                            is_released: true,
+                            release_url: null,
+                            released_at: payload.released_at || data.released_at,
+                            released_by: payload.released_by || data.released_by,
+                            claimed_by: payload.claimed_by || claimInput.value.trim(),
+                        });
+                    } else {
+                        showFeedback(payload.message || 'Could not mark certificate as released.', 'danger');
+                        releaseBtn.disabled = false;
+                        releaseBtn.textContent = 'Mark as Released';
+                    }
+                } catch {
+                    showFeedback('Connection error while recording release.', 'danger');
+                    releaseBtn.disabled = false;
+                    releaseBtn.textContent = 'Mark as Released';
+                }
+            });
+
+            resultWrap.append(releaseBox);
+        }
 
         const actions = document.createElement('div');
         actions.className = 'pickup-pass-actions';
@@ -125,8 +214,10 @@ export default function initializePickupPass() {
         if (data.certificate_url) {
             const printLink = document.createElement('a');
             printLink.href = data.certificate_url;
-            printLink.className = 'button button-primary';
-            printLink.textContent = `View & Print ${data.certificate_control || 'Certificate'}`;
+            printLink.className = isReleased ? 'pickup-pass-secondary-btn' : 'button button-primary';
+            printLink.textContent = isReleased
+                ? `View Released Record (${data.certificate_control || 'Certificate'})`
+                : `View & Print ${data.certificate_control || 'Certificate'}`;
             actions.append(printLink);
         }
 

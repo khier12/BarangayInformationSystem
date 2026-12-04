@@ -151,4 +151,98 @@ class PickupPassTest extends TestCase
             ->assertOk()
             ->assertJsonPath('found', false);
     }
+
+    public function test_certificate_print_and_release_tracking_prevents_duplicate_claims(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff', 'name' => 'Barangay Admin']);
+        $resident = Resident::factory()->create(['first_name' => 'Kiervin', 'last_name' => 'Dixon']);
+        $residentUser = User::factory()->create(['role' => 'resident', 'resident_id' => $resident->id]);
+
+        $cert = Certificate::factory()->for($resident)->create([
+            'certificate_type' => 'Barangay Clearance',
+            'purpose' => 'Local Employment Requirement',
+            'fee' => 50,
+        ]);
+        $serviceRequest = ServiceRequest::factory()->for($resident)->create([
+            'type' => ServiceRequest::TYPE_CERTIFICATE,
+            'certificate_type' => 'Barangay Clearance',
+            'purpose' => 'Local Employment Requirement',
+            'fee_amount' => 50,
+            'status' => ServiceRequest::STATUS_COMPLETED,
+            'certificate_id' => $cert->id,
+        ]);
+
+        // 1. Staff prints the certificate -> print_count increments
+        $this->actingAs($staff)
+            ->postJson(route('certificates.print', $cert))
+            ->assertOk()
+            ->assertJsonPath('print_count', 1);
+
+        $this->assertSame(1, $cert->fresh()->print_count);
+        $this->assertNotNull($cert->fresh()->last_printed_at);
+
+        // 2. Pickup pass lookup before release shows ready & not yet released
+        $this->actingAs($staff)
+            ->getJson(route('pickup-pass.lookup', ['code' => $serviceRequest->referenceCode()]))
+            ->assertOk()
+            ->assertJsonPath('is_released', false)
+            ->assertJsonPath('print_count', 1)
+            ->assertJsonPath('release_url', route('certificates.release', $cert));
+
+        // 3. Staff marks certificate as released (first time succeeds)
+        $this->actingAs($staff)
+            ->postJson(route('certificates.release', $cert), ['claimed_by' => 'Kiervin Dixon'])
+            ->assertOk()
+            ->assertJsonPath('released', true)
+            ->assertJsonPath('already_released', false)
+            ->assertJsonPath('claimed_by', 'Kiervin Dixon')
+            ->assertJsonPath('released_by', 'Barangay Admin');
+
+        $cert->refresh();
+        $this->assertTrue($cert->isReleased());
+        $this->assertSame($staff->id, $cert->released_by);
+        $this->assertSame('Kiervin Dixon', $cert->claimed_by);
+
+        // 4. Attempting a second release returns 409 Conflict (anti-duplicate claim)
+        $this->actingAs($staff)
+            ->postJson(route('certificates.release', $cert), ['claimed_by' => 'Someone Else'])
+            ->assertStatus(409)
+            ->assertJsonPath('released', false)
+            ->assertJsonPath('already_released', true)
+            ->assertJsonPath('claimed_by', 'Kiervin Dixon');
+
+        // 5. Pickup pass lookup now flags is_released = true and clears release_url
+        $this->actingAs($staff)
+            ->getJson(route('pickup-pass.lookup', ['code' => $serviceRequest->referenceCode()]))
+            ->assertOk()
+            ->assertJsonPath('is_released', true)
+            ->assertJsonPath('claimed_by', 'Kiervin Dixon')
+            ->assertJsonPath('released_by', 'Barangay Admin')
+            ->assertJsonPath('release_url', null);
+
+        // 6. Certificate show & index render released status, and resident view reflects claim
+        $this->actingAs($staff)
+            ->get(route('certificates.show', $cert))
+            ->assertOk()
+            ->assertSee('Already Released / Claimed')
+            ->assertSee('Printed 1×');
+
+        $this->actingAs($staff)
+            ->get(route('certificates.index'))
+            ->assertOk()
+            ->assertSee('Released');
+
+        $this->actingAs($residentUser)
+            ->get(route('account.requests.show', $serviceRequest))
+            ->assertOk()
+            ->assertSee('Your document has been claimed');
+
+        // 7. Residents cannot trigger staff print or release endpoints
+        $this->actingAs($residentUser)
+            ->postJson(route('certificates.release', $cert))
+            ->assertForbidden();
+        $this->actingAs($residentUser)
+            ->postJson(route('certificates.print', $cert))
+            ->assertForbidden();
+    }
 }

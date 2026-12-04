@@ -1,4 +1,36 @@
 export default function initializeCertificatePreview() {
+    document.querySelectorAll('[data-certificate-print-url]').forEach(button => {
+        if (button.dataset.printBound === 'true') return;
+        button.dataset.printBound = 'true';
+
+        button.addEventListener('click', () => {
+            const printUrl = button.dataset.certificatePrintUrl;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const countBadge = document.querySelector('[data-certificate-print-count]');
+
+            if (printUrl) {
+                fetch(printUrl, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                    },
+                    credentials: 'same-origin',
+                    keepalive: true,
+                })
+                    .then(res => (res.ok ? res.json() : null))
+                    .then(data => {
+                        if (data && countBadge && typeof data.print_count === 'number') {
+                            countBadge.textContent = `Printed ${data.print_count}×`;
+                        }
+                    })
+                    .catch(() => {});
+            }
+
+            window.print();
+        });
+    });
+
     const preview = document.querySelector('[data-certificate-preview]');
     if (!preview) return;
 

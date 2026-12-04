@@ -68,6 +68,10 @@ class ServiceRequestResource extends JsonResource
                 'control_number' => $certificate->controlNumber(),
                 'certificate_type' => $certificate->certificate_type,
                 'date_issued' => $certificate->date_issued?->toDateString(),
+                'is_released' => $certificate->isReleased(),
+                'released_at' => $certificate->released_at?->toIso8601String(),
+                'claimed_by' => $certificate->claimed_by,
+                'print_count' => $certificate->print_count,
             ] : null,
             'blotter' => $blotter !== null ? [
                 'id' => $blotter->id,

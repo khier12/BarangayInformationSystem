@@ -92,7 +92,7 @@ class ResidentServiceRequestController extends Controller
     public function show(Request $request, ServiceRequest $serviceRequest, PayPal $gateway): View
     {
         abort_unless($serviceRequest->resident_id === $request->user()->resident_id, 404);
-        $serviceRequest->load(['blotter.updates', 'latestPayment']);
+        $serviceRequest->load(['blotter.updates', 'latestPayment', 'certificate']);
         $onlinePaymentAvailable = $gateway->isConfigured();
 
         return view('service-requests.resident.show', compact('serviceRequest', 'onlinePaymentAvailable'));

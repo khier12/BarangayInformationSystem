@@ -24,8 +24,8 @@
             <span class="resident-request-status-icon"><i data-lucide="{{ $serviceRequest->status === 'Pending' ? 'calendar-clock' : ($serviceRequest->status === 'Awaiting Payment' ? 'landmark' : ($serviceRequest->status === 'Completed' ? 'badge-check' : 'info')) }}" aria-hidden="true"></i></span>
             <div>
                 @if ($serviceRequest->status === 'Completed')
-                    <h2 id="request-status-title">{{ $serviceRequest->type === 'certificate' ? 'Your document has been issued' : 'Your report has been recorded' }}</h2>
-                    <p>{{ $serviceRequest->type === 'certificate' ? 'Contact barangay staff about collecting your document.' : 'Your report has been added to the official barangay blotter records. Contact staff for any follow-up on the incident.' }} @if ($serviceRequest->response_note) Check their message below for any instructions. @endif</p>
+                    <h2 id="request-status-title">{{ $serviceRequest->type === 'certificate' ? ($serviceRequest->certificate?->isReleased() ? 'Your document has been claimed' : 'Your document has been issued') : 'Your report has been recorded' }}</h2>
+                    <p>{{ $serviceRequest->type === 'certificate' ? ($serviceRequest->certificate?->isReleased() ? 'Released on '.$serviceRequest->certificate->released_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A').' to '.$serviceRequest->certificate->claimed_by.'. Submit a new request if you need another copy.' : 'Present your request number at Barangay Hall Window 2 to claim your printed document.') : 'Your report has been added to the official barangay blotter records. Contact staff for any follow-up on the incident.' }} @if ($serviceRequest->response_note) Check their message below for any instructions. @endif</p>
                 @elseif ($serviceRequest->status === 'Awaiting Payment')
                     <h2 id="request-status-title">Payment required</h2>
                     @if ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH && $serviceRequest->latestPayment->status === \App\Models\Payment::STATUS_PENDING)

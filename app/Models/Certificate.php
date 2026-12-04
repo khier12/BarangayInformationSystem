@@ -17,6 +17,11 @@ class Certificate extends Model
         'purpose',
         'fee',
         'date_issued',
+        'released_at',
+        'released_by',
+        'claimed_by',
+        'print_count',
+        'last_printed_at',
     ];
 
     protected function casts(): array
@@ -24,6 +29,9 @@ class Certificate extends Model
         return [
             'date_issued' => 'date',
             'fee' => 'decimal:2',
+            'released_at' => 'datetime',
+            'last_printed_at' => 'datetime',
+            'print_count' => 'integer',
         ];
     }
 
@@ -32,9 +40,19 @@ class Certificate extends Model
         return $this->belongsTo(Resident::class);
     }
 
+    public function releaser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'released_by');
+    }
+
     public function serviceRequest(): HasOne
     {
         return $this->hasOne(ServiceRequest::class, 'certificate_id');
+    }
+
+    public function isReleased(): bool
+    {
+        return $this->released_at !== null;
     }
 
     public function controlNumber(): string

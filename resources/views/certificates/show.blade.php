@@ -227,7 +227,7 @@
         </div>
 
         <div class="certificate-actions-print">
-            <button type="button" onclick="window.print()" class="button button-primary">
+            <button type="button" class="button button-primary" data-certificate-print-url="{{ route('certificates.print', $certificate) }}">
                 <i data-lucide="printer"></i> Print certificate
             </button>
         </div>
@@ -235,6 +235,48 @@
 @endsection
 
 @section('content')
+    <div class="cert-release-bar no-print {{ $certificate->isReleased() ? 'cert-release-bar-released' : 'cert-release-bar-pending' }}">
+        <div class="cert-release-info">
+            <div class="cert-release-heading">
+                <span class="cert-release-pill {{ $certificate->isReleased() ? 'cert-release-pill-released' : 'cert-release-pill-pending' }}">
+                    <i data-lucide="{{ $certificate->isReleased() ? 'badge-check' : 'clock' }}" aria-hidden="true"></i>
+                    {{ $certificate->isReleased() ? 'Already Released / Claimed' : 'For Pickup at Window 2' }}
+                </span>
+                <span class="cert-print-badge" data-certificate-print-count>
+                    <i data-lucide="printer" aria-hidden="true"></i>
+                    {{ $certificate->print_count > 0 ? 'Printed '.$certificate->print_count.'×' : 'Not printed yet' }}
+                </span>
+            </div>
+            @if ($certificate->isReleased())
+                <p class="cert-release-meta">
+                    Released on <strong>{{ $certificate->released_at->timezone('Asia/Manila')->format('M j, Y · g:i A') }}</strong>
+                    to <strong>{{ $certificate->claimed_by }}</strong>
+                    @if ($certificate->releaser)
+                        by <strong>{{ $certificate->releaser->name }}</strong>
+                    @endif
+                    — do not issue a duplicate physical copy for this control number.
+                </p>
+            @else
+                <p class="cert-release-meta">
+                    Control <strong>#{{ $certificate->controlNumber() }}</strong>@if ($certificate->serviceRequest) · Ref <strong>{{ $certificate->serviceRequest->referenceCode() }}</strong>@endif.
+                    Print the document, then mark it released once handed over to prevent duplicate claiming.
+                </p>
+            @endif
+        </div>
+        @if (! $certificate->isReleased())
+            <form method="POST" action="{{ route('certificates.release', $certificate) }}" class="cert-release-form">
+                @csrf
+                <label class="cert-release-field">
+                    <span>Claimed by</span>
+                    <input type="text" name="claimed_by" class="form-control" maxlength="150" value="{{ old('claimed_by', $certificate->resident?->full_name) }}" placeholder="Name of person claiming">
+                </label>
+                <button type="submit" class="button button-primary">
+                    <i data-lucide="check" aria-hidden="true"></i> Mark as released
+                </button>
+            </form>
+        @endif
+    </div>
+
     <div class="certificate-preview" data-certificate-preview>
         <div class="certificate-preview-tools no-print" data-certificate-preview-tools hidden>
             <div class="certificate-preview-modes" role="group" aria-label="Certificate preview size">

@@ -82,13 +82,21 @@ void main() {
       'status': 'Awaiting Payment',
       'progress_step': 2,
       'qr_payload': 'KAY-ANLOG-CONNECT|REQ-2026-0012|REQ_ID:12|STATUS:Awaiting Payment',
-      'certificate': {'id': 21, 'control_number': 'CERT-0021'},
+      'certificate': {
+        'id': 21,
+        'control_number': 'CERT-0021',
+        'is_released': true,
+        'released_at': '2026-12-04T02:15:00Z',
+        'claimed_by': 'Kiervin Dixon',
+      },
     });
 
     expect(model.referenceNumber, 'REQ-2026-0012');
     expect(model.isAwaitingPayment, isTrue);
     expect(model.progressStep, 2);
     expect(model.certificateControlNumber, 'CERT-0021');
+    expect(model.certificateReleased, isTrue);
+    expect(model.certificateClaimedBy, 'Kiervin Dixon');
 
     final payment = PaymentModel.fromJson({
       'public_id': 'PAY-001',

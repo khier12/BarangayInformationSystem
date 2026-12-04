@@ -114,6 +114,8 @@ class LiveSignatures
             (string) Certificate::query()->count(),
             (int) (Certificate::query()->max('id') ?? 0),
             (string) (Certificate::query()->max('updated_at') ?? ''),
+            (string) Certificate::query()->whereNotNull('released_at')->count(),
+            (string) (int) Certificate::query()->sum('print_count'),
         ]);
     }
 
@@ -149,9 +151,10 @@ class LiveSignatures
 
     public static function residentServiceRequest(ServiceRequest $serviceRequest): string
     {
-        $serviceRequest->loadMissing(['latestPayment', 'blotter']);
+        $serviceRequest->loadMissing(['latestPayment', 'blotter', 'certificate']);
         $payment = $serviceRequest->latestPayment;
         $blotter = $serviceRequest->blotter;
+        $certificate = $serviceRequest->certificate;
 
         return implode('|', [
             $serviceRequest->status,
@@ -159,6 +162,7 @@ class LiveSignatures
             (string) ($payment?->status ?? ''),
             (string) ($payment?->receipt_number ?? ''),
             (string) ($serviceRequest->certificate_id ?? ''),
+            (string) ($certificate?->released_at?->toIso8601String() ?? ''),
             (string) ($serviceRequest->blotter_id ?? ''),
             (string) ($blotter?->status ?? ''),
             (string) ($blotter?->hearing_at?->toIso8601String() ?? ''),

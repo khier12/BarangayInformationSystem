@@ -135,6 +135,18 @@
                             @if ($serviceRequest->latestPayment?->paid_at)
                                 <div><dt>Paid on</dt><dd>{{ $serviceRequest->latestPayment->paid_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A') }}</dd></div>
                             @endif
+                            @if ($serviceRequest->certificate)
+                                <div>
+                                    <dt>Release status</dt>
+                                    <dd>
+                                        @if ($serviceRequest->certificate->isReleased())
+                                            Released on {{ $serviceRequest->certificate->released_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A') }} (Claimed by {{ $serviceRequest->certificate->claimed_by }})
+                                        @else
+                                            For pickup at Window 2 ({{ $serviceRequest->certificate->print_count > 0 ? 'Printed '.$serviceRequest->certificate->print_count.'×' : 'Not printed yet' }})
+                                        @endif
+                                    </dd>
+                                </div>
+                            @endif
                         @endif
                         <div class="staff-request-field-long">
                             <dt>Message to resident</dt>

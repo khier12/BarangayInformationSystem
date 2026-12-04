@@ -665,7 +665,9 @@ class _FeaturedStepperCard extends StatelessWidget {
             step: step,
             middleLabel: needsPay ? 'Payment' : 'Review',
             readyLabel: request.status == 'Completed'
-                ? (request.isCertificate ? 'Issued' : 'Recorded')
+                ? (request.isCertificate
+                    ? (request.certificateReleased ? 'Released' : 'Issued')
+                    : 'Recorded')
                 : (request.status == 'Declined' ? 'Declined' : 'Ready'),
             declined: request.status == 'Declined',
           ),
@@ -673,9 +675,11 @@ class _FeaturedStepperCard extends StatelessWidget {
           Text(
             needsPay
                 ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
-                : (request.certificateControlNumber != null
-                    ? 'Tap to view Digital QR Pass (#${request.certificateControlNumber!}) →'
-                    : 'Tap to view Digital QR Pass →'),
+                : (request.certificateReleased
+                    ? 'Claimed at Window 2 · Tap to view receipt →'
+                    : (request.certificateControlNumber != null
+                        ? 'Tap to view Digital QR Pass (#${request.certificateControlNumber!}) →'
+                        : 'Tap to view Digital QR Pass →')),
             style: AppText.captionBold.copyWith(color: AppColors.primary),
           ),
         ],
@@ -982,14 +986,23 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
     final changed = latest.status != _current.status ||
         latest.responseNote != _current.responseNote ||
         latest.certificateControlNumber != _current.certificateControlNumber ||
+        latest.certificateReleased != _current.certificateReleased ||
         latest.latestPayment?.status != _current.latestPayment?.status ||
         latest.latestPayment?.provider != _current.latestPayment?.provider ||
         latest.latestPayment?.receiptNumber != _current.latestPayment?.receiptNumber;
     if (!changed) return;
 
     final prevStatus = _current.status;
+    final prevReleased = _current.certificateReleased;
     setState(() => _current = latest);
     _syncPollingTimer();
+
+    if (!prevReleased && latest.certificateReleased) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Your certificate has been marked as claimed at Window 2.')),
+      );
+      return;
+    }
 
     if (prevStatus != latest.status) {
       final msg = switch (latest.status) {
@@ -1168,63 +1181,103 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
               step: current.progressStep,
               middleLabel: current.isAwaitingPayment ? 'Payment' : 'Review',
               readyLabel: current.status == 'Completed'
-                  ? (current.isCertificate ? 'Issued' : 'Recorded')
+                  ? (current.isCertificate
+                      ? (current.certificateReleased ? 'Released' : 'Issued')
+                      : 'Recorded')
                   : (current.status == 'Declined' ? 'Declined' : 'Ready'),
               declined: current.status == 'Declined',
             ),
           ),
           const SizedBox(height: 14),
 
-          // Scannable Digital QR Pickup Pass
-          FigmaCard(
-            borderColor: AppColors.primaryBorder,
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              children: [
-                const Text('DIGITAL QR PICKUP PASS', style: AppText.overline),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: 140,
-                  height: 140,
-                  child: QrImageView(
-                    data: current.qrPayload,
-                    size: 140,
-                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
-                    dataModuleStyle: const QrDataModuleStyle(
-                      dataModuleShape: QrDataModuleShape.square,
-                      color: AppColors.deepForest,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  current.referenceNumber,
-                  style: AppText.section.copyWith(color: AppColors.primary),
-                ),
-                if (current.certificateControlNumber != null) ...[
-                  const SizedBox(height: 6),
+          // Scannable Digital QR Pickup Pass (or Claimed Redemption Stamp once released)
+          if (current.certificateReleased)
+            FigmaCard(
+              color: AppColors.primarySoft,
+              borderColor: AppColors.primaryBorder,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppColors.primaryBorder),
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
                     ),
-                    child: Text(
-                      'Certificate #${current.certificateControlNumber!}',
-                      style: AppText.badge.copyWith(color: AppColors.primary),
-                    ),
+                    child: const Icon(Icons.verified_rounded, color: AppColors.onDark, size: 26),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text('DOCUMENT CLAIMED & RELEASED', style: AppText.overline),
+                  const SizedBox(height: 4),
+                  Text(
+                    current.certificateControlNumber != null
+                        ? '#${current.certificateControlNumber!} · ${current.referenceNumber}'
+                        : current.referenceNumber,
+                    textAlign: TextAlign.center,
+                    style: AppText.cardTitle.copyWith(color: AppColors.primaryDark),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Claimed on ${formatShortDate(current.certificateReleasedAt)}'
+                    '${current.certificateClaimedBy != null ? ' by ${current.certificateClaimedBy}' : ''}.\n'
+                    'This one-time pickup pass has already been redeemed.',
+                    textAlign: TextAlign.center,
+                    style: AppText.caption.copyWith(color: AppColors.primaryDark),
                   ),
                 ],
-                const SizedBox(height: 4),
-                const Text(
-                  'Present this QR pass at Barangay Kay-Anlog Window 2',
-                  textAlign: TextAlign.center,
-                  style: AppText.caption,
-                ),
-              ],
+              ),
+            )
+          else
+            FigmaCard(
+              borderColor: AppColors.primaryBorder,
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                children: [
+                  const Text('DIGITAL QR PICKUP PASS', style: AppText.overline),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: 140,
+                    height: 140,
+                    child: QrImageView(
+                      data: current.qrPayload,
+                      size: 140,
+                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.deepForest),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: AppColors.deepForest,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    current.referenceNumber,
+                    style: AppText.section.copyWith(color: AppColors.primary),
+                  ),
+                  if (current.certificateControlNumber != null) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppColors.primaryBorder),
+                      ),
+                      child: Text(
+                        'Certificate #${current.certificateControlNumber!}',
+                        style: AppText.badge.copyWith(color: AppColors.primary),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Present this QR pass at Barangay Kay-Anlog Window 2',
+                    textAlign: TextAlign.center,
+                    style: AppText.caption,
+                  ),
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 14),
 
           FigmaCard(
@@ -1237,8 +1290,15 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
                 if (current.respondent != null) _kv('Respondent', current.respondent!),
                 if (current.incident != null) _kv('Incident', current.incident!),
                 _kv('Fee', current.feeLabel),
-                if (current.certificateControlNumber != null)
+                if (current.certificateControlNumber != null) ...[
                   _kv('Certificate #', '#${current.certificateControlNumber!}'),
+                  _kv(
+                    'Release Status',
+                    current.certificateReleased
+                        ? 'RELEASED (${formatCompactDate(current.certificateReleasedAt)})'
+                        : 'FOR PICKUP AT WINDOW 2',
+                  ),
+                ],
                 if (current.latestPayment != null) ...[
                   _kv('Payment Method', current.latestPayment!.providerLabel),
                   _kv('Payment Status', current.latestPayment!.status.toUpperCase()),

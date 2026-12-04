@@ -134,5 +134,9 @@ Route::middleware('staff.session')->group(function (): void {
         ->name('blotters.status.update');
     Route::resource('blotters', BlotterController::class);
     Route::resource('officials', OfficialController::class)->except(['show']);
+    Route::post('/certificates/{certificate}/print', [CertificateController::class, 'recordPrint'])
+        ->middleware('throttle:60,1')->name('certificates.print');
+    Route::post('/certificates/{certificate}/release', [CertificateController::class, 'release'])
+        ->middleware('throttle:30,1')->name('certificates.release');
     Route::resource('certificates', CertificateController::class)->except(['edit', 'update']);
 });

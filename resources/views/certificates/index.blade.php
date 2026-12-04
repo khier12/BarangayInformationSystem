@@ -64,6 +64,7 @@
                     <th style="padding: 14px 16px;">Document Type</th>
                     <th style="padding: 14px 16px;">Purpose</th>
                     <th style="padding: 14px 16px;">Date Issued</th>
+                    <th style="padding: 14px 16px;">Release Status</th>
                     <th style="padding: 14px 16px; text-align: right;">Actions</th>
                 </tr>
             </thead>
@@ -107,6 +108,22 @@
                         <td style="padding: 14px 16px; color: var(--muted);">
                             {{ $cert->date_issued ? $cert->date_issued->format('M d, Y') : '-' }}
                         </td>
+                        <td style="padding: 14px 16px;">
+                            @if ($cert->isReleased())
+                                <span class="cert-status-pill cert-status-released">Released</span>
+                                <div class="cert-ref-sub">
+                                    <span>{{ $cert->released_at->timezone('Asia/Manila')->format('M j · g:i A') }}</span>
+                                    @if ($cert->print_count > 0)
+                                        <span>· Printed {{ $cert->print_count }}×</span>
+                                    @endif
+                                </div>
+                            @else
+                                <span class="cert-status-pill cert-status-pending">For Pickup</span>
+                                <div class="cert-ref-sub">
+                                    <span>{{ $cert->print_count > 0 ? 'Printed '.$cert->print_count.'×' : 'Not printed' }}</span>
+                                </div>
+                            @endif
+                        </td>
                         <td style="padding: 14px 16px; text-align: right;">
                             <div style="display: inline-flex; gap: 8px;">
                                 <a href="{{ route('certificates.show', [$cert]) }}" style="color: var(--accent); text-decoration: none; font-size: 12px; font-weight: 600; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
@@ -124,7 +141,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" style="text-align: center; padding: 40px; color: var(--muted-soft);">
+                        <td colspan="7" style="text-align: center; padding: 40px; color: var(--muted-soft);">
                             No certificates issued yet.
                         </td>
                     </tr>

@@ -10,8 +10,10 @@ use App\Models\ServiceRequest;
 use App\Support\CertificateFees;
 use App\Support\PickupPassParser;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CertificateController extends Controller
@@ -26,7 +28,7 @@ class CertificateController extends Controller
             'type' => 'nullable|string|max:255',
         ]);
 
-        $query = Certificate::with(['resident', 'serviceRequest.latestPayment']);
+        $query = Certificate::with(['resident', 'releaser', 'serviceRequest.latestPayment']);
 
         if ($request->filled('search')) {
             $rawSearch = trim($filters['search']);
@@ -113,7 +115,7 @@ class CertificateController extends Controller
      */
     public function show(Certificate $certificate): View
     {
-        $certificate->load('resident.household');
+        $certificate->load(['resident.household', 'releaser', 'serviceRequest.latestPayment']);
 
         // Kukunin ang Punong Barangay / Captain para sa signature block
         $captain = Official::where('position', 'like', '%Captain%')
@@ -121,6 +123,80 @@ class CertificateController extends Controller
             ->first();
 
         return view('certificates.show', compact('certificate', 'captain'));
+    }
+
+    public function recordPrint(Certificate $certificate): JsonResponse
+    {
+        $updated = DB::transaction(function () use ($certificate): Certificate {
+            $locked = Certificate::query()->lockForUpdate()->findOrFail($certificate->id);
+            $locked->forceFill([
+                'print_count' => $locked->print_count + 1,
+                'last_printed_at' => now(),
+            ])->save();
+
+            return $locked;
+        });
+
+        return response()->json([
+            'print_count' => $updated->print_count,
+            'last_printed_at' => $updated->last_printed_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
+        ]);
+    }
+
+    public function release(Request $request, Certificate $certificate): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'claimed_by' => 'nullable|string|max:150',
+        ]);
+
+        [$releasedNow, $locked] = DB::transaction(function () use ($request, $certificate, $validated): array {
+            $locked = Certificate::query()
+                ->with(['resident', 'releaser', 'serviceRequest'])
+                ->lockForUpdate()
+                ->findOrFail($certificate->id);
+
+            if ($locked->released_at !== null) {
+                return [false, $locked];
+            }
+
+            $claimer = trim((string) ($validated['claimed_by'] ?? ''))
+                ?: ($locked->resident?->full_name ?? 'Resident');
+
+            $locked->update([
+                'released_at' => now(),
+                'released_by' => $request->user()->id,
+                'claimed_by' => $claimer,
+            ]);
+            $locked->serviceRequest?->touch();
+            $locked->load('releaser');
+
+            return [true, $locked];
+        });
+
+        $releasedAtFormatted = $locked->released_at?->timezone('Asia/Manila')->format('M j, Y · g:i A');
+        $releasedByName = $locked->releaser?->name ?? 'Barangay Staff';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'released' => $releasedNow,
+                'already_released' => ! $releasedNow,
+                'message' => $releasedNow
+                    ? "Certificate #{$locked->controlNumber()} marked as released to {$locked->claimed_by}."
+                    : "Already released on {$releasedAtFormatted} to {$locked->claimed_by} by {$releasedByName}.",
+                'released_at' => $releasedAtFormatted,
+                'released_by' => $releasedByName,
+                'claimed_by' => $locked->claimed_by,
+                'print_count' => $locked->print_count,
+            ], $releasedNow ? 200 : 409);
+        }
+
+        return redirect()->route('certificates.show', $locked)
+            ->with(
+                $releasedNow ? 'success' : 'warning',
+                $releasedNow
+                    ? "Certificate #{$locked->controlNumber()} marked as released to {$locked->claimed_by}."
+                    : "This certificate was already released on {$releasedAtFormatted} to {$locked->claimed_by}.",
+            );
     }
 
     /**
