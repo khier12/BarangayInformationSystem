@@ -29,6 +29,18 @@ class DashboardController extends Controller
         ]);
     }
 
+    public function appVersion(): JsonResponse
+    {
+        return response()->json([
+            'app' => 'Kay-Anlog Connect',
+            'latest_version' => (string) config('mobile_app.latest_version', '1.0.0'),
+            'latest_build' => (int) config('mobile_app.latest_build', 1),
+            'min_supported_version' => (string) config('mobile_app.min_supported_version', '1.0.0'),
+            'download_url' => (string) config('mobile_app.download_url'),
+            'release_notes' => (string) config('mobile_app.release_notes'),
+        ]);
+    }
+
     public function services(): JsonResponse
     {
         return response()->json([

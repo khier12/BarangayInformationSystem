@@ -339,4 +339,24 @@ class MobileApiTest extends TestCase
         $this->assertTrue(Hash::check('FreshPassword789', $user->fresh()->password));
         $this->withToken($existingToken)->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
+
+    public function test_app_version_endpoint_is_public_and_returns_configured_release_metadata(): void
+    {
+        config()->set('mobile_app.latest_version', '1.2.0');
+        config()->set('mobile_app.latest_build', 4);
+        config()->set('mobile_app.min_supported_version', '1.1.0');
+        config()->set('mobile_app.download_url', 'https://github.com/khier12/BarangayInformationSystem/releases/latest/download/kaconnect.apk');
+        config()->set('mobile_app.release_notes', 'Faster blotter updates and bug fixes.');
+
+        $this->getJson('/api/v1/app-version')
+            ->assertOk()
+            ->assertExactJson([
+                'app' => 'Kay-Anlog Connect',
+                'latest_version' => '1.2.0',
+                'latest_build' => 4,
+                'min_supported_version' => '1.1.0',
+                'download_url' => 'https://github.com/khier12/BarangayInformationSystem/releases/latest/download/kaconnect.apk',
+                'release_notes' => 'Faster blotter updates and bug fixes.',
+            ]);
+    }
 }

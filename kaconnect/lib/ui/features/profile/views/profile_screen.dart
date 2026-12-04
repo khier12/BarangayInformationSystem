@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../data/models/models.dart';
 import '../../../../data/repositories/app_controller.dart';
+import '../../../../data/services/app_version.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 
@@ -16,6 +18,39 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _alertsEnabled = true;
+  bool _checkingUpdate = false;
+
+  Future<void> _checkForUpdates(BuildContext context) async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    AppVersionInfo info;
+    try {
+      info = await widget.controller.checkAppUpdate();
+    } catch (_) {
+      if (mounted) setState(() => _checkingUpdate = false);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not check for updates right now. Please try again.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (mounted) setState(() => _checkingUpdate = false);
+    if (!context.mounted) return;
+
+    if (info.hasUpdate) {
+      await showAppUpdateDialog(context, info);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('You are on the latest version (${AppVersionConfig.displayLabel}).'),
+        ),
+      );
+    }
+  }
 
   void _showDigitalIdQr(BuildContext context) {
     final user = widget.controller.user;
@@ -407,6 +442,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = widget.controller.user;
     final res = user?.resident;
     final hh = res?.household;
+    final latestVersion = widget.controller.latestVersionInfo;
 
     return Scaffold(
       body: RefreshIndicator(
@@ -667,6 +703,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           subtitle: 'View Policy',
                           onTap: () => _showPrivacyModal(context),
                         ),
+                        const Divider(height: 1, color: AppColors.border),
+                        _cleanMenuRow(
+                          icon: Icons.system_update_outlined,
+                          title: 'App Updates',
+                          subtitle: _checkingUpdate
+                              ? 'Checking for updates...'
+                              : (latestVersion?.hasUpdate == true
+                                  ? 'Update available (v${latestVersion!.latestVersion})'
+                                  : 'Version ${AppVersionConfig.currentVersion} · Check for updates'),
+                          onTap: () => _checkForUpdates(context),
+                          trailing: _checkingUpdate
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.primary,
+                                  ),
+                                )
+                              : (latestVersion?.hasUpdate == true
+                                  ? const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        StatusBadge(label: 'New', tone: StatusTone.info),
+                                        SizedBox(width: 4),
+                                        Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 22),
+                                      ],
+                                    )
+                                  : null),
+                        ),
                       ],
                     ),
                   ),
@@ -702,6 +768,7 @@ Widget _cleanMenuRow({
   required String title,
   required String subtitle,
   required VoidCallback onTap,
+  Widget? trailing,
 }) {
   return InkWell(
     onTap: onTap,
@@ -736,7 +803,7 @@ Widget _cleanMenuRow({
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 22),
+            trailing ?? const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 22),
           ],
         ),
       ),

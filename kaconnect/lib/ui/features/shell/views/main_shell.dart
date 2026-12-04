@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/common_widgets.dart';
 import '../../home/views/home_screen.dart';
 import '../../profile/views/profile_screen.dart';
 import '../../requests/views/requests_screen.dart';
@@ -23,6 +24,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
   bool _isForeground = true;
   bool _syncing = false;
+  bool _updatePromptShown = false;
   Timer? _syncTimer;
 
   @override
@@ -33,6 +35,19 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       const Duration(seconds: 5),
       (_) => _syncIfActive(),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkForAppUpdate());
+  }
+
+  Future<void> _checkForAppUpdate() async {
+    if (!mounted || _updatePromptShown) return;
+    try {
+      final info = await widget.controller.checkAppUpdate();
+      if (!mounted || _updatePromptShown || !info.hasUpdate) return;
+      _updatePromptShown = true;
+      await showAppUpdateDialog(context, info);
+    } catch (_) {
+      // Silent background update check — never disrupt residents offline.
+    }
   }
 
   @override

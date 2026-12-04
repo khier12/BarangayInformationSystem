@@ -23,6 +23,7 @@ class AppController extends ChangeNotifier {
   DashboardData? _dashboard;
   List<ServiceRequestModel> _requests = const [];
   List<IncidentReportModel> _incidents = const [];
+  AppVersionInfo? _latestVersionInfo;
 
   bool get isInitializing => _initializing;
   bool get isLoadingDashboard => _loadingDashboard;
@@ -33,6 +34,7 @@ class AppController extends ChangeNotifier {
   DashboardData? get dashboard => _dashboard;
   List<ServiceRequestModel> get requests => _requests;
   List<IncidentReportModel> get incidents => _incidents;
+  AppVersionInfo? get latestVersionInfo => _latestVersionInfo;
 
   Future<void> initialize() async {
     _initializing = true;
@@ -218,6 +220,13 @@ class AppController extends ChangeNotifier {
 
   Future<String> requestPasswordReset(String email) {
     return _api.requestPasswordReset(email);
+  }
+
+  Future<AppVersionInfo> checkAppUpdate() async {
+    final info = await _api.fetchAppVersion();
+    _latestVersionInfo = info;
+    notifyListeners();
+    return info;
   }
 
   Future<void> logout() async {

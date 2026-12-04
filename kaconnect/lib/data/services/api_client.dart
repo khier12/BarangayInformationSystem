@@ -126,6 +126,13 @@ class ApiClient {
     return _wrapRequest(() => _client.get(_uri('/health'), headers: _headers(jsonBody: false)));
   }
 
+  Future<AppVersionInfo> fetchAppVersion() async {
+    final data = await _wrapRequest(
+      () => _client.get(_uri('/app-version'), headers: _headers(jsonBody: false)),
+    );
+    return AppVersionInfo.fromJson(data);
+  }
+
   Future<({String token, UserModel user})> login({
     required String email,
     required String password,

@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../data/models/models.dart';
+import '../../../data/services/app_version.dart';
 import '../theme/app_theme.dart';
 
 /// Custom AppBar matching the exact Kay-Anlog Connect Figma AppBar component
@@ -291,4 +294,170 @@ String formatCompactDate(DateTime? dt) {
   final min = local.minute.toString().padLeft(2, '0');
   final ampm = local.hour >= 12 ? 'PM' : 'AM';
   return '${months[local.month - 1]} ${local.day}, $hour:$min $ampm';
+}
+
+/// Shows the Kay-Anlog Connect in-app update dialog directing Android residents
+/// to download and install the latest signed APK from GitHub Releases.
+Future<void> showAppUpdateDialog(BuildContext context, AppVersionInfo info) {
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: !info.isRequired,
+    builder: (ctx) => PopScope(
+      canPop: !info.isRequired,
+      child: Dialog(
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  color: AppColors.deepForest,
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.system_update_rounded,
+                          color: AppColors.onDark,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              info.isRequired ? 'REQUIRED UPDATE' : 'APP UPDATE',
+                              style: AppText.overline.copyWith(
+                                color: AppColors.onDarkMuted,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              info.isRequired ? 'Update Required' : 'New Version Available',
+                              style: AppText.cardTitle.copyWith(color: AppColors.onDark),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: info.isRequired ? AppColors.amberSoft : AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: info.isRequired ? AppColors.border : AppColors.primaryBorder,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              AppVersionConfig.displayLabel,
+                              style: AppText.captionBold.copyWith(color: AppColors.muted),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: info.isRequired ? AppColors.amberDark : AppColors.primary,
+                              ),
+                            ),
+                            Text(
+                              'v${info.latestVersion}',
+                              style: AppText.captionBold.copyWith(
+                                color: info.isRequired ? AppColors.amberDark : AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text("What's new", style: AppText.captionBold),
+                            const SizedBox(height: 4),
+                            Text(info.releaseNotes, style: AppText.bodyMuted),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Tap Download Update to open the latest Kay-Anlog Connect APK and install it over your existing app.',
+                        style: AppText.caption,
+                      ),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: !info.hasDownloadUrl
+                            ? null
+                            : () async {
+                                final uri = Uri.tryParse(info.downloadUrl);
+                                final launched = uri != null &&
+                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                if (!launched) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Unable to open the update download link right now.'),
+                                      ),
+                                    );
+                                  }
+                                  return;
+                                }
+                                if (!info.isRequired && ctx.mounted) {
+                                  Navigator.of(ctx).pop();
+                                }
+                              },
+                        icon: const Icon(Icons.download_rounded, size: 19),
+                        label: const Text('Download Update'),
+                      ),
+                      if (!info.isRequired) ...[
+                        const SizedBox(height: 6),
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: const Text('Later'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

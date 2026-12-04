@@ -1,3 +1,45 @@
+import '../services/app_version.dart';
+
+class AppVersionInfo {
+  const AppVersionInfo({
+    required this.latestVersion,
+    required this.latestBuild,
+    required this.minSupportedVersion,
+    required this.downloadUrl,
+    required this.releaseNotes,
+  });
+
+  final String latestVersion;
+  final int latestBuild;
+  final String minSupportedVersion;
+  final String downloadUrl;
+  final String releaseNotes;
+
+  bool get hasUpdate => AppVersionConfig.isUpdateAvailable(
+        latestVersion: latestVersion,
+        latestBuild: latestBuild,
+      );
+
+  bool get isRequired => AppVersionConfig.isUpdateRequired(
+        minSupportedVersion: minSupportedVersion,
+      );
+
+  bool get hasDownloadUrl => downloadUrl.trim().isNotEmpty;
+
+  factory AppVersionInfo.fromJson(Map<String, dynamic> json) {
+    return AppVersionInfo(
+      latestVersion:
+          (json['latest_version'] as String?)?.trim() ?? AppVersionConfig.currentVersion,
+      latestBuild: (json['latest_build'] as num?)?.toInt() ?? AppVersionConfig.currentBuild,
+      minSupportedVersion:
+          (json['min_supported_version'] as String?)?.trim() ?? AppVersionConfig.currentVersion,
+      downloadUrl: (json['download_url'] as String?)?.trim() ?? '',
+      releaseNotes: (json['release_notes'] as String?)?.trim() ??
+          'Latest improvements and fixes for Kay-Anlog Connect.',
+    );
+  }
+}
+
 class HouseholdModel {
   const HouseholdModel({
     required this.id,

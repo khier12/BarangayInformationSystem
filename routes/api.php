@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/health', [DashboardController::class, 'health'])->name('health');
+    Route::get('/app-version', [DashboardController::class, 'appVersion'])->name('app-version');
     Route::get('/services', [DashboardController::class, 'services'])->name('services');
 
     Route::post('/auth/login', [AuthController::class, 'login'])

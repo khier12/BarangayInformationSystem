@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kaconnect/data/models/models.dart';
 import 'package:kaconnect/data/repositories/app_controller.dart';
+import 'package:kaconnect/data/services/app_version.dart';
 import 'package:kaconnect/main.dart';
 import 'package:kaconnect/ui/core/theme/app_theme.dart';
 import 'package:kaconnect/ui/features/home/views/home_screen.dart';
@@ -21,12 +22,14 @@ class _TestProfileController extends AppController {
     this.fakeDashboard,
     this.fakeRequests = const [],
     this.fakeIncidents = const [],
+    this.fakeVersionInfo,
   });
 
   final UserModel _fakeUser;
   final DashboardData? fakeDashboard;
   final List<ServiceRequestModel> fakeRequests;
   final List<IncidentReportModel> fakeIncidents;
+  final AppVersionInfo? fakeVersionInfo;
 
   @override
   UserModel? get user => _fakeUser;
@@ -41,10 +44,25 @@ class _TestProfileController extends AppController {
   List<IncidentReportModel> get incidents => fakeIncidents;
 
   @override
+  AppVersionInfo? get latestVersionInfo => fakeVersionInfo;
+
+  @override
   bool get isAuthenticated => true;
 
   @override
   bool get isVerifiedResident => true;
+
+  @override
+  Future<AppVersionInfo> checkAppUpdate() async {
+    return fakeVersionInfo ??
+        const AppVersionInfo(
+          latestVersion: AppVersionConfig.currentVersion,
+          latestBuild: AppVersionConfig.currentBuild,
+          minSupportedVersion: AppVersionConfig.currentVersion,
+          downloadUrl: 'https://github.com/khier12/BarangayInformationSystem/releases/latest/download/kaconnect.apk',
+          releaseNotes: 'Up to date.',
+        );
+  }
 }
 
 void main() {
@@ -565,5 +583,113 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Take Photo with Camera'), findsOneWidget);
     expect(find.text('Choose from Photo Gallery'), findsOneWidget);
+  });
+
+  test('AppVersionConfig compares semantic versions and build numbers accurately', () {
+    expect(AppVersionConfig.compareSemVer('1.0.1', '1.0.0'), greaterThan(0));
+    expect(AppVersionConfig.compareSemVer('1.0.10', '1.0.2'), greaterThan(0));
+    expect(AppVersionConfig.compareSemVer('v1.2.0', '1.1.9'), greaterThan(0));
+    expect(AppVersionConfig.compareSemVer('1.0.0', '1.0.0'), 0);
+
+    expect(
+      AppVersionConfig.isUpdateAvailable(
+        latestVersion: '1.0.1',
+        latestBuild: 2,
+        currentVersion: '1.0.0',
+        currentBuild: 1,
+      ),
+      isTrue,
+    );
+    expect(
+      AppVersionConfig.isUpdateAvailable(
+        latestVersion: '1.0.0',
+        latestBuild: 2,
+        currentVersion: '1.0.0',
+        currentBuild: 1,
+      ),
+      isTrue,
+    );
+    expect(
+      AppVersionConfig.isUpdateAvailable(
+        latestVersion: '1.0.0',
+        latestBuild: 1,
+        currentVersion: '1.0.0',
+        currentBuild: 1,
+      ),
+      isFalse,
+    );
+    expect(
+      AppVersionConfig.isUpdateRequired(
+        minSupportedVersion: '1.1.0',
+        currentVersion: '1.0.0',
+      ),
+      isTrue,
+    );
+    expect(
+      AppVersionConfig.isUpdateRequired(
+        minSupportedVersion: '1.0.0',
+        currentVersion: '1.0.0',
+      ),
+      isFalse,
+    );
+
+    final parsed = AppVersionInfo.fromJson({
+      'latest_version': '1.1.0',
+      'latest_build': 3,
+      'min_supported_version': '1.0.0',
+      'download_url': 'https://github.com/khier12/BarangayInformationSystem/releases/latest/download/kaconnect.apk',
+      'release_notes': 'Improved certificate pickup notifications.',
+    });
+    expect(parsed.hasUpdate, isTrue);
+    expect(parsed.isRequired, isFalse);
+    expect(parsed.hasDownloadUrl, isTrue);
+  });
+
+  testWidgets('ProfileScreen App Updates row opens update dialog when newer release exists', (tester) async {
+    const user = UserModel(
+      id: 1,
+      name: 'Kiervin Dixon',
+      email: 'kiervin@example.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+    );
+
+    final controller = _TestProfileController(
+      user,
+      fakeVersionInfo: const AppVersionInfo(
+        latestVersion: '1.1.0',
+        latestBuild: 2,
+        minSupportedVersion: '1.0.0',
+        downloadUrl: 'https://github.com/khier12/BarangayInformationSystem/releases/latest/download/kaconnect.apk',
+        releaseNotes: 'Added online updates and faster sync.',
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: ProfileScreen(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('App Updates'));
+    await tester.pumpAndSettle();
+    expect(find.text('App Updates'), findsOneWidget);
+    expect(find.text('Update available (v1.1.0)'), findsOneWidget);
+
+    await tester.tap(find.text('App Updates'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New Version Available'), findsOneWidget);
+    expect(find.text('v1.1.0'), findsOneWidget);
+    expect(find.text('Added online updates and faster sync.'), findsOneWidget);
+    expect(find.text('Download Update'), findsOneWidget);
+    expect(find.text('Later'), findsOneWidget);
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(find.text('New Version Available'), findsNothing);
   });
 }
