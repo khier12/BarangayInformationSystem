@@ -52,7 +52,5 @@
     </form>
 
     <p class="auth-switch">Verified resident without an account? <a href="{{ route('register') }}">Create one</a></p>
-    @if (config('mobile_app.download_url'))
-        <p class="auth-switch">On Android? <a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener">Download Kay-Anlog Connect APK (v{{ config('mobile_app.latest_version', '1.0.0') }})</a></p>
-    @endif
+    <p class="auth-switch">On Android? <a href="{{ route('download.android') }}" download>Download Kay-Anlog Connect APK (v{{ config('mobile_app.latest_version', '1.0.0') }})</a></p>
 @endsection

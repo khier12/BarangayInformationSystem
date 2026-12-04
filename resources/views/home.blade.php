@@ -123,12 +123,10 @@
                 @guest
                     <a href="{{ route('register') }}" class="w-full py-3 text-center text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors">Create Resident Account</a>
                 @endguest
-                @if (config('mobile_app.download_url'))
-                    <a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener" class="w-full py-3 px-4 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors">
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>Download Android App (v{{ config('mobile_app.latest_version', '1.0.0') }})</span>
-                    </a>
-                @endif
+                <a href="{{ route('download.android') }}" download class="w-full py-3 px-4 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Download Android App (v{{ config('mobile_app.latest_version', '1.0.0') }})</span>
+                </a>
             </div>
         </div>
     </header>
@@ -189,18 +187,16 @@
                     @endauth
                 </div>
 
-                @if (config('mobile_app.download_url'))
-                    <div class="mb-7">
-                        <a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2.5 text-sm font-semibold text-emerald-200 hover:text-white transition-colors group">
-                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
-                                <i data-lucide="smartphone" class="w-4 h-4"></i>
-                            </span>
-                            <span>Download <strong>Kay-Anlog Connect</strong> for Android</span>
-                            <span class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-emerald-200 border border-white/15">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
-                            <i data-lucide="download" class="w-4 h-4 text-emerald-300 group-hover:translate-y-0.5 transition-transform"></i>
-                        </a>
-                    </div>
-                @endif
+                <div class="mb-7">
+                    <a href="{{ route('download.android') }}" download class="inline-flex items-center gap-2.5 text-sm font-semibold text-emerald-200 hover:text-white transition-colors group">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                            <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        </span>
+                        <span>Download <strong>Kay-Anlog Connect</strong> for Android</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-emerald-200 border border-white/15">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-300 group-hover:translate-y-0.5 transition-transform"></i>
+                    </a>
+                </div>
 
                 <!-- Trust Micro-Badges -->
                 <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-slate-300 font-medium pt-4 border-t border-white/10">
@@ -426,7 +422,6 @@
         </div>
     </section>
 
-    @if (config('mobile_app.download_url'))
     <!-- Mobile App Download Section -->
     <section id="mobile-app" class="py-16 bg-slate-50 border-t border-slate-200/80">
         <div class="container mx-auto px-4 lg:px-8">
@@ -459,7 +454,7 @@
                             </div>
                         </div>
                         <div class="flex flex-col sm:flex-row sm:items-center gap-3.5">
-                            <a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener" class="inline-flex justify-center items-center gap-2.5 px-7 py-3.5 bg-white hover:bg-emerald-50 text-emerald-950 font-extrabold rounded-xl transition-all shadow-lg hover:-translate-y-0.5">
+                            <a href="{{ route('download.android') }}" download class="inline-flex justify-center items-center gap-2.5 px-7 py-3.5 bg-white hover:bg-emerald-50 text-emerald-950 font-extrabold rounded-xl transition-all shadow-lg hover:-translate-y-0.5">
                                 <i data-lucide="download" class="w-5 h-5 text-emerald-700"></i>
                                 <span>Download Android APK</span>
                                 <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
@@ -477,7 +472,7 @@
                             <ol class="space-y-3.5 text-sm text-emerald-50/95">
                                 <li class="flex items-start gap-3">
                                     <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
-                                    <span>Tap <strong>Download Android APK</strong> to save <code>kaconnect.apk</code> on your phone.</span>
+                                    <span>Tap <strong>Download Android APK</strong> to save <code>kaconnect-v{{ config('mobile_app.latest_version', '1.0.0') }}.apk</code> directly to your phone.</span>
                                 </li>
                                 <li class="flex items-start gap-3">
                                     <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
@@ -494,7 +489,6 @@
             </div>
         </div>
     </section>
-    @endif
 
     <!-- Officials Section -->
     <section id="officials" class="py-20 bg-white border-t border-slate-200">
@@ -691,9 +685,7 @@
                         @endauth
                         <li><a href="#officials" class="hover:text-emerald-700 transition-colors">Barangay Officials Roster</a></li>
                         <li><a href="#emergency" class="hover:text-emerald-700 transition-colors">24/7 Emergency Hotlines</a></li>
-                        @if (config('mobile_app.download_url'))
-                            <li><a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener" class="hover:text-emerald-700 transition-colors font-semibold text-emerald-700">Download Android App (v{{ config('mobile_app.latest_version', '1.0.0') }})</a></li>
-                        @endif
+                        <li><a href="{{ route('download.android') }}" download class="hover:text-emerald-700 transition-colors font-semibold text-emerald-700">Download Android App (v{{ config('mobile_app.latest_version', '1.0.0') }})</a></li>
                     </ul>
                 </div>
             </div>

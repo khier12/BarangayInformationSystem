@@ -84,22 +84,21 @@ class HomeTest extends TestCase
             ->assertSee(route('account'));
     }
 
-    public function test_web_portal_shows_android_app_download_links_from_config(): void
+    public function test_web_portal_shows_direct_android_app_download_links_and_serves_apk(): void
     {
-        $apkUrl = 'https://github.com/khier12/BarangayInformationSystem/releases/latest/download/kaconnect.apk';
+        $downloadRoute = route('download.android');
         config()->set('mobile_app.latest_version', '1.0.0');
-        config()->set('mobile_app.download_url', $apkUrl);
 
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('Download Android APK')
             ->assertSee('v1.0.0')
-            ->assertSee($apkUrl, false);
+            ->assertSee($downloadRoute, false);
 
         $this->get(route('login'))
             ->assertOk()
             ->assertSee('Download Kay-Anlog Connect APK (v1.0.0)')
-            ->assertSee($apkUrl, false);
+            ->assertSee($downloadRoute, false);
 
         $resident = Resident::factory()->create();
         $residentUser = User::factory()->create([
@@ -111,7 +110,20 @@ class HomeTest extends TestCase
             ->get(route('account'))
             ->assertOk()
             ->assertSee('Android App (v1.0.0)')
-            ->assertSee($apkUrl, false);
+            ->assertSee($downloadRoute, false);
+
+        $tmpApk = tempnam(sys_get_temp_dir(), 'kaconnect_test_');
+        file_put_contents($tmpApk, 'PK-mock-apk');
+        try {
+            config()->set('mobile_app.apk_path', $tmpApk);
+
+            $this->get(route('download.android'))
+                ->assertOk()
+                ->assertHeader('Content-Type', 'application/vnd.android.package-archive')
+                ->assertDownload('kaconnect-v1.0.0.apk');
+        } finally {
+            @unlink($tmpApk);
+        }
     }
 
     public function test_official_photo_url_resolves_bundled_public_images_and_gracefully_handles_missing_files(): void

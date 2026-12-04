@@ -38,10 +38,8 @@
 
                         <span class="resident-nav-label">ACCOUNT</span>
                         <a href="{{ route('account.profile.edit') }}" @if (request()->routeIs('account.profile.*')) aria-current="page" @endif><i data-lucide="user-round" aria-hidden="true"></i><span>My profile</span></a>
-                        @if (config('mobile_app.download_url'))
-                            <span class="resident-nav-label">MOBILE APP</span>
-                            <a href="{{ config('mobile_app.download_url') }}" target="_blank" rel="noopener"><i data-lucide="download" aria-hidden="true"></i><span>Android App (v{{ config('mobile_app.latest_version', '1.0.0') }})</span></a>
-                        @endif
+                        <span class="resident-nav-label">MOBILE APP</span>
+                        <a href="{{ route('download.android') }}" download><i data-lucide="download" aria-hidden="true"></i><span>Android App (v{{ config('mobile_app.latest_version', '1.0.0') }})</span></a>
                     @elseif (auth()->user()->role === 'staff')
                         <a href="{{ route('dashboard') }}"><i data-lucide="panel-left" aria-hidden="true"></i><span>Staff workspace</span></a>
                     @endif

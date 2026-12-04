@@ -345,7 +345,7 @@ class MobileApiTest extends TestCase
         config()->set('mobile_app.latest_version', '1.2.0');
         config()->set('mobile_app.latest_build', 4);
         config()->set('mobile_app.min_supported_version', '1.1.0');
-        config()->set('mobile_app.download_url', 'https://github.com/khier12/BarangayInformationSystem/releases/latest/download/kaconnect.apk');
+        config()->set('mobile_app.download_url', '');
         config()->set('mobile_app.release_notes', 'Faster blotter updates and bug fixes.');
 
         $this->getJson('/api/v1/app-version')
@@ -355,7 +355,7 @@ class MobileApiTest extends TestCase
                 'latest_version' => '1.2.0',
                 'latest_build' => 4,
                 'min_supported_version' => '1.1.0',
-                'download_url' => 'https://github.com/khier12/BarangayInformationSystem/releases/latest/download/kaconnect.apk',
+                'download_url' => route('download.android'),
                 'release_notes' => 'Faster blotter updates and bug fixes.',
             ]);
     }

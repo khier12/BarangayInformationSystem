@@ -10,6 +10,7 @@ use App\Http\Controllers\IncidentAlertContactController;
 use App\Http\Controllers\IncidentReportEvidenceController;
 use App\Http\Controllers\LiveStatusController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\MobileAppDownloadController;
 use App\Http\Controllers\NewPasswordController;
 use App\Http\Controllers\OfficialController;
 use App\Http\Controllers\PasswordResetLinkController;
@@ -28,6 +29,8 @@ use App\Http\Controllers\StaffServiceRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/download/android', MobileAppDownloadController::class)
+    ->middleware('throttle:30,1')->name('download.android');
 Route::post('/chatbot/reply', ProjectChatbotController::class)
     ->middleware('throttle:8,1')->name('chatbot.reply');
 Route::get('/chatbot/history', [ProjectChatbotController::class, 'history'])

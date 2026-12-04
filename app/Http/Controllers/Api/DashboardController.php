@@ -31,12 +31,14 @@ class DashboardController extends Controller
 
     public function appVersion(): JsonResponse
     {
+        $configuredUrl = trim((string) config('mobile_app.download_url', ''));
+
         return response()->json([
             'app' => 'Kay-Anlog Connect',
             'latest_version' => (string) config('mobile_app.latest_version', '1.0.0'),
             'latest_build' => (int) config('mobile_app.latest_build', 1),
             'min_supported_version' => (string) config('mobile_app.min_supported_version', '1.0.0'),
-            'download_url' => (string) config('mobile_app.download_url'),
+            'download_url' => $configuredUrl !== '' ? $configuredUrl : route('download.android'),
             'release_notes' => (string) config('mobile_app.release_notes'),
         ]);
     }
