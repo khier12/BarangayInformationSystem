@@ -298,32 +298,52 @@ class _RequestsScreenState extends State<RequestsScreen> {
     final incidents = widget.controller.incidents;
     final totalCount = requests.length + incidents.length;
 
-    final inReviewCount = requests.where((r) => r.status == 'Pending').length;
-    final readyCount = requests.where((r) => r.status == 'Awaiting Payment').length;
-    final completedCount = requests.where((r) => r.status == 'Completed').length;
+    final inReviewCount =
+        requests.where((r) => r.status == 'Pending' || r.status == 'Awaiting Payment').length;
+    final forPickupCount = requests.where((r) => r.isForPickup).length;
+    final releasedCount =
+        requests.where((r) => r.status == 'Completed' && !r.isForPickup).length;
     final incidentCount = incidents.length;
 
     final filters = [
       ('All', totalCount),
       ('In Review', inReviewCount),
-      ('Ready', readyCount),
-      ('Completed', completedCount),
+      ('For Pickup', forPickupCount),
+      ('Released', releasedCount),
       ('Incidents', incidentCount),
     ];
 
-    // Featured top active request
+    bool matchesRequestFilter(ServiceRequestModel r) {
+      return switch (_filter) {
+        'In Review' => r.status == 'Pending' || r.status == 'Awaiting Payment',
+        'For Pickup' => r.isForPickup,
+        'Released' => r.status == 'Completed' && !r.isForPickup,
+        _ => true,
+      };
+    }
+
+    // Featured top active request (prioritize actionable requests in "All")
     ServiceRequestModel? featured;
     if (_filter != 'Incidents') {
-      final matchingReqs = requests.where((r) {
-        return switch (_filter) {
-          'In Review' => r.status == 'Pending',
-          'Ready' => r.status == 'Awaiting Payment',
-          'Completed' => r.status == 'Completed',
-          _ => true,
-        };
-      }).toList();
+      final matchingReqs = requests.where(matchesRequestFilter).toList();
       if (matchingReqs.isNotEmpty) {
-        featured = matchingReqs.first;
+        if (_filter == 'All') {
+          featured = matchingReqs.cast<ServiceRequestModel?>().firstWhere(
+                (r) => r!.isAwaitingPayment,
+                orElse: () => null,
+              ) ??
+              matchingReqs.cast<ServiceRequestModel?>().firstWhere(
+                (r) => r!.isForPickup,
+                orElse: () => null,
+              ) ??
+              matchingReqs.cast<ServiceRequestModel?>().firstWhere(
+                (r) => r!.status == 'Pending',
+                orElse: () => null,
+              ) ??
+              matchingReqs.first;
+        } else {
+          featured = matchingReqs.first;
+        }
       }
     }
 
@@ -332,21 +352,21 @@ class _RequestsScreenState extends State<RequestsScreen> {
     if (_filter != 'Incidents') {
       for (final r in requests) {
         if (featured != null && r.id == featured.id) continue;
-        final matches = switch (_filter) {
-          'In Review' => r.status == 'Pending',
-          'Ready' => r.status == 'Awaiting Payment',
-          'Completed' => r.status == 'Completed',
-          _ => true,
-        };
-        if (matches) {
+        if (matchesRequestFilter(r)) {
+          final (rowIconBg, rowIconColor) = switch (StatusBadge.toneForStatus(r.displayStatus)) {
+            StatusTone.info => (AppColors.infoSoft, AppColors.info),
+            StatusTone.warning => (AppColors.amberSoft, AppColors.amberDark),
+            StatusTone.danger => (AppColors.dangerSoft, AppColors.danger),
+            _ => (AppColors.primarySoft, AppColors.primary),
+          };
           historyEntries.add(
             _HistoryEntry(
               title: r.title,
               subtitle: '#${r.referenceNumber} · ${formatCompactDate(r.createdAt)}',
-              status: r.status,
+              status: r.displayStatus,
               icon: r.isCertificate ? Icons.description_outlined : Icons.gavel_rounded,
-              iconBg: AppColors.primarySoft,
-              iconColor: AppColors.primary,
+              iconBg: rowIconBg,
+              iconColor: rowIconColor,
               sortDate: r.updatedAt ?? r.createdAt ?? DateTime(2000),
               onTap: () => _openRequestDetail(r),
             ),
@@ -652,7 +672,7 @@ class _FeaturedStepperCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              StatusBadge(label: request.status),
+              StatusBadge(label: request.displayStatus),
             ],
           ),
           const SizedBox(height: 3),
@@ -666,10 +686,13 @@ class _FeaturedStepperCard extends StatelessWidget {
             middleLabel: needsPay ? 'Payment' : 'Review',
             readyLabel: request.status == 'Completed'
                 ? (request.isCertificate
-                    ? (request.certificateReleased ? 'Released' : 'Issued')
+                    ? (request.certificateReleased
+                        ? 'Released'
+                        : (request.isForPickup ? 'For Pickup' : 'Issued'))
                     : 'Recorded')
-                : (request.status == 'Declined' ? 'Declined' : 'Ready'),
+                : (request.status == 'Declined' ? 'Declined' : 'Pickup'),
             declined: request.status == 'Declined',
+            finalPending: request.isForPickup,
           ),
           const SizedBox(height: 14),
           Text(
@@ -677,9 +700,11 @@ class _FeaturedStepperCard extends StatelessWidget {
                 ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
                 : (request.certificateReleased
                     ? 'Claimed at Window 2 · Tap to view receipt →'
-                    : (request.certificateControlNumber != null
-                        ? 'Tap to view Digital QR Pass (#${request.certificateControlNumber!}) →'
-                        : 'Tap to view Digital QR Pass →')),
+                    : (request.isForPickup && request.certificateControlNumber != null
+                        ? 'Ready at Window 2 · Tap to view QR Pass (#${request.certificateControlNumber!}) →'
+                        : (request.certificateControlNumber != null
+                            ? 'Tap to view Digital QR Pass (#${request.certificateControlNumber!}) →'
+                            : 'Tap to view Digital QR Pass →'))),
             style: AppText.captionBold.copyWith(color: AppColors.primary),
           ),
         ],
@@ -695,18 +720,20 @@ class _ProgressStepper extends StatelessWidget {
     this.middleLabel = 'Review',
     this.readyLabel = 'Ready',
     this.declined = false,
+    this.finalPending = false,
   });
 
   final int step;
   final String middleLabel;
   final String readyLabel;
   final bool declined;
+  final bool finalPending;
 
   @override
   Widget build(BuildContext context) {
     Widget node(int index, String label) {
       final isDeclinedNode = declined && index == 3;
-      final completed = !declined && (step > index || (index == 3 && step >= 3));
+      final completed = !declined && (step > index || (index == 3 && step >= 3 && !finalPending));
       final current = !declined && step == index && !completed;
       final active = completed || current || (declined && index == 1);
 
@@ -957,7 +984,7 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
   Timer? _liveTimer;
 
   bool get _needsLiveSync =>
-      _current.status == 'Pending' || _current.status == 'Awaiting Payment';
+      _current.status == 'Pending' || _current.status == 'Awaiting Payment' || _current.isForPickup;
 
   @override
   void initState() {
@@ -1074,7 +1101,10 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
         final detail = await widget.controller.getRequestDetail(_current.id);
         if (!mounted) return;
         final next = detail.request;
+        final prevReleased = _current.certificateReleased;
+        final prevStatus = _current.status;
         final changed = next.status != _current.status ||
+            next.certificateReleased != _current.certificateReleased ||
             next.latestPayment?.status != _current.latestPayment?.status ||
             next.latestPayment?.provider != _current.latestPayment?.provider ||
             next.latestPayment?.receiptNumber != _current.latestPayment?.receiptNumber;
@@ -1082,7 +1112,11 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
           setState(() => _current = next);
           _syncPollingTimer();
           await widget.controller.refreshAll(silent: true);
-          if (mounted && next.status == 'Completed') {
+          if (mounted && !prevReleased && next.certificateReleased) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Your certificate has been marked as claimed at Window 2.')),
+            );
+          } else if (mounted && prevStatus != 'Completed' && next.status == 'Completed') {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Payment confirmed! Your certificate has been issued.')),
             );
@@ -1169,7 +1203,7 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
                 ),
               ),
               const SizedBox(width: 8),
-              StatusBadge(label: current.status),
+              StatusBadge(label: current.displayStatus),
             ],
           ),
           const SizedBox(height: 16),
@@ -1182,10 +1216,13 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
               middleLabel: current.isAwaitingPayment ? 'Payment' : 'Review',
               readyLabel: current.status == 'Completed'
                   ? (current.isCertificate
-                      ? (current.certificateReleased ? 'Released' : 'Issued')
+                      ? (current.certificateReleased
+                          ? 'Released'
+                          : (current.isForPickup ? 'For Pickup' : 'Issued'))
                       : 'Recorded')
-                  : (current.status == 'Declined' ? 'Declined' : 'Ready'),
+                  : (current.status == 'Declined' ? 'Declined' : 'Pickup'),
               declined: current.status == 'Declined',
+              finalPending: current.isForPickup,
             ),
           ),
           const SizedBox(height: 14),

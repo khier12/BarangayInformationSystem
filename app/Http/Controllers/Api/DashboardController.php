@@ -69,7 +69,15 @@ class DashboardController extends Controller
             ])
             ->latest('updated_at')
             ->latest('id')
-            ->first();
+            ->first()
+            ?? (clone $requestQuery)
+                ->with(['latestPayment', 'certificate', 'blotter'])
+                ->where('type', ServiceRequest::TYPE_CERTIFICATE)
+                ->where('status', ServiceRequest::STATUS_COMPLETED)
+                ->whereHas('certificate', static fn ($q) => $q->whereNull('released_at'))
+                ->latest('updated_at')
+                ->latest('id')
+                ->first();
 
         $recentRequests = (clone $requestQuery)
             ->with(['latestPayment', 'certificate', 'blotter'])

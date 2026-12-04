@@ -95,6 +95,7 @@
                                         @if ($serviceRequest->certificate)
                                             <div class="cert-ref-sub">
                                                 <a href="{{ route('certificates.show', $serviceRequest->certificate) }}" class="cert-ref-badge" style="text-decoration: none;">#{{ $serviceRequest->certificate->controlNumber() }}</a>
+                                                <span class="cert-status-pill {{ $serviceRequest->certificate->isReleased() ? 'cert-status-released' : 'cert-status-pending' }}">{{ $serviceRequest->certificate->isReleased() ? 'Released' : 'For Pickup' }}</span>
                                             </div>
                                         @endif
                                     </td>

@@ -35,11 +35,19 @@ class HomeScreen extends StatelessWidget {
           title: r.title,
           subtitle: r.isAwaitingPayment
               ? 'Fee payable (${r.feeLabel}) · Ref #${r.referenceNumber}'
-              : 'Status: ${r.status} · ${formatShortDate(r.updatedAt ?? r.createdAt)}',
-          status: r.status,
+              : 'Status: ${r.displayStatus} · ${formatShortDate(r.updatedAt ?? r.createdAt)}',
+          status: r.displayStatus,
           icon: r.isCertificate ? Icons.description_outlined : Icons.gavel_rounded,
-          iconBg: AppColors.primarySoft,
-          iconColor: AppColors.primary,
+          iconBg: r.isForPickup
+              ? AppColors.infoSoft
+              : (r.isAwaitingPayment || r.status == 'Pending'
+                  ? AppColors.amberSoft
+                  : AppColors.primarySoft),
+          iconColor: r.isForPickup
+              ? AppColors.info
+              : (r.isAwaitingPayment || r.status == 'Pending'
+                  ? AppColors.amberDark
+                  : AppColors.primary),
           onTap: () {
             Navigator.of(context).pop();
             onOpenRequestDetail(r);
@@ -202,9 +210,11 @@ class HomeScreen extends StatelessWidget {
     final user = controller.user;
     final resident = user?.resident;
     final activeReq = dash?.activeRequest;
-    final activeCount =
-        (dash?.requestCounts['pending'] ?? 0) + (dash?.requestCounts['awaiting_payment'] ?? 0);
-    final hasAttention = activeCount > 0 || controller.incidents.any((i) => i.status != 'Resolved');
+    final forPickupCount = controller.requests.where((r) => r.isForPickup).length;
+    final activeCount = (dash?.requestCounts['pending'] ?? 0) +
+        (dash?.requestCounts['awaiting_payment'] ?? 0) +
+        forPickupCount;
+    final hasAttention = activeCount > 0 || controller.incidents.any((i) => i.status != 'Resolved' && i.status != 'Closed');
 
     return RefreshIndicator(
       color: AppColors.primary,
@@ -570,7 +580,7 @@ class _ActiveRequestCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              StatusBadge(label: request.status),
+              StatusBadge(label: request.displayStatus),
             ],
           ),
           const SizedBox(height: 5),
@@ -592,7 +602,11 @@ class _ActiveRequestCard extends StatelessWidget {
           Text(
             needsPay
                 ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
-                : 'Tap to view Digital QR Pass →',
+                : (request.isReleased
+                    ? 'Claimed at Window 2 · Tap to view receipt →'
+                    : (request.isForPickup
+                        ? 'Ready at Window 2 · Tap to view QR Pass →'
+                        : 'Tap to view Digital QR Pass →')),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppText.captionBold.copyWith(color: AppColors.primary),

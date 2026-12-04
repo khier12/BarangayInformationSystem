@@ -239,7 +239,7 @@ class StatusBadge extends StatelessWidget {
         StatusTone.success,
       'awaiting payment' || 'pending' || 'submitted' || 'in progress' || 'assigned' || 'staff review' =>
         StatusTone.warning,
-      'responding' || 'standard' || 'active' || 'ready to claim' => StatusTone.info,
+      'for pickup' || 'responding' || 'standard' || 'active' || 'ready to claim' => StatusTone.info,
       'declined' || 'cancelled' || 'expired' => StatusTone.danger,
       _ => StatusTone.neutral,
     };

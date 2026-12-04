@@ -104,7 +104,7 @@
                                 <strong>{{ $latestReviewedRequest->type === 'certificate' ? $latestReviewedRequest->certificate_type : 'Blotter report' }}</strong>
                                 <small>{{ \Illuminate\Support\Str::limit($latestReviewedRequest->response_note ?: ($latestReviewedRequest->status === 'Awaiting Payment' ? 'Request approved. Open it to view your payment options and instructions.' : ($latestReviewedRequest->status === 'Completed' ? 'Request completed. Open it for the next steps.' : 'Request declined. Open it for details.')), 130) }}</small>
                             </span>
-                            <x-request-status :status="$latestReviewedRequest->status" />
+                            <x-request-status :status="$latestReviewedRequest->displayStatus()" />
                             <i data-lucide="arrow-right" aria-hidden="true"></i>
                         </a>
                     @endif

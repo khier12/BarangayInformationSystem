@@ -288,6 +288,32 @@ void main() {
       'status': 'Completed',
       'progress_step': 3,
       'qr_payload': 'KAY-ANLOG|REQ-2026-0381',
+      'certificate': {
+        'id': 31,
+        'control_number': 'CERT-0031',
+        'is_released': false,
+      },
+    });
+
+    final req3 = ServiceRequestModel.fromJson({
+      'id': 12,
+      'reference_number': 'REQ-2026-0380',
+      'type': 'certificate',
+      'title': 'Certificate of Indigency',
+      'certificate_type': 'Certificate of Indigency',
+      'purpose': 'Medical',
+      'fee_amount': 0.0,
+      'fee_label': 'Free',
+      'status': 'Completed',
+      'progress_step': 3,
+      'qr_payload': 'KAY-ANLOG|REQ-2026-0380',
+      'certificate': {
+        'id': 30,
+        'control_number': 'CERT-0030',
+        'is_released': true,
+        'released_at': '2026-12-04T02:27:00Z',
+        'claimed_by': 'Kiervin Dixon',
+      },
     });
 
     final incident = IncidentReportModel.fromJson({
@@ -306,7 +332,7 @@ void main() {
 
     final controller = _TestProfileController(
       user,
-      fakeRequests: [req1, req2],
+      fakeRequests: [req1, req2, req3],
       fakeIncidents: [incident],
     );
 
@@ -325,6 +351,10 @@ void main() {
     expect(find.text('My Requests'), findsOneWidget);
     expect(find.text('Barangay Clearance'), findsOneWidget);
     expect(find.text('Certificate of Residency'), findsOneWidget);
+    expect(find.text('For Pickup (1)'), findsOneWidget);
+    expect(find.text('Released (1)'), findsOneWidget);
+    expect(find.text('For Pickup'), findsOneWidget);
+    expect(find.text('Released'), findsOneWidget);
 
     await tester.tap(find.text('Barangay Clearance'));
     await tester.pumpAndSettle();

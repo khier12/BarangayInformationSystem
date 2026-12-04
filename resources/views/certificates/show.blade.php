@@ -35,6 +35,11 @@
             overflow: visible !important;
             outline: none !important;
         }
+        .cert-workspace-layout {
+            display: block !important;
+            max-width: none !important;
+            margin: 0 !important;
+        }
     }
     .certificate-actions {
         display: flex;
@@ -63,18 +68,6 @@
     }
     .certificate-actions-print { display: flex; }
     .certificate-actions-print .button { gap: 8px; padding: 10px 20px; }
-    .certificate-preview-tools {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: .75rem;
-        margin-bottom: 1rem;
-    }
-    .certificate-preview-tools[hidden] { display: none; }
-    .certificate-preview-modes { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .certificate-preview-modes .button { font-size: .8rem; }
-    .certificate-preview-scale { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
     .certificate-preview-scroll {
         max-width: 100%;
         overflow-x: auto;
@@ -235,59 +228,12 @@
 @endsection
 
 @section('content')
-    <div class="cert-release-bar no-print {{ $certificate->isReleased() ? 'cert-release-bar-released' : 'cert-release-bar-pending' }}">
-        <div class="cert-release-info">
-            <div class="cert-release-heading">
-                <span class="cert-release-pill {{ $certificate->isReleased() ? 'cert-release-pill-released' : 'cert-release-pill-pending' }}">
-                    <i data-lucide="{{ $certificate->isReleased() ? 'badge-check' : 'clock' }}" aria-hidden="true"></i>
-                    {{ $certificate->isReleased() ? 'Already Released / Claimed' : 'For Pickup at Window 2' }}
-                </span>
-                <span class="cert-print-badge" data-certificate-print-count>
-                    <i data-lucide="printer" aria-hidden="true"></i>
-                    {{ $certificate->print_count > 0 ? 'Printed '.$certificate->print_count.'×' : 'Not printed yet' }}
-                </span>
-            </div>
-            @if ($certificate->isReleased())
-                <p class="cert-release-meta">
-                    Released on <strong>{{ $certificate->released_at->timezone('Asia/Manila')->format('M j, Y · g:i A') }}</strong>
-                    to <strong>{{ $certificate->claimed_by }}</strong>
-                    @if ($certificate->releaser)
-                        by <strong>{{ $certificate->releaser->name }}</strong>
-                    @endif
-                    — do not issue a duplicate physical copy for this control number.
-                </p>
-            @else
-                <p class="cert-release-meta">
-                    Control <strong>#{{ $certificate->controlNumber() }}</strong>@if ($certificate->serviceRequest) · Ref <strong>{{ $certificate->serviceRequest->referenceCode() }}</strong>@endif.
-                    Print the document, then mark it released once handed over to prevent duplicate claiming.
-                </p>
-            @endif
-        </div>
-        @if (! $certificate->isReleased())
-            <form method="POST" action="{{ route('certificates.release', $certificate) }}" class="cert-release-form">
-                @csrf
-                <label class="cert-release-field">
-                    <span>Claimed by</span>
-                    <input type="text" name="claimed_by" class="form-control" maxlength="150" value="{{ old('claimed_by', $certificate->resident?->full_name) }}" placeholder="Name of person claiming">
-                </label>
-                <button type="submit" class="button button-primary">
-                    <i data-lucide="check" aria-hidden="true"></i> Mark as released
-                </button>
-            </form>
-        @endif
-    </div>
-
-    <div class="certificate-preview" data-certificate-preview>
-        <div class="certificate-preview-tools no-print" data-certificate-preview-tools hidden>
-            <div class="certificate-preview-modes" role="group" aria-label="Certificate preview size">
-                <button type="button" class="button button-primary" data-certificate-preview-mode="fit" aria-pressed="true" aria-controls="certificate-preview-scroll">Fit to screen</button>
-                <button type="button" class="button button-outline" data-certificate-preview-mode="actual" aria-pressed="false" aria-controls="certificate-preview-scroll">Actual size</button>
-            </div>
-            <span class="certificate-preview-scale">Preview: <output data-certificate-preview-scale aria-live="polite">100%</output></span>
-        </div>
-    <div class="certificate-preview-scroll" id="certificate-preview-scroll" role="region" aria-label="Certificate preview" tabindex="0">
-    <div class="certificate-preview-page">
-    <div class="certificate-sheet">
+    <div class="cert-workspace-layout">
+        <div class="cert-workspace-document">
+            <div class="certificate-preview" data-certificate-preview>
+            <div class="certificate-preview-scroll" id="certificate-preview-scroll" role="region" aria-label="Certificate preview" tabindex="0">
+            <div class="certificate-preview-page">
+            <div class="certificate-sheet">
         <img class="cert-watermark" src="{{ asset('images/Logo_kay-anlog.jpg') }}" alt="" aria-hidden="true" width="313" height="318">
         <!-- Republic Letterhead -->
         <div class="cert-header">
@@ -367,5 +313,76 @@
     </div>
     </div>
     </div>
+    </div>
+        </div>
+
+        <aside class="cert-release-card no-print {{ $certificate->isReleased() ? 'cert-release-card-released' : 'cert-release-card-pending' }}" aria-label="Certificate release and print status">
+            <div class="cert-release-header">
+                <span class="cert-release-eyebrow">Release &amp; Print Status</span>
+                <span class="cert-release-pill {{ $certificate->isReleased() ? 'cert-release-pill-released' : 'cert-release-pill-pending' }}">
+                    <i data-lucide="{{ $certificate->isReleased() ? 'badge-check' : 'clock' }}" aria-hidden="true"></i>
+                    {{ $certificate->isReleased() ? 'Already Released / Claimed' : 'For Pickup · Window 2' }}
+                </span>
+                <div class="cert-release-identity">
+                    <span class="cert-release-code">#{{ $certificate->controlNumber() }}</span>
+                    @if ($certificate->serviceRequest)
+                        <a href="{{ route('service-requests.show', $certificate->serviceRequest) }}" class="cert-release-ref">
+                            <span>{{ $certificate->serviceRequest->referenceCode() }}</span>
+                            <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            <div class="cert-release-print-row">
+                <span class="cert-release-print-label">Print history</span>
+                <span class="cert-print-badge" data-certificate-print-count>
+                    <i data-lucide="printer" aria-hidden="true"></i>
+                    <span>{{ $certificate->print_count > 0 ? 'Printed '.$certificate->print_count.'×' : 'Not printed yet' }}</span>
+                </span>
+            </div>
+
+            @if ($certificate->isReleased())
+                <dl class="cert-release-audit">
+                    <div class="cert-release-audit-row">
+                        <dt><i data-lucide="user-round" aria-hidden="true"></i> Claimed by</dt>
+                        <dd>{{ $certificate->claimed_by }}</dd>
+                    </div>
+                    <div class="cert-release-audit-row">
+                        <dt><i data-lucide="calendar-clock" aria-hidden="true"></i> Released on</dt>
+                        <dd>{{ $certificate->released_at->timezone('Asia/Manila')->format('M j, Y · g:i A') }}</dd>
+                    </div>
+                    <div class="cert-release-audit-row">
+                        <dt><i data-lucide="badge-check" aria-hidden="true"></i> Released by</dt>
+                        <dd>{{ $certificate->releaser?->name ?? 'Barangay Staff' }}</dd>
+                    </div>
+                </dl>
+                <p class="cert-release-warning-note">
+                    <i data-lucide="shield-check" aria-hidden="true"></i>
+                    <span>One-time claim completed — do not release a duplicate copy for this control number.</span>
+                </p>
+            @else
+                <div class="cert-release-body">
+                    <div class="cert-release-copy">
+                        <strong>Hand over at Window 2</strong>
+                        <p>Print the document, then record the claimant below to lock this pickup pass.</p>
+                    </div>
+                    <form method="POST" action="{{ route('certificates.release', $certificate) }}" class="cert-release-form">
+                        @csrf
+                        <div class="cert-release-input-wrap">
+                            <label for="claimed_by">Claimed by</label>
+                            <div class="cert-release-input-box">
+                                <i data-lucide="user-round" aria-hidden="true"></i>
+                                <input id="claimed_by" type="text" name="claimed_by" maxlength="150" value="{{ old('claimed_by', $certificate->resident?->full_name) }}" placeholder="Resident or representative name">
+                            </div>
+                        </div>
+                        <button type="submit" class="button button-primary cert-release-submit">
+                            <i data-lucide="check" aria-hidden="true"></i>
+                            <span>Mark as released</span>
+                        </button>
+                    </form>
+                </div>
+            @endif
+        </aside>
     </div>
 @endsection

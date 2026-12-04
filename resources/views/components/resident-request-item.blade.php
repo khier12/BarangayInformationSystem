@@ -8,7 +8,7 @@
         <span class="resident-request-date">{{ $serviceRequest->reviewed_at ? 'Reviewed '.$serviceRequest->reviewed_at->timezone('Asia/Manila')->format('M j, Y') : 'Submitted '.$serviceRequest->created_at->timezone('Asia/Manila')->format('M j, Y') }}@if ($serviceRequest->response_note)<span class="resident-response-indicator"><i data-lucide="messages-square" aria-hidden="true"></i> Staff response</span>@endif</span>
     </span>
     <span class="resident-request-trailing">
-        <x-request-status :status="$serviceRequest->status" />
+        <x-request-status :status="$serviceRequest->displayStatus()" />
         <span class="resident-request-open">View details <i data-lucide="arrow-right" aria-hidden="true"></i></span>
     </span>
 </a>

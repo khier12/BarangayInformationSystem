@@ -78,4 +78,29 @@ class ServiceRequest extends Model
 
         return $prefix.'-'.$year.'-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
     }
+
+    public function isForPickup(): bool
+    {
+        return $this->type === self::TYPE_CERTIFICATE
+            && $this->status === self::STATUS_COMPLETED
+            && $this->certificate !== null
+            && ! $this->certificate->isReleased();
+    }
+
+    public function isReleased(): bool
+    {
+        return $this->type === self::TYPE_CERTIFICATE
+            && $this->status === self::STATUS_COMPLETED
+            && $this->certificate !== null
+            && $this->certificate->isReleased();
+    }
+
+    public function displayStatus(): string
+    {
+        if ($this->type === self::TYPE_CERTIFICATE && $this->status === self::STATUS_COMPLETED && $this->certificate !== null) {
+            return $this->certificate->isReleased() ? 'Released' : 'For Pickup';
+        }
+
+        return $this->status;
+    }
 }

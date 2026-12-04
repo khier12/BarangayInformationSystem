@@ -296,6 +296,19 @@ class ServiceRequestModel {
 
   bool get isCertificate => type == 'certificate';
   bool get isAwaitingPayment => status == 'Awaiting Payment' && isCertificate && feeAmount > 0;
+  bool get isForPickup =>
+      isCertificate && status == 'Completed' && certificateId != null && !certificateReleased;
+  bool get isReleased => isCertificate && status == 'Completed' && certificateReleased;
+
+  /// Human-friendly status shown on badges so residents immediately know
+  /// whether an issued certificate is still waiting for pickup or already claimed.
+  String get displayStatus {
+    if (isCertificate && status == 'Completed') {
+      if (certificateReleased) return 'Released';
+      if (certificateId != null) return 'For Pickup';
+    }
+    return status;
+  }
 
   factory ServiceRequestModel.fromJson(Map<String, dynamic> json) {
     final certMap = json['certificate'] is Map<String, dynamic>

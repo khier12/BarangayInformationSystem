@@ -18,7 +18,7 @@
             data-live-signature="{{ $staffLiveSignature }}"
         @endif>
         <x-workspace.page-header :title="$serviceRequest->type === 'certificate' ? $serviceRequest->certificate_type : 'Blotter report'" :description="'Request #'.str_pad($serviceRequest->id, 5, '0', STR_PAD_LEFT).' · Submitted '.$serviceRequest->created_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A')" :icon="$serviceRequest->type === 'certificate' ? 'files' : 'notebook-pen'">
-            <x-slot:status><x-request-status :status="$serviceRequest->status" /></x-slot:status>
+            <x-slot:status><x-request-status :status="$serviceRequest->displayStatus()" /></x-slot:status>
         </x-workspace.page-header>
 
         <div class="staff-request-detail-grid">
