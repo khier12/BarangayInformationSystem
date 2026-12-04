@@ -356,14 +356,15 @@ class _RequestsScreenState extends State<RequestsScreen> {
     }
     if (_filter == 'All' || _filter == 'Incidents') {
       for (final inc in incidents) {
+        final incResolved = inc.status == 'Resolved' || inc.status == 'Closed';
         historyEntries.add(
           _HistoryEntry(
             title: inc.categoryLabel,
             subtitle: '#${inc.referenceNumber} · ${formatCompactDate(inc.createdAt)}',
             status: inc.status,
             icon: _incidentIcon(inc.category),
-            iconBg: AppColors.dangerSoft,
-            iconColor: AppColors.danger,
+            iconBg: incResolved ? AppColors.primarySoft : AppColors.dangerSoft,
+            iconColor: incResolved ? AppColors.primary : AppColors.danger,
             sortDate: inc.createdAt ?? DateTime(2000),
             onTap: () => _openIncidentDetail(inc),
           ),
@@ -656,19 +657,25 @@ class _FeaturedStepperCard extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            'Ref #${request.referenceNumber} · ${formatShortDate(request.createdAt)}',
+            'Ref #${request.referenceNumber} · ${formatCompactDate(request.createdAt)}',
             style: AppText.caption,
           ),
           const SizedBox(height: 16),
           _ProgressStepper(
             step: step,
-            readyLabel: request.status == 'Completed' ? 'Released' : 'Ready',
+            middleLabel: needsPay ? 'Payment' : 'Review',
+            readyLabel: request.status == 'Completed'
+                ? (request.isCertificate ? 'Issued' : 'Recorded')
+                : (request.status == 'Declined' ? 'Declined' : 'Ready'),
+            declined: request.status == 'Declined',
           ),
           const SizedBox(height: 14),
           Text(
             needsPay
                 ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
-                : 'Tap to view Digital QR Pass →',
+                : (request.certificateControlNumber != null
+                    ? 'Tap to view Digital QR Pass (#${request.certificateControlNumber!}) →'
+                    : 'Tap to view Digital QR Pass →'),
             style: AppText.captionBold.copyWith(color: AppColors.primary),
           ),
         ],
@@ -679,17 +686,25 @@ class _FeaturedStepperCard extends StatelessWidget {
 
 /// Clean connected 3-step visual progress indicator.
 class _ProgressStepper extends StatelessWidget {
-  const _ProgressStepper({required this.step, this.readyLabel = 'Ready'});
+  const _ProgressStepper({
+    required this.step,
+    this.middleLabel = 'Review',
+    this.readyLabel = 'Ready',
+    this.declined = false,
+  });
 
   final int step;
+  final String middleLabel;
   final String readyLabel;
+  final bool declined;
 
   @override
   Widget build(BuildContext context) {
     Widget node(int index, String label) {
-      final completed = step > index || (index == 3 && step >= 3);
-      final current = step == index && !completed;
-      final active = completed || current;
+      final isDeclinedNode = declined && index == 3;
+      final completed = !declined && (step > index || (index == 3 && step >= 3));
+      final current = !declined && step == index && !completed;
+      final active = completed || current || (declined && index == 1);
 
       return Column(
         children: [
@@ -697,24 +712,30 @@ class _ProgressStepper extends StatelessWidget {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: completed
-                  ? AppColors.primary
-                  : (current ? AppColors.primarySoft : AppColors.surfaceMuted),
+              color: isDeclinedNode
+                  ? AppColors.danger
+                  : (completed
+                      ? AppColors.primary
+                      : (current ? AppColors.primarySoft : AppColors.surfaceMuted)),
               shape: BoxShape.circle,
               border: Border.all(
-                color: active ? AppColors.primary : AppColors.border,
+                color: isDeclinedNode
+                    ? AppColors.danger
+                    : (active ? AppColors.primary : AppColors.border),
                 width: current ? 1.8 : 1.2,
               ),
             ),
             child: Center(
-              child: completed
-                  ? const Icon(Icons.check_rounded, size: 14, color: AppColors.onDark)
-                  : Text(
-                      '$index',
-                      style: AppText.badge.copyWith(
-                        color: active ? AppColors.primary : AppColors.muted,
-                      ),
-                    ),
+              child: isDeclinedNode
+                  ? const Icon(Icons.close_rounded, size: 14, color: AppColors.onDark)
+                  : (completed
+                      ? const Icon(Icons.check_rounded, size: 14, color: AppColors.onDark)
+                      : Text(
+                          '$index',
+                          style: AppText.badge.copyWith(
+                            color: active ? AppColors.primary : AppColors.muted,
+                          ),
+                        )),
             ),
           ),
           const SizedBox(height: 5),
@@ -722,8 +743,10 @@ class _ProgressStepper extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: AppText.badge.copyWith(
-              color: active ? AppColors.ink : AppColors.muted,
-              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              color: isDeclinedNode
+                  ? AppColors.danger
+                  : (active ? AppColors.ink : AppColors.muted),
+              fontWeight: active || isDeclinedNode ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
         ],
@@ -748,9 +771,9 @@ class _ProgressStepper extends StatelessWidget {
     return Row(
       children: [
         node(1, 'Submitted'),
-        connector(step >= 2),
-        node(2, 'Review'),
-        connector(step >= 3),
+        connector(!declined && step >= 2),
+        node(2, middleLabel),
+        connector(!declined && step >= 3),
         node(3, readyLabel),
       ],
     );
@@ -1143,7 +1166,11 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: _ProgressStepper(
               step: current.progressStep,
-              readyLabel: current.status == 'Completed' ? 'Released' : 'Ready',
+              middleLabel: current.isAwaitingPayment ? 'Payment' : 'Review',
+              readyLabel: current.status == 'Completed'
+                  ? (current.isCertificate ? 'Issued' : 'Recorded')
+                  : (current.status == 'Declined' ? 'Declined' : 'Ready'),
+              declined: current.status == 'Declined',
             ),
           ),
           const SizedBox(height: 14),
