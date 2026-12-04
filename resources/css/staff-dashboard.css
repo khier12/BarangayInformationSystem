@@ -73,19 +73,38 @@
 .overview-chart-column-current .overview-chart-bar > span { color: var(--accent); }
 .overview-chart-month { width: 100%; padding-top: .55rem; background: var(--surface); color: var(--muted-soft); font-size: .71rem; text-align: center; }
 .overview-chart figcaption { grid-column: 1 / -1; margin-top: .35rem; color: var(--muted-soft); font-size: .7rem; line-height: 1.55; }
-.overview-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; min-height: 1.4rem; margin-left: .3rem; padding-inline: .4rem; border-radius: .4rem; background: var(--warning-soft); color: var(--warning); font-size: .72rem; vertical-align: middle; }
-.overview-queue-list { flex: 1; padding: .65rem 1.3rem; }
-.overview-queue-item { display: flex; align-items: center; gap: .75rem; min-width: 0; padding: 1rem 0; border-bottom: 1px solid var(--line); }
-.overview-queue-item:last-child { border-bottom: 0; }
-.overview-queue-item:hover .overview-queue-copy strong { color: var(--accent-hover); text-decoration: underline; }
+.overview-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 1.4rem; margin-left: .35rem; padding-inline: .45rem; border-radius: 99px; background: var(--warning-soft); color: var(--warning); font-size: .72rem; font-weight: 750; vertical-align: middle; }
+.overview-queue-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; padding: .95rem 1.35rem .2rem; }
+.overview-queue-pill { display: flex; align-items: center; gap: .45rem; padding: .52rem .75rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface-soft); color: var(--muted); font-size: .73rem; font-weight: 600; transition: border-color .15s, background-color .15s; }
+.overview-queue-pill:hover { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
+.overview-queue-pill strong { margin-left: auto; color: var(--ink); font-size: .82rem; font-weight: 760; }
+.overview-queue-pill-dot { width: .48rem; height: .48rem; border-radius: 50%; flex: none; }
+.overview-queue-pill-pending .overview-queue-pill-dot { background: var(--warning); }
+.overview-queue-pill-payment .overview-queue-pill-dot { background: var(--info); }
+.overview-queue-list { display: flex; flex-direction: column; flex: 1; gap: .55rem; padding: .85rem 1.35rem 1rem; }
+.overview-queue-divider { padding: .35rem .15rem .05rem; color: var(--muted-soft); font-size: .68rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.overview-queue-item { display: flex; align-items: center; gap: .75rem; min-width: 0; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.overview-queue-item:hover { border-color: var(--success-line); background: var(--surface-soft); box-shadow: 0 4px 12px rgb(15 47 40 / 5%); }
+.overview-queue-item:hover .overview-queue-copy strong { color: var(--accent-hover); }
 .overview-list-icon { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; flex: none; border-radius: .65rem; background: var(--accent-soft); color: var(--accent); }
 .overview-list-icon svg { width: 1.1rem; height: 1.1rem; }
 .overview-list-icon-amber { color: var(--warning); background: var(--warning-soft); }
+.overview-list-icon-info { color: var(--info); background: var(--info-soft); }
 .overview-queue-copy { flex: 1; min-width: 0; }
-.overview-queue-copy strong { display: block; color: var(--accent-active); font-size: .81rem; font-weight: 680; line-height: 1.35; overflow-wrap: anywhere; }
-.overview-queue-copy > span { display: block; color: var(--muted-soft); font-size: .75rem; margin-top: .15rem; overflow-wrap: anywhere; }
-.overview-queue-copy small { display: block; margin-top: .25rem; color: var(--muted-soft); font-size: .7rem; }
-.overview-queue-item > svg { width: .9rem; height: .9rem; color: var(--muted); }
+.overview-queue-title-row { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.overview-queue-copy strong { color: var(--ink); font-size: .82rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.overview-queue-fee { display: inline-flex; align-items: center; padding: .1rem .42rem; border-radius: .35rem; background: var(--accent-soft); color: var(--accent); font-size: .67rem; font-weight: 720; line-height: 1.3; }
+.overview-queue-resident { display: block; color: var(--muted); font-size: .74rem; margin-top: .18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overview-queue-copy small { display: block; margin-top: .22rem; color: var(--muted-soft); font-size: .69rem; }
+.overview-queue-cta { display: inline-flex; align-items: center; gap: .2rem; flex: none; padding: .34rem .58rem; border-radius: .5rem; background: var(--accent-soft); color: var(--accent); font-size: .71rem; font-weight: 720; white-space: nowrap; transition: background-color .15s, color .15s; }
+.overview-queue-cta svg { width: .85rem; height: .85rem; }
+.overview-queue-item:hover .overview-queue-cta { background: var(--accent); color: var(--surface); }
+.overview-queue-cta-amber { background: var(--warning-soft); color: var(--warning); }
+.overview-queue-item:hover .overview-queue-cta-amber { background: var(--warning); color: var(--surface); }
+.overview-queue-cta-info { background: var(--info-soft); color: var(--info); }
+.overview-queue-item:hover .overview-queue-cta-info { background: var(--info); color: var(--surface); }
+.overview-queue-live-note { display: flex; align-items: center; gap: .55rem; margin-top: auto; padding: .68rem .85rem; border: 1px dashed var(--line-strong); border-radius: .65rem; background: var(--surface-soft); color: var(--muted); font-size: .71rem; line-height: 1.4; }
+.overview-live-dot { width: .48rem; height: .48rem; flex: none; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px var(--accent-soft); }
 .overview-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 17rem; height: 100%; padding: 1.5rem 1rem; text-align: center; }
 .overview-empty > span { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: .8rem; border-radius: 1rem; color: var(--accent); background: var(--accent-soft); }
 .staff-overview .overview-empty h3 { font-size: .96rem; }

@@ -261,6 +261,8 @@ class ServiceRequestModel {
     this.createdAt,
     this.updatedAt,
     required this.qrPayload,
+    this.certificateId,
+    this.certificateControlNumber,
     this.latestPayment,
   });
 
@@ -282,12 +284,21 @@ class ServiceRequestModel {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final String qrPayload;
+  final int? certificateId;
+  final String? certificateControlNumber;
   final PaymentModel? latestPayment;
 
   bool get isCertificate => type == 'certificate';
   bool get isAwaitingPayment => status == 'Awaiting Payment' && isCertificate && feeAmount > 0;
 
   factory ServiceRequestModel.fromJson(Map<String, dynamic> json) {
+    final certMap = json['certificate'] is Map<String, dynamic>
+        ? json['certificate'] as Map<String, dynamic>
+        : null;
+    final certId = (certMap?['id'] as num?)?.toInt();
+    final certControl = (certMap?['control_number'] as String?) ??
+        (certId != null ? 'CERT-${certId.toString().padLeft(4, '0')}' : null);
+
     return ServiceRequestModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
       referenceNumber: (json['reference_number'] as String?) ?? '',
@@ -307,6 +318,8 @@ class ServiceRequestModel {
       createdAt: json['created_at'] is String ? DateTime.tryParse(json['created_at'] as String) : null,
       updatedAt: json['updated_at'] is String ? DateTime.tryParse(json['updated_at'] as String) : null,
       qrPayload: (json['qr_payload'] as String?) ?? '',
+      certificateId: certId,
+      certificateControlNumber: certControl,
       latestPayment: json['latest_payment'] is Map<String, dynamic>
           ? PaymentModel.fromJson(json['latest_payment'] as Map<String, dynamic>)
           : null,

@@ -35,9 +35,13 @@ class DashboardController extends Controller
         ];
         $totalServiceRequestCount = array_sum($requestCounts);
         $pendingServiceRequestCount = $requestCounts[ServiceRequest::STATUS_PENDING];
+        $awaitingPaymentCount = $requestCounts[ServiceRequest::STATUS_AWAITING_PAYMENT];
         $pendingRequests = ServiceRequest::query()->with('resident')
             ->where('status', ServiceRequest::STATUS_PENDING)
             ->oldest()->orderBy('id')->limit(4)->get();
+        $awaitingPaymentRequests = ServiceRequest::query()->with(['resident', 'latestPayment'])
+            ->where('status', ServiceRequest::STATUS_AWAITING_PAYMENT)
+            ->oldest('updated_at')->orderBy('id')->limit(3)->get();
         $certificateActivity = $this->certificateActivity();
 
         $recentCertificates = Certificate::with('resident')->whereDate('date_issued', '<=', today('Asia/Manila')->toDateString())
@@ -54,9 +58,11 @@ class DashboardController extends Controller
             'totalBlotterCount',
             'officialCount',
             'pendingServiceRequestCount',
+            'awaitingPaymentCount',
             'totalServiceRequestCount',
             'requestCounts',
             'pendingRequests',
+            'awaitingPaymentRequests',
             'certificateActivity',
             'recentCertificates',
             'recentBlotters',

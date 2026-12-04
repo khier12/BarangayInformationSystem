@@ -65,6 +65,7 @@ class ServiceRequestResource extends JsonResource
             ] : null,
             'certificate' => $certificate !== null ? [
                 'id' => $certificate->id,
+                'control_number' => $certificate->controlNumber(),
                 'certificate_type' => $certificate->certificate_type,
                 'date_issued' => $certificate->date_issued?->toDateString(),
             ] : null,

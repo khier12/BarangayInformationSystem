@@ -8,6 +8,7 @@ use App\Models\Official;
 use App\Models\Resident;
 use App\Models\ServiceRequest;
 use App\Support\CertificateFees;
+use App\Support\PickupPassParser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,20 +26,44 @@ class CertificateController extends Controller
             'type' => 'nullable|string|max:255',
         ]);
 
-        $query = Certificate::with('resident');
+        $query = Certificate::with(['resident', 'serviceRequest.latestPayment']);
 
         if ($request->filled('search')) {
-            $terms = preg_split('/\s+/', trim($filters['search']));
+            $rawSearch = trim($filters['search']);
+            $parsed = PickupPassParser::parse($rawSearch);
 
-            foreach ($terms as $term) {
-                $query->where(function (Builder $certificateQuery) use ($term): void {
-                    $certificateQuery->where('certificate_type', 'like', "%{$term}%")
-                        ->orWhere('purpose', 'like', "%{$term}%")
-                        ->orWhereHas('resident', function (Builder $residentQuery) use ($term): void {
-                            $residentQuery->where('first_name', 'like', "%{$term}%")
-                                ->orWhere('middle_name', 'like', "%{$term}%")
-                                ->orWhere('last_name', 'like', "%{$term}%");
-                        });
+            if ($parsed['certificate_id'] !== null) {
+                $query->whereKey($parsed['certificate_id']);
+            } elseif ($parsed['request_id'] !== null) {
+                $query->whereHas('serviceRequest', function (Builder $reqQuery) use ($parsed): void {
+                    $reqQuery->whereKey($parsed['request_id']);
+                });
+            } else {
+                $query->where(function (Builder $outer) use ($rawSearch, $parsed): void {
+                    if ($parsed['numeric_id'] !== null) {
+                        $outer->orWhereKey($parsed['numeric_id'])
+                            ->orWhereHas('serviceRequest', fn (Builder $q) => $q->whereKey($parsed['numeric_id']));
+                    }
+
+                    $outer->orWhereHas('serviceRequest.payments', function (Builder $payQuery) use ($rawSearch): void {
+                        $payQuery->where('receipt_number', 'like', "%{$rawSearch}%")
+                            ->orWhere('provider_reference', 'like', "%{$rawSearch}%");
+                    });
+
+                    $outer->orWhere(function (Builder $textQuery) use ($rawSearch): void {
+                        $terms = preg_split('/\s+/', $rawSearch) ?: [];
+                        foreach ($terms as $term) {
+                            $textQuery->where(function (Builder $certificateQuery) use ($term): void {
+                                $certificateQuery->where('certificate_type', 'like', "%{$term}%")
+                                    ->orWhere('purpose', 'like', "%{$term}%")
+                                    ->orWhereHas('resident', function (Builder $residentQuery) use ($term): void {
+                                        $residentQuery->where('first_name', 'like', "%{$term}%")
+                                            ->orWhere('middle_name', 'like', "%{$term}%")
+                                            ->orWhere('last_name', 'like', "%{$term}%");
+                                    });
+                            });
+                        }
+                    });
                 });
             }
         }
@@ -47,7 +72,7 @@ class CertificateController extends Controller
             $query->where('certificate_type', $filters['type']);
         }
 
-        $certificates = $query->latest('date_issued')->paginate(10)->withQueryString();
+        $certificates = $query->latest('date_issued')->latest('id')->paginate(10)->withQueryString();
         $residents = Resident::orderBy('last_name')->get();
         $selectedResidentId = $request->query('resident_id');
         $certificateFees = CertificateFees::rates();

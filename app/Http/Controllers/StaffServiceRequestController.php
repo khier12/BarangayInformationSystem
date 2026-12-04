@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ReviewServiceRequest;
 use App\Models\Blotter;
 use App\Models\Certificate;
+use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Support\CertificateFees;
 use App\Support\LiveSignatures;
+use App\Support\PickupPassParser;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,8 +23,10 @@ class StaffServiceRequestController extends Controller
     {
         $filters = $request->validate([
             'status' => 'nullable|in:Pending,Awaiting Payment,Completed,Declined',
+            'search' => 'nullable|string|max:255',
         ]);
         $status = $filters['status'] ?? ServiceRequest::STATUS_PENDING;
+        $search = trim($filters['search'] ?? '');
 
         $totals = ServiceRequest::query()
             ->selectRaw('status, COUNT(*) as total')
@@ -35,16 +40,150 @@ class StaffServiceRequestController extends Controller
             ServiceRequest::STATUS_DECLINED => (int) ($totals[ServiceRequest::STATUS_DECLINED] ?? 0),
         ];
 
-        $requests = ServiceRequest::query()
-            ->with('resident')
-            ->where('status', $status)
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
+        $query = ServiceRequest::query()->with(['resident', 'certificate', 'latestPayment']);
+
+        if ($search !== '') {
+            $parsed = PickupPassParser::parse($search);
+            $query->where(function (Builder $outer) use ($search, $parsed): void {
+                if ($parsed['request_id'] !== null) {
+                    $outer->orWhereKey($parsed['request_id']);
+                }
+                if ($parsed['certificate_id'] !== null) {
+                    $outer->orWhere('certificate_id', $parsed['certificate_id']);
+                }
+                if ($parsed['numeric_id'] !== null) {
+                    $outer->orWhereKey($parsed['numeric_id'])
+                        ->orWhere('certificate_id', $parsed['numeric_id']);
+                }
+
+                $outer->orWhere('certificate_type', 'like', "%{$search}%")
+                    ->orWhere('purpose', 'like', "%{$search}%")
+                    ->orWhereHas('payments', function (Builder $payQuery) use ($search): void {
+                        $payQuery->where('receipt_number', 'like', "%{$search}%")
+                            ->orWhere('provider_reference', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('resident', function (Builder $resQuery) use ($search): void {
+                        $terms = preg_split('/\s+/', $search) ?: [];
+                        foreach ($terms as $term) {
+                            $resQuery->where(function (Builder $nameQuery) use ($term): void {
+                                $nameQuery->where('first_name', 'like', "%{$term}%")
+                                    ->orWhere('middle_name', 'like', "%{$term}%")
+                                    ->orWhere('last_name', 'like', "%{$term}%");
+                            });
+                        }
+                    });
+            });
+        } else {
+            $query->where('status', $status);
+        }
+
+        $requests = $query->latest()->paginate(10)->withQueryString();
 
         $liveSignature = LiveSignatures::staffServiceRequests();
 
-        return view('service-requests.staff.index', compact('requests', 'status', 'statusCounts', 'liveSignature'));
+        return view('service-requests.staff.index', compact('requests', 'status', 'statusCounts', 'search', 'liveSignature'));
+    }
+
+    public function verifyPickupPass(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => 'required|string|max:255',
+        ]);
+
+        $parsed = PickupPassParser::parse($validated['code']);
+        $raw = $parsed['raw'];
+        $serviceRequest = null;
+        $certificate = null;
+
+        if ($parsed['request_id'] !== null) {
+            $serviceRequest = ServiceRequest::query()
+                ->with(['resident', 'certificate', 'latestPayment'])
+                ->find($parsed['request_id']);
+        } elseif ($parsed['certificate_id'] !== null) {
+            $certificate = Certificate::query()
+                ->with(['resident', 'serviceRequest.latestPayment'])
+                ->find($parsed['certificate_id']);
+            $serviceRequest = $certificate?->serviceRequest;
+        } elseif ($parsed['numeric_id'] !== null) {
+            $serviceRequest = ServiceRequest::query()
+                ->with(['resident', 'certificate', 'latestPayment'])
+                ->find($parsed['numeric_id']);
+            if ($serviceRequest === null) {
+                $certificate = Certificate::query()
+                    ->with(['resident', 'serviceRequest.latestPayment'])
+                    ->find($parsed['numeric_id']);
+                $serviceRequest = $certificate?->serviceRequest;
+            }
+        } else {
+            $payment = Payment::query()
+                ->with(['serviceRequest.resident', 'serviceRequest.certificate', 'serviceRequest.latestPayment'])
+                ->where('receipt_number', $raw)
+                ->orWhere('provider_reference', $raw)
+                ->latest('id')
+                ->first();
+            $serviceRequest = $payment?->serviceRequest;
+        }
+
+        if ($serviceRequest !== null) {
+            $certificate ??= $serviceRequest->certificate;
+            $payment = $serviceRequest->latestPayment;
+            $feeAmount = (float) ($serviceRequest->fee_amount ?? 0);
+
+            return response()->json([
+                'found' => true,
+                'kind' => 'service_request',
+                'request_id' => $serviceRequest->id,
+                'request_reference' => $serviceRequest->referenceCode(),
+                'certificate_control' => $certificate ? '#'.$certificate->controlNumber() : null,
+                'status' => $serviceRequest->status,
+                'document_type' => $serviceRequest->type === ServiceRequest::TYPE_CERTIFICATE
+                    ? ($serviceRequest->certificate_type ?? 'Barangay Certificate')
+                    : 'Blotter report',
+                'purpose' => $serviceRequest->type === ServiceRequest::TYPE_CERTIFICATE
+                    ? $serviceRequest->purpose
+                    : $serviceRequest->incident,
+                'resident_name' => $serviceRequest->resident?->full_name ?? 'Resident record unavailable',
+                'resident_address' => $serviceRequest->resident?->address ?? 'Barangay Kay-Anlog',
+                'fee_label' => $feeAmount > 0 ? '₱'.number_format($feeAmount, 2) : 'Free',
+                'payment_method' => $payment
+                    ? ($payment->provider === Payment::PROVIDER_CASH ? 'Cash at Barangay Hall' : 'PayPal')
+                    : ($feeAmount > 0 ? 'Not selected yet' : 'Free'),
+                'payment_status' => $payment ? ucfirst($payment->status) : ($feeAmount > 0 ? 'Unpaid' : 'Not required'),
+                'receipt_number' => $payment?->receipt_number,
+                'paid_at' => $payment?->paid_at?->timezone('Asia/Manila')->format('M j, Y · g:i A'),
+                'date_issued' => $certificate?->date_issued?->format('M j, Y'),
+                'certificate_url' => $certificate ? route('certificates.show', $certificate) : null,
+                'request_url' => route('service-requests.show', $serviceRequest),
+            ]);
+        }
+
+        if ($certificate !== null) {
+            return response()->json([
+                'found' => true,
+                'kind' => 'certificate',
+                'request_id' => null,
+                'request_reference' => 'Walk-in Issuance',
+                'certificate_control' => '#'.$certificate->controlNumber(),
+                'status' => 'Issued',
+                'document_type' => $certificate->certificate_type,
+                'purpose' => $certificate->purpose,
+                'resident_name' => $certificate->resident?->full_name ?? 'Resident record unavailable',
+                'resident_address' => $certificate->resident?->address ?? 'Barangay Kay-Anlog',
+                'fee_label' => (float) $certificate->fee > 0 ? '₱'.number_format((float) $certificate->fee, 2) : 'Free',
+                'payment_method' => 'Walk-in / Counter',
+                'payment_status' => 'Issued',
+                'receipt_number' => null,
+                'paid_at' => null,
+                'date_issued' => $certificate->date_issued?->format('M j, Y'),
+                'certificate_url' => route('certificates.show', $certificate),
+                'request_url' => null,
+            ]);
+        }
+
+        return response()->json([
+            'found' => false,
+            'message' => 'No matching request, certificate, or receipt was found for "'.$raw.'".',
+        ]);
     }
 
     public function indexLiveStatus(): JsonResponse

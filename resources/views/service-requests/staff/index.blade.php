@@ -11,13 +11,19 @@
         data-live-target="staff-requests-list"
         data-live-refresh="{{ route('service-requests.live-status.index') }}"
         data-live-signature="{{ $liveSignature }}">
-        <x-workspace.page-header title="Resident requests" description="Review document requests and blotter reports submitted by residents." icon="inbox" />
+        <x-workspace.page-header title="Resident requests" description="Review document requests and blotter reports submitted by residents." icon="inbox">
+            <x-slot:actions>
+                <button type="button" class="button-outline" data-pickup-pass-trigger aria-haspopup="dialog" aria-controls="pickup-pass-dialog">
+                    <i data-lucide="qr-code" aria-hidden="true"></i> Verify pickup pass
+                </button>
+            </x-slot:actions>
+        </x-workspace.page-header>
 
         <nav class="staff-request-statuses" aria-label="Filter resident requests by status">
             @foreach ($statusCounts as $requestStatus => $count)
                 <a href="{{ route('service-requests.index', ['status' => $requestStatus]) }}"
                     class="staff-request-status staff-request-status-{{ \Illuminate\Support\Str::slug($requestStatus) }}"
-                    @if ($status === $requestStatus) aria-current="page" @endif>
+                    @if ($search === '' && $status === $requestStatus) aria-current="page" @endif>
                     <span class="staff-request-status-icon"><i data-lucide="{{ $requestStatus === 'Pending' ? 'clock' : ($requestStatus === 'Awaiting Payment' ? 'qr-code' : ($requestStatus === 'Completed' ? 'badge-check' : 'x')) }}" aria-hidden="true"></i></span>
                     <span class="staff-request-status-label">{{ $requestStatus }}</span>
                     <strong>{{ number_format($count) }}</strong>
@@ -25,12 +31,31 @@
             @endforeach
         </nav>
 
-        <section class="staff-requests-panel" aria-label="{{ $status }} resident requests">
+        <div class="search-filter-card" style="margin-bottom: 1rem;">
+            <form method="GET" action="{{ route('service-requests.index') }}" class="search-filter-form">
+                <div class="search-input-group">
+                    <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+                    <input type="search" name="search" value="{{ $search }}" placeholder="Search REQ-2026-0015, #CERT-0021, receipt #, resident name, or scan QR..." aria-label="Search resident requests">
+                </div>
+                <button type="submit" class="search-button-primary">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <span>Search</span>
+                </button>
+                @if ($search !== '')
+                    <a href="{{ route('service-requests.index', ['status' => $status]) }}" class="search-button-reset">
+                        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                        <span>Reset</span>
+                    </a>
+                @endif
+            </form>
+        </div>
+
+        <section class="staff-requests-panel" aria-label="{{ $search !== '' ? 'Matching' : $status }} resident requests">
             <div class="staff-requests-panel-heading">
                 <div>
-                    <h2>{{ $status }} requests</h2>
+                    <h2>{{ $search !== '' ? 'Search results for "'.$search.'"' : $status.' requests' }}</h2>
                     @if ($requests->isNotEmpty())
-                        <p>Most recently submitted first</p>
+                        <p>{{ $search !== '' ? 'Showing matches across all request statuses' : 'Most recently submitted first' }}</p>
                     @endif
                 </div>
             </div>
@@ -65,7 +90,14 @@
                         <tbody>
                             @foreach ($requests as $serviceRequest)
                                 <tr>
-                                    <td class="staff-request-reference">#{{ str_pad($serviceRequest->id, 5, '0', STR_PAD_LEFT) }}</td>
+                                    <td class="staff-request-reference">
+                                        <div>{{ $serviceRequest->referenceCode() }}</div>
+                                        @if ($serviceRequest->certificate)
+                                            <div class="cert-ref-sub">
+                                                <a href="{{ route('certificates.show', $serviceRequest->certificate) }}" class="cert-ref-badge" style="text-decoration: none;">#{{ $serviceRequest->certificate->controlNumber() }}</a>
+                                            </div>
+                                        @endif
+                                    </td>
                                     <td class="staff-request-resident">{{ $serviceRequest->resident?->full_name ?? 'Resident record unavailable' }}</td>
                                     <td class="staff-request-document">
                                         <span class="staff-request-document-icon"><i data-lucide="{{ $serviceRequest->type === 'certificate' ? 'files' : 'notebook-pen' }}" aria-hidden="true"></i></span>

@@ -13,7 +13,12 @@
 @section('content')
     <x-workspace.page-header title="Certificates" description="Issue and print official barangay documents for registered residents." icon="files">
         <x-slot:actions>
-            <a href="{{ route('certificates.create') }}" class="button button-primary" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="certificate-create-dialog"><i data-lucide="file-plus" aria-hidden="true"></i> Issue certificate</a>
+            <div class="staff-header-actions">
+                <button type="button" class="button-outline" data-pickup-pass-trigger aria-haspopup="dialog" aria-controls="pickup-pass-dialog">
+                    <i data-lucide="qr-code" aria-hidden="true"></i> Verify pickup pass
+                </button>
+                <a href="{{ route('certificates.create') }}" class="button button-primary" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="certificate-create-dialog"><i data-lucide="file-plus" aria-hidden="true"></i> Issue certificate</a>
+            </div>
         </x-slot:actions>
     </x-workspace.page-header>
 
@@ -22,7 +27,7 @@
         <form method="GET" action="{{ route('certificates.index') }}" class="search-filter-form">
             <div class="search-input-group">
                 <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
-                <input type="search" name="search" value="{{ request('search') }}" placeholder="Search by resident name, certificate type, or purpose..." aria-label="Search certificates">
+                <input type="search" name="search" value="{{ request('search') }}" placeholder="Search name, REQ-2026-0015, CERT-0021, receipt #, or scan QR..." aria-label="Search certificates by resident, request reference, control number, or receipt">
             </div>
             
             <select name="type" class="search-select" aria-label="Filter by certificate type">
@@ -66,7 +71,17 @@
                 @forelse ($certificates as $cert)
                     <tr style="border-bottom: 1px solid var(--line);">
                         <td style="padding: 14px 16px; font-weight: 700; color: var(--ink);">
-                            #CERT-{{ str_pad($cert->id, 4, '0', STR_PAD_LEFT) }}
+                            <div>#{{ $cert->controlNumber() }}</div>
+                            <div class="cert-ref-sub">
+                                @if ($cert->serviceRequest)
+                                    <a href="{{ route('service-requests.show', $cert->serviceRequest) }}" class="cert-ref-badge" style="text-decoration: none;">{{ $cert->serviceRequest->referenceCode() }}</a>
+                                    @if ($cert->serviceRequest->latestPayment)
+                                        <span>{{ $cert->serviceRequest->latestPayment->provider === \App\Models\Payment::PROVIDER_CASH ? 'Cash' : 'PayPal' }}@if ($cert->serviceRequest->latestPayment->receipt_number) · {{ $cert->serviceRequest->latestPayment->receipt_number }}@endif</span>
+                                    @endif
+                                @else
+                                    <span class="cert-ref-badge cert-ref-badge-muted">Walk-in</span>
+                                @endif
+                            </div>
                         </td>
                         <td style="padding: 14px 16px; font-weight: 600;">
                             @if($cert->resident)

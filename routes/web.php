@@ -111,6 +111,8 @@ Route::middleware('staff.session')->group(function (): void {
     Route::post('/residents/{resident}/registration-code', [ResidentRegistrationCodeController::class, 'store'])
         ->name('residents.registration-code.store');
     Route::get('/service-requests', [StaffServiceRequestController::class, 'index'])->name('service-requests.index');
+    Route::get('/pickup-pass/lookup', [StaffServiceRequestController::class, 'verifyPickupPass'])
+        ->middleware('throttle:60,1')->name('pickup-pass.lookup');
     Route::get('/service-requests/live-status', [StaffServiceRequestController::class, 'indexLiveStatus'])
         ->middleware('throttle:60,1')->name('service-requests.live-status.index');
     Route::get('/service-requests/{serviceRequest}', [StaffServiceRequestController::class, 'show'])->name('service-requests.show');

@@ -116,6 +116,27 @@ class DashboardTest extends TestCase
         $this->assertSame(5, $response->viewData('pendingServiceRequestCount'));
     }
 
+    public function test_review_queue_surfaces_awaiting_payment_requests_when_slots_are_available(): void
+    {
+        $resident = Resident::factory()->create();
+        $pending = ServiceRequest::factory()->for($resident)->create([
+            'status' => ServiceRequest::STATUS_PENDING,
+            'purpose' => 'Local Employment Requirement',
+        ]);
+        $awaiting = ServiceRequest::factory()->for($resident)->create([
+            'status' => ServiceRequest::STATUS_AWAITING_PAYMENT,
+            'certificate_type' => 'Business Clearance',
+            'fee_amount' => 100,
+        ]);
+
+        $this->actingAs(User::factory()->create())->get('/dashboard')
+            ->assertOk()
+            ->assertSee($pending->purpose)
+            ->assertSee('Business Clearance')
+            ->assertSee('Awaiting payment')
+            ->assertSee('Live queue');
+    }
+
     public function test_login_is_public_and_logout_requires_authentication(): void
     {
         $this->get('/login')->assertOk()->assertSee('Sign in');

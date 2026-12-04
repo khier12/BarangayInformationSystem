@@ -92,6 +92,7 @@
 
         @stack('scripts')
         <x-confirm-dialog />
+        <x-pickup-pass-dialog />
         <x-chatbot-widget />
     </body>
 </html>

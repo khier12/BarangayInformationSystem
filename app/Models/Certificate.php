@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Certificate extends Model
 {
@@ -29,5 +30,15 @@ class Certificate extends Model
     public function resident(): BelongsTo
     {
         return $this->belongsTo(Resident::class);
+    }
+
+    public function serviceRequest(): HasOne
+    {
+        return $this->hasOne(ServiceRequest::class, 'certificate_id');
+    }
+
+    public function controlNumber(): string
+    {
+        return 'CERT-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
     }
 }

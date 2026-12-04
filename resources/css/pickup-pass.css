@@ -1,0 +1,41 @@
+.pickup-pass-dialog { max-width: 34rem; }
+.pickup-pass-body { display: grid; gap: 1rem; padding: 0 1.4rem 1.4rem; }
+.pickup-pass-form { display: grid; gap: .6rem; }
+.pickup-pass-input-row { display: flex; gap: .55rem; align-items: stretch; }
+.pickup-pass-input-row input { flex: 1; min-width: 0; }
+.pickup-pass-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.pickup-pass-camera-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .42rem .75rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--surface-soft); color: var(--accent); font-size: .76rem; font-weight: 700; cursor: pointer; }
+.pickup-pass-camera-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.pickup-pass-camera-btn svg { width: .95rem; height: .95rem; }
+.pickup-pass-tip { color: var(--muted-soft); font-size: .72rem; }
+.pickup-pass-camera { display: grid; gap: .5rem; }
+.pickup-pass-video-frame { position: relative; border-radius: .75rem; overflow: hidden; background: #0f1f19; aspect-ratio: 16 / 10; }
+.pickup-pass-video-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pickup-pass-reticle { position: absolute; inset: 18% 28%; border: 2px solid #ffffffcc; border-radius: .75rem; box-shadow: 0 0 0 9999px rgb(0 0 0 / 35%); pointer-events: none; }
+.pickup-pass-camera-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .74rem; color: var(--muted); }
+.pickup-pass-camera-stop { border: 1px solid var(--line-strong); border-radius: .45rem; background: var(--surface); color: var(--ink); font-size: .72rem; font-weight: 650; padding: .3rem .65rem; cursor: pointer; }
+.pickup-pass-feedback { padding: .75rem .9rem; border-radius: .6rem; font-size: .8rem; font-weight: 550; line-height: 1.45; }
+.pickup-pass-feedback-info { background: var(--info-soft); color: var(--info); border: 1px solid #c4daf2; }
+.pickup-pass-feedback-warning { background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning-line); }
+.pickup-pass-feedback-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid #efc7c7; }
+.pickup-pass-result { display: grid; gap: .85rem; padding: 1rem; border: 1px solid var(--line-strong); border-radius: .8rem; background: var(--surface-soft); }
+.pickup-pass-banner { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .65rem .85rem; border-radius: .6rem; font-size: .82rem; }
+.pickup-pass-banner-success { background: var(--success-soft); color: var(--success); border: 1px solid var(--success-line); }
+.pickup-pass-banner-warning { background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning-line); }
+.pickup-pass-banner-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid #efc7c7; }
+.pickup-pass-status-pill { padding: .18rem .5rem; border-radius: 99px; background: rgb(255 255 255 / 72%); font-size: .7rem; font-weight: 750; }
+.pickup-pass-meta { display: grid; gap: .45rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); }
+.pickup-pass-meta-row { display: flex; justify-content: space-between; align-items: baseline; gap: .9rem; font-size: .78rem; }
+.pickup-pass-meta-row > span { color: var(--muted-soft); flex: none; }
+.pickup-pass-meta-row > strong { color: var(--ink); font-weight: 650; text-align: right; overflow-wrap: anywhere; }
+.pickup-pass-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.pickup-pass-actions .button { flex: 1; justify-content: center; }
+.pickup-pass-secondary-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; padding: .5rem .9rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--surface); color: var(--ink); font-size: .78rem; font-weight: 650; text-decoration: none; }
+.pickup-pass-secondary-btn:hover { background: var(--surface-soft); border-color: var(--accent); color: var(--accent); }
+.cert-ref-sub { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; font-size: .7rem; font-weight: 500; color: var(--muted-soft); }
+.cert-ref-badge { display: inline-flex; align-items: center; padding: .1rem .4rem; border-radius: .3rem; background: var(--accent-soft); color: var(--accent); font-size: .67rem; font-weight: 700; }
+.cert-ref-badge-muted { background: var(--canvas); color: var(--muted-soft); }
+.staff-header-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+.button-outline { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.5rem; padding: .5rem .95rem; border: 1px solid var(--line-strong); border-radius: .55rem; background: var(--surface); color: var(--ink); font-size: .8rem; font-weight: 650; text-decoration: none; cursor: pointer; }
+.button-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.button-outline svg { width: 1rem; height: 1rem; }

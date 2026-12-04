@@ -25,6 +25,7 @@
                 <button type="submit">Search <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </form>
             <div class="overview-shortcuts">
+                <a href="#pickup-pass-dialog" data-pickup-pass-trigger aria-haspopup="dialog" aria-controls="pickup-pass-dialog"><i data-lucide="qr-code" aria-hidden="true"></i> Verify pickup pass</a>
                 <a href="{{ route('certificates.create') }}"><i data-lucide="file-check-2" aria-hidden="true"></i> Issue certificate</a>
                 <a href="{{ route('blotters.create') }}"><i data-lucide="notebook-pen" aria-hidden="true"></i> Record blotter</a>
             </div>
@@ -74,24 +75,98 @@
                 <a href="{{ route('certificates.index') }}" class="overview-panel-footer">Open certificate records <i data-lucide="arrow-right" aria-hidden="true"></i></a>
             </section>
 
+            @php
+                $actionableQueueCount = $pendingServiceRequestCount + $awaitingPaymentCount;
+                $awaitingSlots = max(0, 4 - $pendingRequests->count());
+                $visibleAwaiting = $awaitingPaymentRequests->take($awaitingSlots);
+                $visibleQueueTotal = $pendingRequests->count() + $visibleAwaiting->count();
+            @endphp
             <section class="overview-panel overview-queue" id="review-queue" aria-labelledby="review-queue-title">
                 <div class="overview-panel-heading">
-                    <div><h2 id="review-queue-title">Request review queue <span class="overview-count">{{ number_format($pendingServiceRequestCount) }}</span></h2><p>Oldest requests appear first</p></div>
+                    <div>
+                        <h2 id="review-queue-title">Request review queue <span class="overview-count">{{ number_format($actionableQueueCount) }}</span></h2>
+                        <p>Oldest pending requests appear first</p>
+                    </div>
+                    <span class="overview-panel-icon"><i data-lucide="clipboard-list" aria-hidden="true"></i></span>
+                </div>
+                <div class="overview-queue-summary" aria-label="Queue breakdown">
+                    <a href="{{ route('service-requests.index', ['status' => 'Pending']) }}" class="overview-queue-pill overview-queue-pill-pending">
+                        <span class="overview-queue-pill-dot" aria-hidden="true"></span>
+                        <span>Pending</span>
+                        <strong>{{ number_format($pendingServiceRequestCount) }}</strong>
+                    </a>
+                    <a href="{{ route('service-requests.index', ['status' => 'Awaiting Payment']) }}" class="overview-queue-pill overview-queue-pill-payment">
+                        <span class="overview-queue-pill-dot" aria-hidden="true"></span>
+                        <span>Awaiting payment</span>
+                        <strong>{{ number_format($awaitingPaymentCount) }}</strong>
+                    </a>
                 </div>
                 <div class="overview-queue-list">
-                    @forelse ($pendingRequests as $serviceRequest)
-                        <a class="overview-queue-item" href="{{ route('service-requests.show', $serviceRequest) }}">
-                            <span class="overview-list-icon @if ($serviceRequest->type === 'blotter') overview-list-icon-amber @endif"><i data-lucide="{{ $serviceRequest->type === 'certificate' ? 'files' : 'notebook-pen' }}" aria-hidden="true"></i></span>
-                            <span class="overview-queue-copy"><strong>{{ $serviceRequest->type === 'certificate' ? $serviceRequest->certificate_type : 'Blotter report' }}</strong><span>{{ $serviceRequest->resident?->full_name ?? 'Resident record unavailable' }}</span><small>#{{ str_pad($serviceRequest->id, 5, '0', STR_PAD_LEFT) }} · {{ $serviceRequest->created_at->timezone('Asia/Manila')->format('M j, Y') }}</small></span>
-                            <i data-lucide="chevron-right" aria-hidden="true"></i>
-                        </a>
-                    @empty
-                        <div class="overview-empty"><span><i data-lucide="badge-check" aria-hidden="true"></i></span><h3>No requests waiting</h3></div>
-                    @endforelse
+                    @if ($pendingRequests->isEmpty() && $visibleAwaiting->isEmpty())
+                        <div class="overview-empty">
+                            <span><i data-lucide="badge-check" aria-hidden="true"></i></span>
+                            <h3>No requests waiting</h3>
+                            <p>All caught up. New resident submissions and payment updates appear here automatically.</p>
+                        </div>
+                    @else
+                        @foreach ($pendingRequests as $serviceRequest)
+                            @php
+                                $queueFee = $serviceRequest->type === 'certificate'
+                                    ? ((float) $serviceRequest->fee_amount > 0 ? '₱'.number_format((float) $serviceRequest->fee_amount, 2) : 'Free')
+                                    : 'Free';
+                                $queueSnippet = $serviceRequest->type === 'certificate'
+                                    ? $serviceRequest->purpose
+                                    : $serviceRequest->incident;
+                            @endphp
+                            <a class="overview-queue-item" href="{{ route('service-requests.show', $serviceRequest) }}">
+                                <span class="overview-list-icon @if ($serviceRequest->type === 'blotter') overview-list-icon-amber @endif"><i data-lucide="{{ $serviceRequest->type === 'certificate' ? 'files' : 'notebook-pen' }}" aria-hidden="true"></i></span>
+                                <span class="overview-queue-copy">
+                                    <span class="overview-queue-title-row">
+                                        <strong>{{ $serviceRequest->type === 'certificate' ? $serviceRequest->certificate_type : 'Blotter report' }}</strong>
+                                        <span class="overview-queue-fee">{{ $queueFee }}</span>
+                                    </span>
+                                    <span class="overview-queue-resident">{{ $serviceRequest->resident?->full_name ?? 'Resident record unavailable' }}@if ($queueSnippet) · {{ \Illuminate\Support\Str::limit($queueSnippet, 44) }}@endif</span>
+                                    <small>#{{ str_pad($serviceRequest->id, 5, '0', STR_PAD_LEFT) }} · {{ $serviceRequest->created_at->timezone('Asia/Manila')->format('M j, Y') }} · {{ $serviceRequest->created_at->diffForHumans() }}</small>
+                                </span>
+                                <span class="overview-queue-cta">Review <i data-lucide="chevron-right" aria-hidden="true"></i></span>
+                            </a>
+                        @endforeach
+
+                        @if ($visibleAwaiting->isNotEmpty())
+                            @if ($pendingRequests->isNotEmpty())
+                                <div class="overview-queue-divider">Awaiting payment</div>
+                            @endif
+                            @foreach ($visibleAwaiting as $serviceRequest)
+                                @php
+                                    $paymentProvider = $serviceRequest->latestPayment?->provider;
+                                    $paymentStatus = $serviceRequest->latestPayment?->status;
+                                    $isPendingCash = $paymentProvider === \App\Models\Payment::PROVIDER_CASH && $paymentStatus === \App\Models\Payment::STATUS_PENDING;
+                                    $isPendingPayPal = $paymentProvider === \App\Models\Payment::PROVIDER_PAYPAL && $paymentStatus === \App\Models\Payment::STATUS_PENDING;
+                                @endphp
+                                <a class="overview-queue-item overview-queue-item-payment" href="{{ route('service-requests.show', $serviceRequest) }}">
+                                    <span class="overview-list-icon @if ($isPendingCash) overview-list-icon-amber @else overview-list-icon-info @endif"><i data-lucide="{{ $isPendingCash ? 'landmark' : 'qr-code' }}" aria-hidden="true"></i></span>
+                                    <span class="overview-queue-copy">
+                                        <span class="overview-queue-title-row">
+                                            <strong>{{ $serviceRequest->certificate_type }}</strong>
+                                            <span class="overview-queue-fee">₱{{ number_format((float) $serviceRequest->fee_amount, 2) }}</span>
+                                        </span>
+                                        <span class="overview-queue-resident">{{ $serviceRequest->resident?->full_name ?? 'Resident record unavailable' }}</span>
+                                        <small>#{{ str_pad($serviceRequest->id, 5, '0', STR_PAD_LEFT) }} · {{ $isPendingCash ? 'Cash selected — ready to record OR' : ($isPendingPayPal ? 'PayPal checkout pending' : 'Waiting for resident payment') }}</small>
+                                    </span>
+                                    <span class="overview-queue-cta @if ($isPendingCash) overview-queue-cta-amber @else overview-queue-cta-info @endif">{{ $isPendingCash ? 'Record OR' : 'View' }} <i data-lucide="chevron-right" aria-hidden="true"></i></span>
+                                </a>
+                            @endforeach
+                        @endif
+
+                        @if ($visibleQueueTotal < 4)
+                            <div class="overview-queue-live-note" role="status">
+                                <span class="overview-live-dot" aria-hidden="true"></span>
+                                <span>Live queue — new submissions and PayPal confirmations appear automatically.</span>
+                            </div>
+                        @endif
+                    @endif
                 </div>
-                @if ($pendingServiceRequestCount > 0)
-                    <a href="{{ route('service-requests.index', ['status' => 'Pending']) }}" class="overview-panel-footer">View pending requests <i data-lucide="arrow-right" aria-hidden="true"></i></a>
-                @endif
+                <a href="{{ route('service-requests.index', ['status' => $pendingServiceRequestCount > 0 ? 'Pending' : ($awaitingPaymentCount > 0 ? 'Awaiting Payment' : 'Pending')]) }}" class="overview-panel-footer">{{ $pendingServiceRequestCount > 0 ? 'View pending requests' : 'Open resident requests' }} <i data-lucide="arrow-right" aria-hidden="true"></i></a>
             </section>
         </div>
 

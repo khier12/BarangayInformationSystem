@@ -714,6 +714,7 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
 
     final changed = latest.status != _current.status ||
         latest.responseNote != _current.responseNote ||
+        latest.certificateControlNumber != _current.certificateControlNumber ||
         latest.latestPayment?.status != _current.latestPayment?.status ||
         latest.latestPayment?.provider != _current.latestPayment?.provider ||
         latest.latestPayment?.receiptNumber != _current.latestPayment?.receiptNumber;
@@ -929,7 +930,22 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
                   current.referenceNumber,
                   style: AppText.section.copyWith(color: AppColors.primary),
                 ),
-                const SizedBox(height: 3),
+                if (current.certificateControlNumber != null) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: AppColors.primaryBorder),
+                    ),
+                    child: Text(
+                      'Certificate #${current.certificateControlNumber!}',
+                      style: AppText.badge.copyWith(color: AppColors.primary),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
                 const Text(
                   'Present this QR pass at Barangay Kay-Anlog Window 2',
                   textAlign: TextAlign.center,
@@ -950,6 +966,8 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
                 if (current.respondent != null) _kv('Respondent', current.respondent!),
                 if (current.incident != null) _kv('Incident', current.incident!),
                 _kv('Fee', current.feeLabel),
+                if (current.certificateControlNumber != null)
+                  _kv('Certificate #', '#${current.certificateControlNumber!}'),
                 if (current.latestPayment != null) ...[
                   _kv('Payment Method', current.latestPayment!.providerLabel),
                   _kv('Payment Status', current.latestPayment!.status.toUpperCase()),

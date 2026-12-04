@@ -8,6 +8,7 @@
 @import './chatbot.css';
 @import './motion.css';
 @import './dialogs.css';
+@import './pickup-pass.css';
 
 @source "../**/*.blade.php";
 @source "../**/*.js";

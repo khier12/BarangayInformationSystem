@@ -70,4 +70,12 @@ class ServiceRequest extends Model
     {
         return $this->hasOne(Payment::class)->latestOfMany();
     }
+
+    public function referenceCode(): string
+    {
+        $year = $this->created_at?->timezone('Asia/Manila')->format('Y') ?? now('Asia/Manila')->format('Y');
+        $prefix = $this->type === self::TYPE_BLOTTER ? 'BLT' : 'REQ';
+
+        return $prefix.'-'.$year.'-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
 }
