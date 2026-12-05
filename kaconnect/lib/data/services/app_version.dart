@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Cleaner Profile screen without the duplicate Household card (all household info is inside Personal Details).',
-    'Dedicated Personal Details and Change Password screens matching the app design.',
-    'Upgraded Data Privacy (RA 10173) notice popup.',
+    'Elevated cards, subtle forest header gradients, and crisper status badges app-wide.',
+    'Grouped Profile cards (Account & Security + Privacy & App) with interactive Digital ID cue.',
+    'Action footer bars on Active Requests and clear fee/turnaround strips on Services.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

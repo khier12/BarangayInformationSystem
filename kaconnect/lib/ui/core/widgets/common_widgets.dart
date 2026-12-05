@@ -80,7 +80,7 @@ class KayAnlogAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Elevated white card with soft emerald-tinted shadow matching the Figma cards.
+/// Elevated white card with refined two-layer emerald-tinted shadow.
 class FigmaCard extends StatelessWidget {
   const FigmaCard({
     super.key,
@@ -88,7 +88,7 @@ class FigmaCard extends StatelessWidget {
     this.borderColor = AppColors.border,
     this.borderWidth = 1.0,
     this.color = AppColors.surface,
-    this.radius = 16,
+    this.radius = 18,
     this.padding,
     this.onTap,
   });
@@ -108,12 +108,17 @@ class FigmaCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor, width: borderWidth),
+        border: Border.all(color: borderColor.withValues(alpha: 0.9), width: borderWidth),
         boxShadow: [
           BoxShadow(
-            color: AppColors.deepForest.withValues(alpha: 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: AppColors.deepForest.withValues(alpha: 0.035),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+          BoxShadow(
+            color: AppColors.deepForest.withValues(alpha: 0.065),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -128,7 +133,7 @@ class FigmaCard extends StatelessWidget {
 }
 
 /// Shared Deep Forest rounded-bottom header (30% secondary brand surface)
-/// used consistently across Login, Home, Services, Requests, and Profile.
+/// with subtle forest-to-emerald depth gradient.
 class BrandHeroHeader extends StatelessWidget {
   const BrandHeroHeader({
     super.key,
@@ -155,26 +160,30 @@ class BrandHeroHeader extends StatelessWidget {
       child: child,
     );
 
+    const radius = BorderRadius.only(
+      bottomLeft: Radius.circular(26),
+      bottomRight: Radius.circular(26),
+    );
+
     return Container(
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
+        borderRadius: radius,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.deepForest, AppColors.primaryDark],
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.deepForest.withValues(alpha: 0.14),
-            blurRadius: 16,
+            color: AppColors.deepForest.withValues(alpha: 0.16),
+            blurRadius: 18,
             offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Material(
-        color: AppColors.deepForest,
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
-        ),
+        color: Colors.transparent,
+        borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
       ),
@@ -271,6 +280,7 @@ class StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: fg.withValues(alpha: 0.16)),
       ),
       child: Text(
         label,
@@ -361,55 +371,58 @@ Future<void> showWhatsNewDialog(BuildContext context, {int? patchNumber}) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                color: AppColors.deepForest,
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.system_update_rounded,
-                        color: AppColors.onDark,
-                        size: 22,
-                      ),
+        constraints: BoxConstraints(
+          maxWidth: 360,
+          maxHeight: MediaQuery.sizeOf(ctx).height * 0.84,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: AppColors.deepForest,
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "WHAT'S NEW",
-                            style: AppText.overline.copyWith(
-                              color: AppColors.onDarkMuted,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Kay-Anlog Connect Updated',
-                            style: AppText.cardTitle.copyWith(color: AppColors.onDark),
-                          ),
-                        ],
-                      ),
+                    child: const Icon(
+                      Icons.system_update_rounded,
+                      color: AppColors.onDark,
+                      size: 22,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "WHAT'S NEW",
+                          style: AppText.overline.copyWith(
+                            color: AppColors.onDarkMuted,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Kay-Anlog Connect Updated',
+                          style: AppText.cardTitle.copyWith(color: AppColors.onDark),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -429,7 +442,7 @@ Future<void> showWhatsNewDialog(BuildContext context, {int? patchNumber}) {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -467,16 +480,18 @@ Future<void> showWhatsNewDialog(BuildContext context, {int? patchNumber}) {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    FilledButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text('Got It'),
-                    ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
+              child: FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Got It'),
+              ),
+            ),
+          ],
         ),
       ),
     ),

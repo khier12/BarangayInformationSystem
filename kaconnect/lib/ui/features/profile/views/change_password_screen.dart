@@ -98,8 +98,19 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               // Deep Forest Security Banner (unified with Data Privacy & Digital ID)
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.deepForest,
                   borderRadius: BorderRadius.circular(18),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.deepForest, AppColors.primaryDark],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.deepForest.withValues(alpha: 0.14),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
                 padding: const EdgeInsets.all(16),
                 child: Row(

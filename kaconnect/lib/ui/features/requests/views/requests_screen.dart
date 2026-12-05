@@ -606,6 +606,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                               ),
                               const SizedBox(width: 8),
                               StatusBadge(label: item.status),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.chevron_right_rounded, color: AppColors.hint, size: 19),
                             ],
                           ),
                         ),
@@ -653,76 +655,109 @@ class _FeaturedStepperCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final step = request.progressStep;
     final needsPay = request.isAwaitingPayment;
+    final (footerBg, footerFg) = needsPay
+        ? (AppColors.amberSoft, AppColors.amberDark)
+        : (request.isForPickup
+            ? (AppColors.infoSoft, AppColors.info)
+            : (request.status == 'Declined'
+                ? (AppColors.dangerSoft, AppColors.danger)
+                : (AppColors.primarySoft, AppColors.primary)));
+    final actionText = request.isBlotter
+        ? (request.blotter?.hearingAt != null && request.hasActiveBlotter
+            ? 'Mediation: ${formatCompactDate(request.blotter!.hearingAt)} · View updates'
+            : (request.blotter != null
+                ? 'Case #${request.blotter!.id} · ${request.blotter!.statusLabel}'
+                : (request.status == 'Declined'
+                    ? 'Declined by barangay staff · Read note'
+                    : 'Waiting for barangay staff review · View details')))
+        : (needsPay
+            ? 'Settle fee (${request.feeLabel}) & view QR Pass'
+            : (request.certificateReleased
+                ? 'Claimed at Window 2 · View receipt'
+                : (request.isForPickup && request.certificateControlNumber != null
+                    ? 'Ready at Window 2 · View QR Pass (#${request.certificateControlNumber!})'
+                    : (request.certificateControlNumber != null
+                        ? 'View Digital QR Pass (#${request.certificateControlNumber!})'
+                        : 'View Digital QR Pass & timeline'))));
 
     return FigmaCard(
-      borderColor: AppColors.primary,
-      borderWidth: 1.4,
-      padding: const EdgeInsets.all(16),
+      borderColor: AppColors.primaryBorder,
+      borderWidth: 1.35,
       onTap: onTap,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  request.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.section,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        request.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.section,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    StatusBadge(label: request.displayStatus),
+                  ],
                 ),
+                const SizedBox(height: 3),
+                Text(
+                  'Ref #${request.referenceNumber} · ${formatCompactDate(request.createdAt)}',
+                  style: AppText.caption,
+                ),
+                const SizedBox(height: 16),
+                _ProgressStepper(
+                  step: step,
+                  middleLabel: request.isBlotter
+                      ? (request.blotter != null
+                          ? (request.blotter!.hearingAt != null ? 'Scheduled' : 'Mediation')
+                          : 'Review')
+                      : (needsPay ? 'Payment' : 'Review'),
+                  readyLabel: request.isBlotter
+                      ? (request.status == 'Declined'
+                          ? 'Declined'
+                          : (request.blotter?.status == 'Settled'
+                              ? 'Settled'
+                              : (request.blotter?.status == 'Dismissed' ? 'Dismissed' : 'Resolved')))
+                      : (request.status == 'Completed'
+                          ? (request.certificateReleased
+                              ? 'Released'
+                              : (request.isForPickup ? 'For Pickup' : 'Issued'))
+                          : (request.status == 'Declined' ? 'Declined' : 'Pickup')),
+                  declined: request.status == 'Declined' || request.blotter?.status == 'Dismissed',
+                  finalPending: request.isForPickup,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            decoration: BoxDecoration(
+              color: footerBg,
+              border: Border(
+                top: BorderSide(color: footerFg.withValues(alpha: 0.14)),
               ),
-              const SizedBox(width: 8),
-              StatusBadge(label: request.displayStatus),
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            'Ref #${request.referenceNumber} · ${formatCompactDate(request.createdAt)}',
-            style: AppText.caption,
-          ),
-          const SizedBox(height: 16),
-          _ProgressStepper(
-            step: step,
-            middleLabel: request.isBlotter
-                ? (request.blotter != null
-                    ? (request.blotter!.hearingAt != null ? 'Scheduled' : 'Mediation')
-                    : 'Review')
-                : (needsPay ? 'Payment' : 'Review'),
-            readyLabel: request.isBlotter
-                ? (request.status == 'Declined'
-                    ? 'Declined'
-                    : (request.blotter?.status == 'Settled'
-                        ? 'Settled'
-                        : (request.blotter?.status == 'Dismissed' ? 'Dismissed' : 'Resolved')))
-                : (request.status == 'Completed'
-                    ? (request.certificateReleased
-                        ? 'Released'
-                        : (request.isForPickup ? 'For Pickup' : 'Issued'))
-                    : (request.status == 'Declined' ? 'Declined' : 'Pickup')),
-            declined: request.status == 'Declined' || request.blotter?.status == 'Dismissed',
-            finalPending: request.isForPickup,
-          ),
-          const SizedBox(height: 14),
-          Text(
-            request.isBlotter
-                ? (request.blotter?.hearingAt != null && request.hasActiveBlotter
-                    ? 'Mediation: ${formatCompactDate(request.blotter!.hearingAt)} · Tap for case updates →'
-                    : (request.blotter != null
-                        ? 'Case #${request.blotter!.id} · ${request.blotter!.statusLabel} · Tap for updates →'
-                        : (request.status == 'Declined'
-                            ? 'Declined by barangay staff · Tap to read note →'
-                            : 'Waiting for barangay staff review · Tap for details →')))
-                : (needsPay
-                    ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
-                    : (request.certificateReleased
-                        ? 'Claimed at Window 2 · Tap to view receipt →'
-                        : (request.isForPickup && request.certificateControlNumber != null
-                            ? 'Ready at Window 2 · Tap to view QR Pass (#${request.certificateControlNumber!}) →'
-                            : (request.certificateControlNumber != null
-                                ? 'Tap to view Digital QR Pass (#${request.certificateControlNumber!}) →'
-                                : 'Tap to view Digital QR Pass →')))),
-            style: AppText.captionBold.copyWith(color: AppColors.primary),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    actionText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.captionBold.copyWith(color: footerFg),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.arrow_forward_rounded, size: 16, color: footerFg),
+              ],
+            ),
           ),
         ],
       ),

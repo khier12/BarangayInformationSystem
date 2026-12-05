@@ -521,14 +521,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(width: 10),
                       Material(
                         color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(14),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(13),
+                          borderRadius: BorderRadius.circular(14),
                           onTap: () => _showDigitalIdQr(context),
-                          child: const SizedBox(
+                          child: Container(
                             width: 48,
                             height: 48,
-                            child: Icon(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppColors.onDark.withValues(alpha: 0.18),
+                              ),
+                            ),
+                            child: const Icon(
                               Icons.qr_code_2_rounded,
                               color: AppColors.onDark,
                               size: 24,
@@ -538,19 +544,58 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: AppColors.onDark.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.onDark.withValues(alpha: 0.12),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.verified_rounded,
+                          color: AppColors.onDarkSubtle,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Tap card to present your Digital Resident QR ID',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption.copyWith(
+                              color: AppColors.onDarkSubtle,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.onDarkMuted,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
 
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('Account & Preferences', style: AppText.section),
-                  const SizedBox(height: 10),
+                  Text(
+                    'ACCOUNT & SECURITY',
+                    style: AppText.overline.copyWith(color: AppColors.muted, letterSpacing: 0.7),
+                  ),
+                  const SizedBox(height: 8),
 
-                  // Unified 60-30-10 Preferences Card (calm primarySoft icons, zero rainbow)
                   FigmaCard(
                     child: Column(
                       children: [
@@ -560,7 +605,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           subtitle: personalSubtitle,
                           onTap: () => _showPersonalDetails(context),
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        const Divider(height: 1, indent: 66, color: AppColors.border),
+                        _cleanMenuRow(
+                          icon: Icons.lock_outline_rounded,
+                          title: 'Change Account Password',
+                          subtitle: 'Update your account password',
+                          onTap: () => _showChangePasswordDialog(context),
+                        ),
+                        const Divider(height: 1, indent: 66, color: AppColors.border),
                         InkWell(
                           onTap: () {
                             setState(() => _alertsEnabled = !_alertsEnabled);
@@ -573,9 +625,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             );
                           },
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 60),
+                            constraints: const BoxConstraints(minHeight: 62),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                               child: Row(
                                 children: [
                                   Container(
@@ -583,7 +635,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     height: 38,
                                     decoration: BoxDecoration(
                                       color: AppColors.primarySoft,
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(11),
                                     ),
                                     child: const Icon(
                                       Icons.notifications_none_rounded,
@@ -627,21 +679,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                         ),
-                        const Divider(height: 1, color: AppColors.border),
-                        _cleanMenuRow(
-                          icon: Icons.lock_outline_rounded,
-                          title: 'Change Account Password',
-                          subtitle: 'Update your account password',
-                          onTap: () => _showChangePasswordDialog(context),
-                        ),
-                        const Divider(height: 1, color: AppColors.border),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+                  Text(
+                    'PRIVACY & APP',
+                    style: AppText.overline.copyWith(color: AppColors.muted, letterSpacing: 0.7),
+                  ),
+                  const SizedBox(height: 8),
+
+                  FigmaCard(
+                    child: Column(
+                      children: [
                         _cleanMenuRow(
                           icon: Icons.verified_user_outlined,
                           title: 'Data Privacy (RA 10173)',
-                          subtitle: 'View Policy',
+                          subtitle: 'How Barangay Kay-Anlog protects your data',
                           onTap: () => _showPrivacyModal(context),
                         ),
-                        const Divider(height: 1, color: AppColors.border),
+                        const Divider(height: 1, indent: 66, color: AppColors.border),
                         _cleanMenuRow(
                           icon: Icons.system_update_outlined,
                           title: 'App Updates',
@@ -677,7 +735,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
 
                   // Semantic destructive Sign Out button with confirmation dialog
                   SizedBox(
@@ -688,10 +746,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         backgroundColor: AppColors.dangerSoft,
                         foregroundColor: AppColors.danger,
                         side: const BorderSide(color: AppColors.dangerBorder),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       child: const Text('Sign Out of Account'),
                     ),
+                  ),
+
+                  const SizedBox(height: 16),
+                  Text(
+                    'Kay-Anlog Connect ${AppVersionConfig.displayLabel} · Barangay Kay-Anlog',
+                    textAlign: TextAlign.center,
+                    style: AppText.caption.copyWith(color: AppColors.hint),
                   ),
                 ],
               ),
@@ -713,9 +778,9 @@ Widget _cleanMenuRow({
   return InkWell(
     onTap: onTap,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 60),
+      constraints: const BoxConstraints(minHeight: 62),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         child: Row(
           children: [
             Container(
@@ -723,7 +788,7 @@ Widget _cleanMenuRow({
               height: 38,
               decoration: BoxDecoration(
                 color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(11),
               ),
               child: Icon(icon, color: AppColors.primary, size: 20),
             ),

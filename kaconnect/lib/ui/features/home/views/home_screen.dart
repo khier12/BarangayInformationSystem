@@ -370,6 +370,8 @@ class HomeScreen extends StatelessWidget {
                     ),
                     _QuickTile(
                       icon: Icons.gpp_maybe_outlined,
+                      iconBg: AppColors.dangerSoft,
+                      iconColor: AppColors.danger,
                       title: 'Report Issue',
                       subtitle: 'Online Sumbong · Tanod',
                       onTap: () {
@@ -473,28 +475,67 @@ class HomeScreen extends StatelessWidget {
 
                 const SizedBox(height: 14),
 
-                // Barangay Advisory Card (1:1 match to Screens/02_Home_Dashboard.png)
-                Container(
+                // Barangay Advisory Bulletin Card
+                FigmaCard(
+                  color: AppColors.primarySoft,
+                  borderColor: AppColors.primaryBorder,
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.primaryBorder),
-                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('BARANGAY KAY-ANLOG ADVISORY', style: AppText.overline),
-                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(9),
+                            ),
+                            child: const Icon(
+                              Icons.verified_rounded,
+                              color: AppColors.onDark,
+                              size: 16,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              'BARANGAY KAY-ANLOG ADVISORY',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.overline,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       const Text(
                         'Barangay Kay-Anlog Online E-Services Active',
                         style: AppText.cardTitle,
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        'Bring your Kay-Anlog Digital ID for priority lane at Window 2. Serving ${dash?.totalResidents ?? 0} registered residents across ${dash?.totalHouseholds ?? 0} households.',
+                      const Text(
+                        'Present your Digital Resident ID QR at Window 2 for priority certificate claiming.',
                         style: AppText.caption,
                       ),
+                      if ((dash?.totalResidents ?? 0) > 0 || (dash?.totalHouseholds ?? 0) > 0) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _StatPill(
+                              icon: Icons.person_outline_rounded,
+                              label: '${dash?.totalResidents ?? 0} Residents',
+                            ),
+                            _StatPill(
+                              icon: Icons.home_work_outlined,
+                              label: '${dash?.totalHouseholds ?? 0} Households',
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -513,12 +554,16 @@ class _QuickTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.iconBg = AppColors.primarySoft,
+    this.iconColor = AppColors.primary,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final Color iconBg;
+  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -529,14 +574,20 @@ class _QuickTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(icon, color: AppColors.primary, size: 22),
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const Spacer(),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.hint, size: 19),
+            ],
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,6 +613,36 @@ class _QuickTile extends StatelessWidget {
   }
 }
 
+class _StatPill extends StatelessWidget {
+  const _StatPill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.primaryBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppColors.primary),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: AppText.badge.copyWith(color: AppColors.ink),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ActiveRequestCard extends StatelessWidget {
   const _ActiveRequestCard({required this.request, required this.onTap});
 
@@ -572,62 +653,91 @@ class _ActiveRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = (request.progressStep / 3).clamp(0.32, 1.0);
     final needsPay = request.isAwaitingPayment;
+    final (footerBg, footerFg) = needsPay
+        ? (AppColors.amberSoft, AppColors.amberDark)
+        : (request.isForPickup
+            ? (AppColors.infoSoft, AppColors.info)
+            : (AppColors.primarySoft, AppColors.primary));
+    final ctaText = request.isBlotter
+        ? (request.blotter?.hearingAt != null && request.hasActiveBlotter
+            ? 'Hearing: ${formatCompactDate(request.blotter!.hearingAt)} · View updates'
+            : (request.blotter != null
+                ? 'Case #${request.blotter!.id} · ${request.blotter!.statusLabel}'
+                : 'Waiting for staff review · View details'))
+        : (needsPay
+            ? 'Settle fee (${request.feeLabel}) & view QR Pass'
+            : (request.isReleased
+                ? 'Claimed at Window 2 · View receipt'
+                : (request.isForPickup
+                    ? 'Ready at Window 2 · View QR Pass'
+                    : 'View Digital QR Pass & timeline')));
 
     return FigmaCard(
       borderColor: AppColors.primaryBorder,
-      borderWidth: 1.4,
-      padding: const EdgeInsets.all(16),
+      borderWidth: 1.3,
       onTap: onTap,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  request.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        request.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    StatusBadge(label: request.displayStatus),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              StatusBadge(label: request.displayStatus),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            'Ref #${request.referenceNumber} · ${request.feeLabel}',
-            style: AppText.caption,
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 7,
-              backgroundColor: AppColors.surfaceMuted,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                const SizedBox(height: 5),
+                Text(
+                  'Ref #${request.referenceNumber} · ${request.feeLabel}',
+                  style: AppText.caption,
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 7,
+                    backgroundColor: AppColors.surfaceMuted,
+                    valueColor: AlwaysStoppedAnimation<Color>(footerFg),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            request.isBlotter
-                ? (request.blotter?.hearingAt != null && request.hasActiveBlotter
-                    ? 'Hearing: ${formatCompactDate(request.blotter!.hearingAt)} · Tap for updates →'
-                    : (request.blotter != null
-                        ? 'Case #${request.blotter!.id} · ${request.blotter!.statusLabel} · Tap for updates →'
-                        : 'Waiting for staff review · Tap for details →'))
-                : (needsPay
-                    ? 'Tap to settle fee (${request.feeLabel}) & view QR Pass →'
-                    : (request.isReleased
-                        ? 'Claimed at Window 2 · Tap to view receipt →'
-                        : (request.isForPickup
-                            ? 'Ready at Window 2 · Tap to view QR Pass →'
-                            : 'Tap to view Digital QR Pass →'))),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.captionBold.copyWith(color: AppColors.primary),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            decoration: BoxDecoration(
+              color: footerBg,
+              border: Border(
+                top: BorderSide(color: footerFg.withValues(alpha: 0.14)),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    ctaText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.captionBold.copyWith(color: footerFg),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.arrow_forward_rounded, size: 16, color: footerFg),
+              ],
+            ),
           ),
         ],
       ),

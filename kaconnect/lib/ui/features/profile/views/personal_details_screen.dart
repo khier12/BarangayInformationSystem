@@ -46,8 +46,19 @@ class PersonalDetailsScreen extends StatelessWidget {
             // Branded Deep Forest Identity Card (unified with Digital ID & Data Privacy)
             Container(
               decoration: BoxDecoration(
-                color: AppColors.deepForest,
                 borderRadius: BorderRadius.circular(20),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.deepForest, AppColors.primaryDark],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.deepForest.withValues(alpha: 0.14),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
               padding: const EdgeInsets.all(18),
               child: Column(

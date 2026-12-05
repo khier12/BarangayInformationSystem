@@ -295,66 +295,92 @@ class _CleanServiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = _serviceIcon(service.category);
+    final isFree = service.feeAmount <= 0;
     final tone = switch (service.badge.toLowerCase()) {
       'most requested' || 'no fee' => StatusTone.success,
       _ => StatusTone.neutral,
     };
 
     return FigmaCard(
-      padding: const EdgeInsets.all(15),
       onTap: onTap,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: AppColors.primary, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 13),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        service.type,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.cardTitle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    StatusBadge(label: service.badge, tone: tone),
-                  ],
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: AppColors.primary, size: 22),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              service.type,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.cardTitle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          StatusBadge(label: service.badge, tone: tone),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        service.summary,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.caption,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: const BoxDecoration(
+              color: AppColors.canvas,
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: Row(
+              children: [
                 Text(
-                  service.summary,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.caption,
+                  isFree ? 'Free' : service.feeLabel,
+                  style: AppText.captionBold.copyWith(color: AppColors.primary),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${service.feeAmount <= 0 ? 'Free' : service.feeLabel} · ${service.turnaround}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.captionBold.copyWith(color: AppColors.primary),
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
-                  ],
+                const SizedBox(width: 10),
+                const Icon(Icons.schedule_outlined, size: 14, color: AppColors.muted),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    service.turnaround,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.caption,
+                  ),
                 ),
+                Text(
+                  'Details',
+                  style: AppText.badge.copyWith(color: AppColors.primary),
+                ),
+                const SizedBox(width: 2),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.primary, size: 18),
               ],
             ),
           ),
