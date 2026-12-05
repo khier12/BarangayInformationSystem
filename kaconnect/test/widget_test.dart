@@ -832,4 +832,85 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("WHAT'S NEW"), findsNothing);
   });
+
+  testWidgets('Profile Personal Details, Change Password, and Data Privacy modals render cleanly on 360x800',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const user = UserModel(
+      id: 3,
+      name: 'Kiervin Dixon',
+      email: 'syntaxx.error404@gmail.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+      resident: ResidentModel(
+        id: 43,
+        residentCode: 'KA-2026-0043',
+        firstName: 'Kiervin',
+        lastName: 'Dixon',
+        fullName: 'Kiervin P. Dixon',
+        address: 'Purok 4, Barangay Kay-Anlog, Calamba City, Laguna',
+        contactNumber: '09912197679',
+        gender: 'Male',
+        civilStatus: 'Single',
+        birthdate: '1999-05-14',
+        isVoter: true,
+        household: HouseholdModel(
+          id: 7,
+          householdNumber: 'HH-007',
+          householdHead: 'Kiervin P. Dixon',
+          address: 'Purok 4, Barangay Kay-Anlog',
+          membersCount: 4,
+        ),
+      ),
+    );
+
+    final controller = _TestProfileController(user);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: ProfileScreen(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Personal Details & Contact bottom sheet
+    await tester.tap(find.text('Personal Details & Contact'));
+    await tester.pumpAndSettle();
+    expect(find.text('CONTACT INFORMATION'), findsOneWidget);
+    expect(find.text('RESIDENT RECORD'), findsOneWidget);
+    expect(find.text('May 14, 1999'), findsOneWidget);
+    expect(find.text('HH-007'), findsOneWidget);
+    expect(find.text('Registered Voter'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    // 2. Change Account Password bottom sheet + client-side validation
+    await tester.tap(find.text('Change Account Password'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep your resident account secure'), findsOneWidget);
+    expect(find.text('At least 8 characters'), findsOneWidget);
+    await tester.tap(find.text('Update Password'));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your current password.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // 3. Data Privacy (RA 10173) branded dialog
+    await tester.tap(find.text('Data Privacy (RA 10173)'));
+    await tester.pumpAndSettle();
+    expect(find.text('REPUBLIC ACT NO. 10173'), findsOneWidget);
+    expect(find.text('Data Privacy Notice'), findsOneWidget);
+    expect(find.text('Official Civic Use Only'), findsOneWidget);
+    expect(find.text('Protected & Confidential'), findsOneWidget);
+    expect(find.text('Your Privacy Rights'), findsOneWidget);
+    await tester.tap(find.text('Understood'));
+    await tester.pumpAndSettle();
+    expect(find.text('Data Privacy Notice'), findsNothing);
+  });
 }

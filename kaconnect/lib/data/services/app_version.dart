@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Instant background updates now restart the app automatically with zero APK reinstall.',
-    'Cleaner My Requests layout with the quick + request button in the header.',
-    'Faster app startup with cached resident sessions and lighter battery usage.',
+    'Upgraded Personal Details sheet with grouped contact & census cards and tap-to-copy Resident Code.',
+    'Keyboard-friendly Change Password sheet with live password checks.',
+    'Cleaner Data Privacy (RA 10173) popup with clear barangay commitments.',
   ];
 
   static String get displayLabel => 'v$currentVersion';
