@@ -297,56 +297,99 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 28),
           children: [
-            // Clean Compact Deep Forest Header (consistent with Services & Requests)
+            // Compact Deep Forest Header with interactive Digital Resident QR ID access
             BrandHeroHeader(
-              child: Row(
+              onTap: () => _showDigitalIdQr(context),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'My Profile',
-                          style: AppText.pageTitle.copyWith(color: AppColors.onDark),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${res?.fullName ?? user?.name ?? 'Verified Resident'} · ${res?.residentCode ?? 'Verified'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.caption.copyWith(
-                            color: AppColors.onDarkMuted,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Tooltip(
-                    message: 'Show Digital Resident QR ID',
-                    child: Material(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => _showDigitalIdQr(context),
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: AppColors.onDark.withValues(alpha: 0.18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'My Profile',
+                              style: AppText.pageTitle.copyWith(color: AppColors.onDark),
                             ),
-                          ),
-                          child: const Icon(
-                            Icons.qr_code_2_rounded,
-                            color: AppColors.onDark,
-                            size: 24,
+                            const SizedBox(height: 4),
+                            Text(
+                              '${res?.fullName ?? user?.name ?? 'Verified Resident'} · ${res?.residentCode ?? 'Verified'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.caption.copyWith(
+                                color: AppColors.onDarkMuted,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Tooltip(
+                        message: 'Show Digital Resident QR ID',
+                        child: Material(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(14),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => _showDigitalIdQr(context),
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppColors.onDark.withValues(alpha: 0.18),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.qr_code_2_rounded,
+                                color: AppColors.onDark,
+                                size: 24,
+                              ),
+                            ),
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: AppColors.onDark.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.onDark.withValues(alpha: 0.12),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.verified_rounded,
+                          color: AppColors.onDarkSubtle,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Tap card to present your Digital Resident QR ID',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption.copyWith(
+                              color: AppColors.onDarkSubtle,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.onDarkMuted,
+                          size: 18,
+                        ),
+                      ],
                     ),
                   ),
                 ],

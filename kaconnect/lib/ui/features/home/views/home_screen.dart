@@ -224,10 +224,9 @@ class HomeScreen extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Unified Deep Forest Digital Resident ID Hero Header
+          // Clean Deep Forest Resident Greeting Hero Header
           BrandHeroHeader(
             bottomPadding: 20,
-            onTap: () => showDigitalResidentIdDialog(context, user),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -240,7 +239,7 @@ class HomeScreen extends StatelessWidget {
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(
-                              'BARANGAY KAY-ANLOG DIGITAL ID',
+                              'BARANGAY KAY-ANLOG',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppText.overline.copyWith(
@@ -308,6 +307,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     CircleAvatar(
                       radius: 26,
@@ -323,12 +323,23 @@ class HomeScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Magandang araw, ${user?.firstName ?? 'Resident'}!',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.pageTitle.copyWith(color: AppColors.onDark),
+                            'Magandang araw,',
+                            style: AppText.caption.copyWith(
+                              color: AppColors.onDarkSubtle,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 2),
+                          Text(
+                            resident?.fullName ?? user?.name ?? 'Verified Resident',
+                            maxLines: 2,
+                            softWrap: true,
+                            style: AppText.pageTitle.copyWith(
+                              color: AppColors.onDark,
+                              height: 1.18,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
                           Text(
                             '${resident?.residentCode ?? 'RES-VERIFIED'} · ${(resident?.isVoter ?? false) ? 'Registered Voter' : 'Resident'}',
                             maxLines: 1,
@@ -345,68 +356,7 @@ class HomeScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Material(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => showDigitalResidentIdDialog(context, user),
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: AppColors.onDark.withValues(alpha: 0.18),
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.qr_code_2_rounded,
-                            color: AppColors.onDark,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: AppColors.onDark.withValues(alpha: 0.09),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.onDark.withValues(alpha: 0.12),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.verified_rounded,
-                        color: AppColors.onDarkSubtle,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Tap card to present your Digital Resident QR ID',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.caption.copyWith(
-                            color: AppColors.onDarkSubtle,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.onDarkMuted,
-                        size: 18,
-                      ),
-                    ],
-                  ),
                 ),
               ],
             ),
