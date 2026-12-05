@@ -3,15 +3,13 @@ package com.example.kaconnect
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
+import android.os.Process
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
-import kotlin.system.exitProcess
 
 class MainActivity : FlutterActivity() {
     private val updaterChannel = "com.example.kaconnect/updater"
@@ -43,21 +41,14 @@ class MainActivity : FlutterActivity() {
 
                     "restartApp" -> {
                         try {
-                            val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-                            val component = launchIntent?.component
-                            if (component != null) {
-                                val restartIntent = Intent.makeRestartActivityTask(component).apply {
-                                    setPackage(packageName)
-                                }
-                                startActivity(restartIntent)
-                                result.success(true)
-                                Handler(Looper.getMainLooper()).postDelayed({
-                                    finishAffinity()
-                                    exitProcess(0)
-                                }, 180L)
-                            } else {
-                                result.success(false)
+                            val phoenixIntent = Intent(this, RestartActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                putExtra(RestartActivity.EXTRA_MAIN_PID, Process.myPid())
                             }
+                            startActivity(phoenixIntent)
+                            @Suppress("DEPRECATION")
+                            overridePendingTransition(0, 0)
+                            result.success(true)
                         } catch (e: Exception) {
                             result.error("RESTART_ERROR", e.message ?: "Unable to restart app.", null)
                         }
