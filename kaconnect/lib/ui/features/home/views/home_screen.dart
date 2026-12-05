@@ -323,7 +323,7 @@ class HomeScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Magandang araw,',
+                            greetingForHour(DateTime.now().hour),
                             style: AppText.caption.copyWith(
                               color: AppColors.onDarkSubtle,
                               fontWeight: FontWeight.w500,
@@ -585,6 +585,14 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Returns a natural Filipino greeting based on local hour (0-23).
+String greetingForHour(int hour) {
+  if (hour >= 5 && hour < 12) return 'Magandang umaga,';
+  if (hour == 12) return 'Magandang tanghali,';
+  if (hour >= 13 && hour < 18) return 'Magandang hapon,';
+  return 'Magandang gabi,';
 }
 
 class _QuickTile extends StatelessWidget {

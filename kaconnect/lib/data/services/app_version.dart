@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Updated Home header branding to Kay-Anlog Connect.',
-    'Full resident name shown cleanly on Home without the QR button.',
-    'Digital Resident QR ID tap card available right in My Profile.',
+    'Time-aware Filipino greeting on Home (Magandang umaga, tanghali, hapon, at gabi).',
+    'Updated Home header branding to Kay-Anlog Connect with full resident name.',
+    'Digital Resident QR ID tap card right inside My Profile.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

@@ -920,4 +920,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Data Privacy Notice'), findsNothing);
   });
+
+  test('greetingForHour returns time-aware Filipino greetings', () {
+    expect(greetingForHour(6), 'Magandang umaga,');
+    expect(greetingForHour(11), 'Magandang umaga,');
+    expect(greetingForHour(12), 'Magandang tanghali,');
+    expect(greetingForHour(15), 'Magandang hapon,');
+    expect(greetingForHour(18), 'Magandang gabi,');
+    expect(greetingForHour(23), 'Magandang gabi,');
+    expect(greetingForHour(2), 'Magandang gabi,');
+  });
 }
