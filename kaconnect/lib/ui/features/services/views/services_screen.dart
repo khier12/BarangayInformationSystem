@@ -24,55 +24,31 @@ class ServicesScreen extends StatefulWidget {
 }
 
 class _ServicesScreenState extends State<ServicesScreen> {
-  final _searchController = TextEditingController();
   String _selectedCategory = 'All';
-  String _query = '';
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _clearSearch() {
-    _searchController.clear();
-    setState(() {
-      _query = '';
-      _selectedCategory = 'All';
-    });
+  void _resetCategory() {
+    setState(() => _selectedCategory = 'All');
   }
 
   @override
   Widget build(BuildContext context) {
     final services = widget.controller.dashboard?.services ?? const <ServiceCatalogItem>[];
     final categories = ['All', 'Clearance', 'Residency', 'Indigency', 'Business'];
-    final q = _query.trim().toLowerCase();
 
     final filtered = services.where((s) {
-      final matchesCat = _selectedCategory == 'All' || s.category == _selectedCategory;
-      if (!matchesCat) return false;
-      if (q.isEmpty) return true;
-      return s.type.toLowerCase().contains(q) ||
-          s.category.toLowerCase().contains(q) ||
-          s.summary.toLowerCase().contains(q) ||
-          s.subtitle.toLowerCase().contains(q);
+      return _selectedCategory == 'All' || s.category == _selectedCategory;
     }).toList();
 
-    final showBlotter = _selectedCategory == 'All' &&
-        (q.isEmpty ||
-            'blotter mediation lupon dispute complaint'.contains(q) ||
-            q.contains('blotter') ||
-            q.contains('mediation'));
+    final showBlotter = _selectedCategory == 'All';
 
     return Scaffold(
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: () => widget.controller.refreshAll(),
         child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.only(bottom: 28),
           children: [
-            // Clean Rounded Deep Forest Header (30% secondary brand surface)
+            // Clean Rounded Deep Forest Header (consistent with Requests & Profile)
             BrandHeroHeader(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,43 +63,6 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     style: AppText.caption.copyWith(
                       color: AppColors.onDarkMuted,
                       fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _query = value),
-                    textInputAction: TextInputAction.search,
-                    style: AppText.body,
-                    decoration: InputDecoration(
-                      hintText: 'Search clearance, residency, indigency...',
-                      hintStyle: AppText.bodyMuted.copyWith(color: AppColors.hint),
-                      filled: true,
-                      fillColor: AppColors.surface,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                      prefixIcon: const Icon(Icons.search_rounded, color: AppColors.hint, size: 20),
-                      suffixIcon: _query.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Clear search',
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _query = '');
-                              },
-                              icon: const Icon(Icons.close_rounded, color: AppColors.muted, size: 20),
-                            )
-                          : null,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(13),
-                        borderSide: const BorderSide(color: AppColors.primaryBorder, width: 1.5),
-                      ),
                     ),
                   ),
                 ],
@@ -171,20 +110,18 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   padding: const EdgeInsets.all(22),
                   child: Column(
                     children: [
-                      const Icon(Icons.search_off_rounded, color: AppColors.muted, size: 32),
+                      const Icon(Icons.filter_alt_off_outlined, color: AppColors.muted, size: 32),
                       const SizedBox(height: 10),
                       const Text('No matching services', style: AppText.cardTitle),
                       const SizedBox(height: 4),
                       Text(
-                        _query.isNotEmpty
-                            ? 'No results for "$_query".'
-                            : 'No documents under "$_selectedCategory".',
+                        'No documents under "$_selectedCategory".',
                         textAlign: TextAlign.center,
                         style: AppText.caption,
                       ),
                       const SizedBox(height: 14),
                       OutlinedButton(
-                        onPressed: _clearSearch,
+                        onPressed: _resetCategory,
                         child: const Text('Show All Services'),
                       ),
                     ],

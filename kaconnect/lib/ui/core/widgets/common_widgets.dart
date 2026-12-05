@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/models/models.dart';
@@ -310,6 +311,149 @@ String formatCompactDate(DateTime? dt) {
   final min = local.minute.toString().padLeft(2, '0');
   final ampm = local.hour >= 12 ? 'PM' : 'AM';
   return '${months[local.month - 1]} ${local.day}, $hour:$min $ampm';
+}
+
+/// Official Digital Resident ID QR popup shared by Home and Profile headers.
+void showDigitalResidentIdDialog(BuildContext context, UserModel? user) {
+  final res = user?.resident;
+  if (res == null) return;
+
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      backgroundColor: AppColors.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.deepForest, AppColors.primaryDark],
+                  ),
+                ),
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Row(
+                  children: [
+                    const BrandSeal(size: 40),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'DIGITAL RESIDENT ID',
+                            style: AppText.overline.copyWith(
+                              color: AppColors.onDarkMuted,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Barangay Kay-Anlog',
+                            style: AppText.cardTitle.copyWith(color: AppColors.onDark),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        'Verified',
+                        style: AppText.badge.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: SizedBox(
+                        width: 184,
+                        height: 184,
+                        child: QrImageView(
+                          data:
+                              'KAY-ANLOG-ID|${res.residentCode}|${res.fullName}|HH:${res.household?.householdNumber ?? 'N/A'}',
+                          size: 184,
+                          eyeStyle: const QrEyeStyle(
+                            eyeShape: QrEyeShape.square,
+                            color: AppColors.deepForest,
+                          ),
+                          dataModuleStyle: const QrDataModuleStyle(
+                            dataModuleShape: QrDataModuleShape.square,
+                            color: AppColors.deepForest,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      res.fullName,
+                      textAlign: TextAlign.center,
+                      style: AppText.appBar,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${res.residentCode} · ${res.isVoter ? 'Registered Voter' : 'Verified Resident'}',
+                      textAlign: TextAlign.center,
+                      style: AppText.captionBold.copyWith(color: AppColors.primary),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      res.address,
+                      textAlign: TextAlign.center,
+                      style: AppText.caption,
+                    ),
+                    if (res.household != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Household ${res.household!.householdNumber}',
+                        textAlign: TextAlign.center,
+                        style: AppText.caption,
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        child: const Text('Done'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Silently checks for post-update "What's New" notes, `/api/v1/app-version`

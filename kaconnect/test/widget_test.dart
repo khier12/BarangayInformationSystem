@@ -209,10 +209,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('BARANGAY KAY-ANLOG DIGITAL ID'), findsOneWidget);
+    expect(find.text('My Profile'), findsOneWidget);
     expect(find.text('Server Connection'), findsNothing);
 
-    await tester.tap(find.text('BARANGAY KAY-ANLOG DIGITAL ID'));
+    await tester.tap(find.byIcon(Icons.qr_code_2_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text('DIGITAL RESIDENT ID'), findsOneWidget);
@@ -228,7 +228,7 @@ void main() {
     expect(find.text('DIGITAL RESIDENT ID'), findsNothing);
   });
 
-  testWidgets('ServicesScreen renders upgraded catalog and live search on 390x844', (tester) async {
+  testWidgets('ServicesScreen renders upgraded catalog and category filter chips on 390x844', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -302,10 +302,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Barangay Services'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
     expect(find.text('Barangay Clearance'), findsOneWidget);
     expect(find.text('Certificate of Indigency'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'Indigency');
+    await tester.ensureVisible(find.text('Indigency'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Indigency'));
     await tester.pumpAndSettle();
 
     expect(find.text('Certificate of Indigency'), findsOneWidget);

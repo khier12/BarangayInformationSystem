@@ -30,7 +30,7 @@ class RestartActivity : Activity() {
             if (nextIntent != null) {
                 startActivity(nextIntent)
             }
-            finish()
+            finishAndRemoveTask()
             @Suppress("DEPRECATION")
             overridePendingTransition(0, 0)
             Handler(Looper.getMainLooper()).postDelayed({

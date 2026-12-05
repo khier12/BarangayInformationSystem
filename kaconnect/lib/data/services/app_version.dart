@@ -5,15 +5,15 @@
 class AppVersionConfig {
   const AppVersionConfig._();
 
-  static const String currentVersion = '1.0.6';
-  static const int currentBuild = 7;
+  static const String currentVersion = '1.0.7';
+  static const int currentBuild = 8;
 
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Elevated cards, subtle forest header gradients, and crisper status badges app-wide.',
-    'Grouped Profile cards (Account & Security + Privacy & App) with interactive Digital ID cue.',
-    'Action footer bars on Active Requests and clear fee/turnaround strips on Services.',
+    'Digital Resident ID hero is now front-and-center on Home with 1-tap QR access.',
+    'Cleaner search-free Home & Services headers plus compact My Profile header.',
+    'Fixed duplicate Kay-Anlog Connect window in Recent Apps after auto-update restarts.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

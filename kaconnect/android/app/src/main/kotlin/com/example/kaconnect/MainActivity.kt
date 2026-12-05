@@ -42,12 +42,16 @@ class MainActivity : FlutterActivity() {
                     "restartApp" -> {
                         try {
                             val phoenixIntent = Intent(this, RestartActivity::class.java).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                addFlags(
+                                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                                )
                                 putExtra(RestartActivity.EXTRA_MAIN_PID, Process.myPid())
                             }
                             startActivity(phoenixIntent)
                             @Suppress("DEPRECATION")
                             overridePendingTransition(0, 0)
+                            finishAndRemoveTask()
                             result.success(true)
                         } catch (e: Exception) {
                             result.error("RESTART_ERROR", e.message ?: "Unable to restart app.", null)

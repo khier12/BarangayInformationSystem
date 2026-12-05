@@ -224,62 +224,78 @@ class HomeScreen extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Deep Forest Hero Header (30% secondary brand surface)
+          // Unified Deep Forest Digital Resident ID Hero Header
           BrandHeroHeader(
+            bottomPadding: 20,
+            onTap: () => showDigitalResidentIdDialog(context, user),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text(
-                            'Magandang araw, ${user?.firstName ?? 'Resident'}!',
-                            style: AppText.pageTitle.copyWith(color: AppColors.onDark),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            resident?.household != null
-                                ? '${resident!.address} · Verified Resident (${resident.household!.householdNumber})'
-                                : (resident?.address ?? 'Verified Resident · Barangay Kay-Anlog'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.caption.copyWith(color: AppColors.onDarkMuted, fontWeight: FontWeight.w500),
+                          const BrandSeal(size: 24),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'BARANGAY KAY-ANLOG DIGITAL ID',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.overline.copyWith(
+                                color: AppColors.onDarkMuted,
+                                letterSpacing: 0.7,
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        'Verified',
+                        style: AppText.badge.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Material(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(13),
+                      color: AppColors.onDark.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(12),
                         onTap: () => _showNotificationsSheet(context),
                         child: SizedBox(
-                          width: 48,
-                          height: 48,
+                          width: 40,
+                          height: 40,
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
                               const Icon(
                                 Icons.notifications_none_rounded,
                                 color: AppColors.onDark,
-                                size: 24,
+                                size: 22,
                               ),
                               if (hasAttention)
                                 Positioned(
-                                  top: 11,
-                                  right: 11,
+                                  top: 8,
+                                  right: 8,
                                   child: Container(
-                                    width: 9,
-                                    height: 9,
+                                    width: 8,
+                                    height: 8,
                                     decoration: BoxDecoration(
                                       color: AppColors.amber,
                                       shape: BoxShape.circle,
-                                      border: Border.all(color: AppColors.primary, width: 1.5),
+                                      border: Border.all(color: AppColors.deepForest, width: 1.4),
                                     ),
                                   ),
                                 ),
@@ -291,32 +307,105 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Material(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => onNavigateTab(1),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.search_rounded, color: AppColors.hint, size: 20),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Search clearances, forms, or requests...',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.bodyMuted.copyWith(color: AppColors.hint),
-                              ),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: AppColors.primary,
+                      child: Text(
+                        resident?.initials ?? 'KA',
+                        style: AppText.appBar.copyWith(color: AppColors.onDark),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Magandang araw, ${user?.firstName ?? 'Resident'}!',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.pageTitle.copyWith(color: AppColors.onDark),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${resident?.residentCode ?? 'RES-VERIFIED'} · ${(resident?.isVoter ?? false) ? 'Registered Voter' : 'Resident'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption.copyWith(color: AppColors.onDarkSubtle),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            resident?.address ?? 'Barangay Kay-Anlog, Calamba City',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption.copyWith(color: AppColors.onDarkMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Material(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => showDigitalResidentIdDialog(context, user),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppColors.onDark.withValues(alpha: 0.18),
                             ),
-                          ],
+                          ),
+                          child: const Icon(
+                            Icons.qr_code_2_rounded,
+                            color: AppColors.onDark,
+                            size: 24,
+                          ),
                         ),
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: AppColors.onDark.withValues(alpha: 0.09),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.onDark.withValues(alpha: 0.12),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.verified_rounded,
+                        color: AppColors.onDarkSubtle,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Tap card to present your Digital Resident QR ID',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.caption.copyWith(
+                            color: AppColors.onDarkSubtle,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.onDarkMuted,
+                        size: 18,
+                      ),
+                    ],
                   ),
                 ),
               ],
