@@ -547,6 +547,12 @@ class _RequestsScreenState extends State<RequestsScreen> {
                               onPressed: () => setState(() => _filter = 'All'),
                               child: const Text('Show All'),
                             ),
+                          ] else ...[
+                            const SizedBox(height: 14),
+                            FilledButton(
+                              onPressed: _openNewRequest,
+                              child: const Text('Request a Certificate'),
+                            ),
                           ],
                         ],
                       ),
@@ -605,11 +611,6 @@ class _RequestsScreenState extends State<RequestsScreen> {
                         ),
                       ),
                     ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _openNewRequest,
-                    child: const Text('+ Request New Certificate'),
-                  ),
                 ],
               ),
             ),
