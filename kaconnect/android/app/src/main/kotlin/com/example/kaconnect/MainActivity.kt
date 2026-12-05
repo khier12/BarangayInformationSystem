@@ -3,12 +3,15 @@ package com.example.kaconnect
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import kotlin.system.exitProcess
 
 class MainActivity : FlutterActivity() {
     private val updaterChannel = "com.example.kaconnect/updater"
@@ -36,6 +39,28 @@ class MainActivity : FlutterActivity() {
                         val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
                             packageManager.canRequestPackageInstalls()
                         result.success(allowed)
+                    }
+
+                    "restartApp" -> {
+                        try {
+                            val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+                            val component = launchIntent?.component
+                            if (component != null) {
+                                val restartIntent = Intent.makeRestartActivityTask(component).apply {
+                                    setPackage(packageName)
+                                }
+                                startActivity(restartIntent)
+                                result.success(true)
+                                Handler(Looper.getMainLooper()).postDelayed({
+                                    finishAffinity()
+                                    exitProcess(0)
+                                }, 180L)
+                            } else {
+                                result.success(false)
+                            }
+                        } catch (e: Exception) {
+                            result.error("RESTART_ERROR", e.message ?: "Unable to restart app.", null)
+                        }
                     }
 
                     "installApk" -> {

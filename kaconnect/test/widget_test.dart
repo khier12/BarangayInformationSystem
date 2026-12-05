@@ -9,6 +9,7 @@ import 'package:kaconnect/data/services/app_version.dart';
 import 'package:kaconnect/data/services/in_app_updater.dart';
 import 'package:kaconnect/main.dart';
 import 'package:kaconnect/ui/core/theme/app_theme.dart';
+import 'package:kaconnect/ui/core/widgets/common_widgets.dart';
 import 'package:kaconnect/ui/features/auth/views/login_screen.dart';
 import 'package:kaconnect/ui/features/home/views/home_screen.dart';
 import 'package:kaconnect/ui/features/incidents/views/report_incident_screen.dart';
@@ -773,5 +774,32 @@ void main() {
     expect(restored.isVerifiedResident, isTrue);
     expect(restored.resident?.residentCode, 'KA-2026-0043');
     expect(restored.resident?.household?.householdNumber, 'HH-007');
+  });
+
+  testWidgets('OTA Update Ready dialog shows Restart Now with no Later button', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => showOtaRestartDialog(ctx),
+                child: const Text('Open OTA Dialog'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open OTA Dialog'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('NEW UPDATE READY'), findsOneWidget);
+    expect(find.text('Update Ready to Apply'), findsOneWidget);
+    expect(find.text('Restart Now'), findsOneWidget);
+    expect(find.text('Later'), findsNothing);
+    expect(find.text('Close'), findsNothing);
   });
 }

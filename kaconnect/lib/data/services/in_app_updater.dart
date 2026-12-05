@@ -41,6 +41,15 @@ class InAppUpdater {
     }
   }
 
+  static Future<bool> restartApp() async {
+    if (!isSupported) return false;
+    try {
+      return (await _channel.invokeMethod<bool>('restartApp')) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<String> downloadApk({
     required String url,
     required void Function(double? progress, int receivedBytes, int totalBytes) onProgress,

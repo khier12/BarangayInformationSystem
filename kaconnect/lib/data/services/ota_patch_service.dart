@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
 
@@ -44,10 +46,19 @@ class OtaPatchService {
       }
       if (status == UpdateStatus.outdated) {
         await updater.update();
-        final postStatus = await updater.checkForUpdate();
-        return postStatus == UpdateStatus.restartRequired
-            ? OtaCheckResult.restartRequired
-            : OtaCheckResult.upToDate;
+        // If Shorebird's automatic background updater already held the update
+        // lock, wait briefly for it to finish installing the patch.
+        for (var attempt = 0; attempt < 10; attempt++) {
+          final postStatus = await updater.checkForUpdate();
+          if (postStatus == UpdateStatus.restartRequired) {
+            return OtaCheckResult.restartRequired;
+          }
+          if (postStatus == UpdateStatus.upToDate) {
+            return OtaCheckResult.upToDate;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 1500));
+        }
+        return OtaCheckResult.upToDate;
       }
       if (status == UpdateStatus.upToDate) {
         return OtaCheckResult.upToDate;

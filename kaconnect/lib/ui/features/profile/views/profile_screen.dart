@@ -66,12 +66,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (info != null && info.hasUpdate) {
       await showAppUpdateDialog(context, info);
     } else if (otaResult == OtaCheckResult.restartRequired) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Instant update downloaded! Close and reopen Kay-Anlog Connect to apply.'),
-          duration: Duration(seconds: 5),
-        ),
-      );
+      await showOtaRestartDialog(context);
     } else {
       final versionText = _patchNumber != null
           ? '${AppVersionConfig.displayLabel} · Patch #$_patchNumber'

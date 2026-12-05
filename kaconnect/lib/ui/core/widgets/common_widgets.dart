@@ -323,15 +323,160 @@ Future<void> checkAndPromptAppUpdate(BuildContext context, AppController control
     if (!context.mounted || controller.hasPromptedUpdate) return;
     if (otaStatus == OtaCheckResult.restartRequired) {
       controller.markUpdatePrompted();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Instant update ready — close and reopen Kay-Anlog Connect to apply.'),
-          duration: Duration(seconds: 5),
-        ),
-      );
+      await showOtaRestartDialog(context);
     }
   } catch (_) {
     // Ignore OTA check errors in offline or non-Shorebird builds.
+  }
+}
+
+/// Shows a mandatory (no-Later) Update Ready dialog after a Shorebird OTA patch
+/// finishes downloading silently in the background. Tapping Restart Now cleanly
+/// restarts the Android app so the new update applies immediately.
+Future<void> showOtaRestartDialog(BuildContext context) {
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => const _OtaRestartDialog(),
+  );
+}
+
+class _OtaRestartDialog extends StatefulWidget {
+  const _OtaRestartDialog();
+
+  @override
+  State<_OtaRestartDialog> createState() => _OtaRestartDialogState();
+}
+
+class _OtaRestartDialogState extends State<_OtaRestartDialog> {
+  bool _restarting = false;
+
+  Future<void> _restart() async {
+    if (_restarting) return;
+    setState(() => _restarting = true);
+    final restarted = await InAppUpdater.restartApp();
+    if (!restarted && mounted) {
+      setState(() => _restarting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please close and reopen Kay-Anlog Connect to apply the update.'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: Dialog(
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  color: AppColors.deepForest,
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.system_update_rounded,
+                          color: AppColors.onDark,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'NEW UPDATE READY',
+                              style: AppText.overline.copyWith(
+                                color: AppColors.onDarkMuted,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Update Ready to Apply',
+                              style: AppText.cardTitle.copyWith(color: AppColors.onDark),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.primaryBorder),
+                        ),
+                        child: const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline_rounded,
+                              color: AppColors.primary,
+                              size: 18,
+                            ),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'A new Kay-Anlog Connect update has been downloaded automatically. Restart the app now to apply the latest changes.',
+                                style: AppText.body,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: _restarting ? null : _restart,
+                        icon: _restarting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.onDark,
+                                ),
+                              )
+                            : const Icon(Icons.restart_alt_rounded, size: 20),
+                        label: Text(_restarting ? 'Restarting...' : 'Restart Now'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

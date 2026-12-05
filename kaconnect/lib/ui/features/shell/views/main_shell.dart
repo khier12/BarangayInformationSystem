@@ -61,6 +61,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _isForeground = state == AppLifecycleState.resumed;
     if (_isForeground) {
       _syncIfActive(force: true);
+      if (mounted) {
+        checkAndPromptAppUpdate(context, widget.controller);
+      }
     }
   }
 
