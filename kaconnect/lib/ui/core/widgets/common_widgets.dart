@@ -302,9 +302,25 @@ String formatCompactDate(DateTime? dt) {
   return '${months[local.month - 1]} ${local.day}, $hour:$min $ampm';
 }
 
-/// Silently checks `/api/v1/app-version` (major APK releases) and Shorebird
-/// OTA patches once per app session (works before AND after login).
+/// Silently checks for post-update "What's New" notes, `/api/v1/app-version`
+/// (major APK releases), and Shorebird OTA patches (works before AND after login).
 Future<void> checkAndPromptAppUpdate(BuildContext context, AppController controller) async {
+  if (!context.mounted) return;
+
+  try {
+    final activePatch = await OtaPatchService.readCurrentPatchNumber();
+    if (activePatch != null &&
+        activePatch > 0 &&
+        AppVersionConfig.whatsNewHighlights.isNotEmpty) {
+      final shouldShow = await controller.claimWhatsNewForPatch(activePatch);
+      if (shouldShow && context.mounted) {
+        await showWhatsNewDialog(context, patchNumber: activePatch);
+      }
+    }
+  } catch (_) {
+    // Ignore What's New check failures.
+  }
+
   if (!context.mounted || controller.hasPromptedUpdate) return;
   try {
     final info = await controller.checkAppUpdate();
@@ -328,6 +344,143 @@ Future<void> checkAndPromptAppUpdate(BuildContext context, AppController control
   } catch (_) {
     // Ignore OTA check errors in offline or non-Shorebird builds.
   }
+}
+
+/// Shows the "What's New" changelog modal automatically once right after the
+/// app restarts into a newly applied Shorebird OTA patch.
+Future<void> showWhatsNewDialog(BuildContext context, {int? patchNumber}) {
+  final versionBadge = patchNumber != null
+      ? '${AppVersionConfig.displayLabel} · Patch #$patchNumber'
+      : AppVersionConfig.displayLabel;
+
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      backgroundColor: AppColors.surface,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                color: AppColors.deepForest,
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: AppColors.onDark,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "WHAT'S NEW",
+                            style: AppText.overline.copyWith(
+                              color: AppColors.onDarkMuted,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Kay-Anlog Connect Updated',
+                            style: AppText.cardTitle.copyWith(color: AppColors.onDark),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppColors.primaryBorder),
+                        ),
+                        child: Text(
+                          versionBadge,
+                          style: AppText.badge.copyWith(color: AppColors.primary),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceMuted,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var i = 0; i < AppVersionConfig.whatsNewHighlights.length; i++) ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 2),
+                                  child: Icon(
+                                    Icons.check_circle_rounded,
+                                    color: AppColors.primary,
+                                    size: 16,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    AppVersionConfig.whatsNewHighlights[i],
+                                    style: AppText.body,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (i < AppVersionConfig.whatsNewHighlights.length - 1)
+                              const SizedBox(height: 10),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Got It'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Shows a mandatory (no-Later) Update Ready dialog after a Shorebird OTA patch

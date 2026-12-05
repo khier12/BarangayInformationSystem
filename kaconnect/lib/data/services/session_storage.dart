@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class SessionStorage {
   static const _tokenKey = 'kaconnect_api_token';
   static const _cachedUserKey = 'kaconnect_cached_user_json';
+  static const _lastSeenPatchKey = 'kaconnect_last_seen_patch';
 
   /// Production Kay-Anlog Connect backend URL (override with `--dart-define=API_BASE_URL=...`).
   static const String productionBaseUrl = 'https://ka-connect.onrender.com';
@@ -43,6 +44,16 @@ class SessionStorage {
   Future<void> saveCachedUserJson(String userJson) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_cachedUserKey, userJson);
+  }
+
+  Future<String?> readLastSeenPatch() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_lastSeenPatchKey);
+  }
+
+  Future<void> saveLastSeenPatch(String patchKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastSeenPatchKey, patchKey);
   }
 
   Future<void> clearToken() async {

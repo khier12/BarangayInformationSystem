@@ -802,4 +802,34 @@ void main() {
     expect(find.text('Later'), findsNothing);
     expect(find.text('Close'), findsNothing);
   });
+
+  testWidgets("What's New dialog renders patch highlights and dismisses cleanly", (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => showWhatsNewDialog(ctx, patchNumber: 1),
+                child: const Text("Open What's New"),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text("Open What's New"));
+    await tester.pumpAndSettle();
+
+    expect(find.text("WHAT'S NEW"), findsOneWidget);
+    expect(find.text('Kay-Anlog Connect Updated'), findsOneWidget);
+    expect(find.text('${AppVersionConfig.displayLabel} · Patch #1'), findsOneWidget);
+    expect(find.text('Got It'), findsOneWidget);
+
+    await tester.tap(find.text('Got It'));
+    await tester.pumpAndSettle();
+    expect(find.text("WHAT'S NEW"), findsNothing);
+  });
 }

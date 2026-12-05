@@ -8,6 +8,14 @@ class AppVersionConfig {
   static const String currentVersion = '1.0.6';
   static const int currentBuild = 7;
 
+  /// Highlights shown automatically once after an instant OTA update restarts.
+  /// Update these bullets before running `shorebird patch`.
+  static const List<String> whatsNewHighlights = [
+    'Instant background updates now restart the app automatically with zero APK reinstall.',
+    'Cleaner My Requests layout with the quick + request button in the header.',
+    'Faster app startup with cached resident sessions and lighter battery usage.',
+  ];
+
   static String get displayLabel => 'v$currentVersion';
 
   /// Compares two semantic version strings (e.g. "1.0.10" vs "1.0.2").

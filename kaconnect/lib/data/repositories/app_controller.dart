@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../models/models.dart';
 import '../services/api_client.dart';
+import '../services/app_version.dart';
 import '../services/session_storage.dart';
 
 class AppController extends ChangeNotifier {
@@ -22,6 +23,7 @@ class AppController extends ChangeNotifier {
   bool _loadingDashboard = false;
   bool _refreshing = false;
   bool _hasPromptedUpdate = false;
+  bool _hasCheckedWhatsNew = false;
   String? _lastSyncFingerprint;
   String? _error;
   UserModel? _user;
@@ -44,6 +46,16 @@ class AppController extends ChangeNotifier {
 
   void markUpdatePrompted() {
     _hasPromptedUpdate = true;
+  }
+
+  Future<bool> claimWhatsNewForPatch(int patchNumber) async {
+    if (_hasCheckedWhatsNew) return false;
+    _hasCheckedWhatsNew = true;
+    final key = '${AppVersionConfig.currentVersion}+${AppVersionConfig.currentBuild}:p$patchNumber';
+    final lastSeen = await _storage.readLastSeenPatch();
+    if (lastSeen == key) return false;
+    await _storage.saveLastSeenPatch(key);
+    return true;
   }
 
   Future<void> initialize() async {
