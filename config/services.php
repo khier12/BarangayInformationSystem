@@ -22,6 +22,11 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    'brevo' => [
+        'url' => env('BREVO_API_URL', 'https://api.brevo.com/v3'),
+        'key' => env('BREVO_API_KEY'),
+    ],
+
     'philsms' => [
         'url' => env('PHILSMS_API_URL', 'https://dashboard.philsms.com/api/v3'),
         'token' => env('PHILSMS_API_TOKEN'),

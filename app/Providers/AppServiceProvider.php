@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Http\ProjectChatbot;
+use App\Mail\Transports\BrevoTransport;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -29,6 +31,13 @@ class AppServiceProvider extends ServiceProvider
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+
+        Mail::extend('brevo', function (array $config = []): BrevoTransport {
+            return new BrevoTransport(
+                apiKey: (string) ($config['key'] ?? config('services.brevo.key', '')),
+                baseUrl: (string) ($config['url'] ?? config('services.brevo.url', 'https://api.brevo.com/v3')),
+            );
+        });
 
         View::composer('components.chatbot-widget', function (ViewInstance $view): void {
             $history = request()->session()->get('chatbot_history', []);
