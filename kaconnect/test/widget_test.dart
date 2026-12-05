@@ -887,8 +887,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Personal Details'), findsOneWidget);
     expect(find.text('OFFICIAL RESIDENT PROFILE'), findsOneWidget);
-    expect(find.text('CONTACT INFORMATION'), findsOneWidget);
-    expect(find.text('PERSONAL & CENSUS RECORD'), findsOneWidget);
+    expect(find.text('Contact Information'), findsOneWidget);
+    expect(find.text('Personal & Census Record'), findsOneWidget);
     expect(find.text('May 14, 1999'), findsOneWidget);
     expect(find.text('HH-007'), findsOneWidget);
     expect(find.text('Registered Voter'), findsOneWidget);

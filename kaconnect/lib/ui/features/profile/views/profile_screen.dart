@@ -401,11 +401,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'ACCOUNT & SECURITY',
-                    style: AppText.overline.copyWith(color: AppColors.muted, letterSpacing: 0.7),
-                  ),
-                  const SizedBox(height: 8),
+                  const Text('Account & Security', style: AppText.section),
+                  const SizedBox(height: 10),
 
                   FigmaCard(
                     child: Column(
@@ -495,11 +492,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
 
                   const SizedBox(height: 20),
-                  Text(
-                    'PRIVACY & APP',
-                    style: AppText.overline.copyWith(color: AppColors.muted, letterSpacing: 0.7),
-                  ),
-                  const SizedBox(height: 8),
+                  const Text('Privacy & App', style: AppText.section),
+                  const SizedBox(height: 10),
 
                   FigmaCard(
                     child: Column(

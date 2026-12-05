@@ -158,11 +158,8 @@ class PersonalDetailsScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 22),
-            Text(
-              'CONTACT INFORMATION',
-              style: AppText.overline.copyWith(color: AppColors.muted, letterSpacing: 0.7),
-            ),
-            const SizedBox(height: 8),
+            const Text('Contact Information', style: AppText.section),
+            const SizedBox(height: 10),
             FigmaCard(
               child: Column(
                 children: [
@@ -190,11 +187,8 @@ class PersonalDetailsScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 22),
-            Text(
-              'PERSONAL & CENSUS RECORD',
-              style: AppText.overline.copyWith(color: AppColors.muted, letterSpacing: 0.7),
-            ),
-            const SizedBox(height: 8),
+            const Text('Personal & Census Record', style: AppText.section),
+            const SizedBox(height: 10),
             FigmaCard(
               child: Column(
                 children: [
