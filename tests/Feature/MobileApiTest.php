@@ -359,4 +359,28 @@ class MobileApiTest extends TestCase
                 'release_notes' => 'Faster blotter updates and bug fixes.',
             ]);
     }
+
+    public function test_throttled_endpoints_use_isolated_rate_limit_buckets_and_auth_runs_before_throttle(): void
+    {
+        for ($i = 0; $i < 6; $i++) {
+            $this->getJson('/chatbot/history')->assertOk();
+        }
+
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => 'missing-user@example.test',
+        ])->assertUnprocessable();
+
+        $this->postJson('/api/v1/auth/reset-password', [
+            'token' => 'invalid-token',
+            'email' => 'missing-user@example.test',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ])->assertUnprocessable();
+
+        $this->patchJson('/api/v1/profile/password', [
+            'current_password' => 'OldPassword123',
+            'password' => 'NewPassword456',
+            'password_confirmation' => 'NewPassword456',
+        ])->assertUnauthorized();
+    }
 }

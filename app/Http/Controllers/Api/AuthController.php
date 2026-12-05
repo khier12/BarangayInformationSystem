@@ -18,9 +18,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AuthController extends Controller
 {
@@ -184,9 +186,19 @@ class AuthController extends Controller
 
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        $status = Password::sendResetLink([
-            'email' => $request->validated('email'),
-        ]);
+        try {
+            $status = Password::sendResetLink([
+                'email' => $request->validated('email'),
+            ]);
+        } catch (TransportExceptionInterface $exception) {
+            Log::warning('Mobile API password reset email could not be sent.', [
+                'exception' => $exception::class,
+            ]);
+
+            throw ValidationException::withMessages([
+                'email' => ['The email service is temporarily unavailable. Please try again later or contact the barangay office.'],
+            ]);
+        }
 
         if ($status !== Password::ResetLinkSent) {
             throw ValidationException::withMessages([

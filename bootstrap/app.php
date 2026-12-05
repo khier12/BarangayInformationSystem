@@ -9,6 +9,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'staff.session' => EnsureStaffSession::class,
             'resident.verified' => EnsureVerifiedResident::class,
         ]);
+
+        $middleware->prependToPriorityList(ThrottleRequests::class, AuthenticateMobileToken::class);
 
         $middleware->redirectUsersTo(fn (Request $request): string => $request->user()->role === 'staff'
             ? route('dashboard')

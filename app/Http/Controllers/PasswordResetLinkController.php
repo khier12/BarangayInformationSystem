@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ForgotPasswordRequest;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PasswordResetLinkController extends Controller
 {
@@ -17,9 +19,19 @@ class PasswordResetLinkController extends Controller
 
     public function store(ForgotPasswordRequest $request): RedirectResponse
     {
-        $status = Password::sendResetLink([
-            'email' => $request->validated('email'),
-        ]);
+        try {
+            $status = Password::sendResetLink([
+                'email' => $request->validated('email'),
+            ]);
+        } catch (TransportExceptionInterface $exception) {
+            Log::warning('Password reset email could not be sent.', [
+                'exception' => $exception::class,
+            ]);
+
+            throw ValidationException::withMessages([
+                'email' => 'The email service is temporarily unavailable. Please try again later or contact the barangay office.',
+            ]);
+        }
 
         if ($status !== Password::ResetLinkSent) {
             throw ValidationException::withMessages([
