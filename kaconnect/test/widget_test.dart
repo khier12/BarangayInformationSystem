@@ -879,26 +879,30 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 1. Personal Details & Contact bottom sheet
+    // 1. Personal Details & Contact dedicated full-screen page
     await tester.tap(find.text('Personal Details & Contact'));
     await tester.pumpAndSettle();
+    expect(find.text('Personal Details'), findsOneWidget);
+    expect(find.text('OFFICIAL RESIDENT PROFILE'), findsOneWidget);
     expect(find.text('CONTACT INFORMATION'), findsOneWidget);
-    expect(find.text('RESIDENT RECORD'), findsOneWidget);
+    expect(find.text('PERSONAL & CENSUS RECORD'), findsOneWidget);
     expect(find.text('May 14, 1999'), findsOneWidget);
     expect(find.text('HH-007'), findsOneWidget);
     expect(find.text('Registered Voter'), findsOneWidget);
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
 
-    // 2. Change Account Password bottom sheet + client-side validation
+    // 2. Change Account Password dedicated full-screen page + client-side validation
     await tester.tap(find.text('Change Account Password'));
     await tester.pumpAndSettle();
-    expect(find.text('Keep your resident account secure'), findsOneWidget);
-    expect(find.text('At least 8 characters'), findsOneWidget);
-    await tester.tap(find.text('Update Password'));
+    expect(find.text('Change Password'), findsOneWidget);
+    expect(find.text('ACCOUNT SECURITY'), findsOneWidget);
+    expect(find.text('8+ characters'), findsOneWidget);
+    expect(find.text('Passwords match'), findsOneWidget);
+    await tester.tap(find.text('Save New Password'));
     await tester.pumpAndSettle();
     expect(find.text('Please enter your current password.'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
 
     // 3. Data Privacy (RA 10173) branded dialog
