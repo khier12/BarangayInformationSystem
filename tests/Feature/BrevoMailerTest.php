@@ -13,6 +13,7 @@ class BrevoMailerTest extends TestCase
 {
     public function test_brevo_mailer_sends_html_and_text_via_https_api(): void
     {
+        config()->set('app.url', 'https://ka-connect.onrender.com');
         config()->set('services.brevo.key', 'test-brevo-key');
         config()->set('services.brevo.url', 'https://api.brevo.com/v3');
         config()->set('mail.from.address', 'sender@example.test');
@@ -34,13 +35,17 @@ class BrevoMailerTest extends TestCase
         ));
 
         Http::assertSent(function (Request $request): bool {
+            $html = (string) ($request['htmlContent'] ?? '');
+
             return $request->url() === 'https://api.brevo.com/v3/smtp/email'
                 && $request->hasHeader('api-key', 'test-brevo-key')
                 && $request['sender']['email'] === 'sender@example.test'
                 && $request['sender']['name'] === 'Barangay Information System'
                 && $request['to'][0]['email'] === 'resident@example.test'
                 && str_contains((string) $request['subject'], 'INC-2026-0001')
-                && is_string($request['htmlContent'] ?? null)
+                && str_contains($html, 'https://ka-connect.onrender.com/images/Logo_kay-anlog.jpg')
+                && ! str_contains($html, 'src="cid:')
+                && ! array_key_exists('attachment', $request->data())
                 && is_string($request['textContent'] ?? null);
         });
     }

@@ -55,8 +55,38 @@ class BrevoTransport extends AbstractTransport
         }
 
         $htmlBody = $email->getHtmlBody();
-        if (is_string($htmlBody) && $htmlBody !== '') {
-            $payload['htmlContent'] = $htmlBody;
+        $htmlContent = is_string($htmlBody) && $htmlBody !== '' ? $htmlBody : null;
+
+        $attachments = [];
+        $publicBaseUrl = rtrim((string) config('app.url', ''), '/');
+
+        foreach ($email->getAttachments() as $attachment) {
+            $filename = $attachment->getFilename() ?: 'attachment';
+            $isInline = $attachment->getDisposition() === 'inline' && $attachment->hasContentId();
+
+            if ($isInline && $htmlContent !== null) {
+                $cidRef = 'cid:'.$attachment->getContentId();
+                $safeFilename = basename($filename);
+                $publicImagePath = public_path('images'.DIRECTORY_SEPARATOR.$safeFilename);
+
+                if ($publicBaseUrl !== '' && str_starts_with($publicBaseUrl, 'http') && is_file($publicImagePath)) {
+                    $publicUrl = $publicBaseUrl.'/images/'.rawurlencode($safeFilename);
+                    $htmlContent = str_replace($cidRef, $publicUrl, $htmlContent);
+
+                    continue;
+                }
+
+                $htmlContent = str_replace($cidRef, 'cid:'.$safeFilename, $htmlContent);
+            }
+
+            $attachments[] = [
+                'name' => $filename,
+                'content' => base64_encode($attachment->bodyToString()),
+            ];
+        }
+
+        if ($htmlContent !== null) {
+            $payload['htmlContent'] = $htmlContent;
         }
 
         $textBody = $email->getTextBody();
@@ -64,13 +94,6 @@ class BrevoTransport extends AbstractTransport
             $payload['textContent'] = $textBody;
         }
 
-        $attachments = [];
-        foreach ($email->getAttachments() as $attachment) {
-            $attachments[] = [
-                'name' => $attachment->getFilename() ?: 'attachment',
-                'content' => base64_encode($attachment->bodyToString()),
-            ];
-        }
         if ($attachments !== []) {
             $payload['attachment'] = $attachments;
         }
