@@ -29,9 +29,9 @@
     <!-- Utility Bar -->
     <div class="bg-primary-active text-emerald-50 py-1.5 sm:py-2 border-b border-emerald-900/60 relative z-50">
         <div class="container mx-auto px-4 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-1 sm:gap-4 text-[0.7rem] sm:text-xs">
-            <div class="flex items-center gap-1.5 sm:gap-2 text-center sm:text-left">
+            <div class="flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-center sm:text-left">
                 <i data-lucide="flag" class="w-3.5 h-3.5 text-amber-400 flex-shrink-0"></i>
-                <span class="tracking-wide text-emerald-100">Republic of the Philippines &middot; Calamba City &middot; <strong class="font-semibold text-white">Barangay Kay-Anlog</strong></span>
+                <span class="tracking-wide text-emerald-100">Republic of the Philippines &middot; Calamba City &middot; <strong class="font-semibold text-white whitespace-nowrap">Barangay Kay-Anlog</strong></span>
             </div>
             <div class="flex items-center gap-3 sm:gap-4 font-medium text-emerald-200">
                 <span class="flex items-center gap-1.5">
@@ -98,7 +98,7 @@
         </div>
 
         <!-- Mobile Drawer -->
-        <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl px-4 py-6 shadow-xl animate-in fade-in duration-200">
+        <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-6 shadow-xl animate-in fade-in duration-200">
             <nav class="flex flex-col gap-2">
                 <a href="#services" class="mobile-nav-link flex items-center justify-between px-4 py-3 rounded-xl text-base font-semibold text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 transition-colors">
                     Services <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
@@ -454,10 +454,10 @@
                             </div>
                         </div>
                         <div class="flex flex-col sm:flex-row sm:items-center gap-3.5">
-                            <a href="{{ route('download.android') }}" download class="inline-flex justify-center items-center gap-2.5 px-7 py-3.5 bg-white hover:bg-emerald-50 text-emerald-950 font-extrabold rounded-xl transition-all shadow-lg hover:-translate-y-0.5">
-                                <i data-lucide="download" class="w-5 h-5 text-emerald-700"></i>
+                            <a href="{{ route('download.android') }}" download class="inline-flex justify-center items-center gap-2 sm:gap-2.5 px-5 sm:px-7 py-3.5 bg-white hover:bg-emerald-50 text-emerald-950 font-extrabold rounded-xl transition-all shadow-lg hover:-translate-y-0.5 whitespace-nowrap text-sm sm:text-base">
+                                <i data-lucide="download" class="w-5 h-5 text-emerald-700 flex-shrink-0"></i>
                                 <span>Download Android APK</span>
-                                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
+                                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex-shrink-0">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
                             </a>
                             <span class="text-xs text-emerald-200/90">Direct official APK · Android 8.0+ · Free</span>
                         </div>

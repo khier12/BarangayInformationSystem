@@ -290,8 +290,15 @@
 
 @media (max-width: 520px) {
     .project-chat {
+        left: max(1rem, env(safe-area-inset-left));
         right: max(1rem, env(safe-area-inset-right));
         bottom: calc(var(--chat-keyboard-inset, 0px) + max(1rem, env(safe-area-inset-bottom)));
+        pointer-events: none;
+    }
+
+    .project-chat__launcher,
+    .project-chat__panel {
+        pointer-events: auto;
     }
 
     .project-chat__launcher {
@@ -319,7 +326,7 @@
     .project-chat__launcher-copy { display: none; }
 
     .project-chat__panel {
-        width: calc(100vw - 2rem);
+        width: 100%;
         height: min(36rem, calc(var(--chat-viewport-height, 100dvh) - 2rem));
     }
 
