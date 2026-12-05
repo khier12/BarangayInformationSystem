@@ -1,3 +1,15 @@
+<IfModule mod_headers.c>
+    # Long-term immutable caching for Vite hashed bundles and web fonts
+    <FilesMatch "\.(css|js|woff2|woff)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # Public browser + Cloudflare edge + email proxy caching for static images
+    <FilesMatch "\.(jpg|jpeg|png|webp|gif|svg|ico)$">
+        Header set Cache-Control "public, max-age=2592000, stale-while-revalidate=86400"
+    </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

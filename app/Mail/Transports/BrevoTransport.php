@@ -67,10 +67,14 @@ class BrevoTransport extends AbstractTransport
             if ($isInline && $htmlContent !== null) {
                 $cidRef = 'cid:'.$attachment->getContentId();
                 $safeFilename = basename($filename);
-                $publicImagePath = public_path('images'.DIRECTORY_SEPARATOR.$safeFilename);
+                $optimizedFilename = $safeFilename === 'Logo_kay-anlog.jpg'
+                    && is_file(public_path('images'.DIRECTORY_SEPARATOR.'logo-email.jpg'))
+                    ? 'logo-email.jpg'
+                    : $safeFilename;
+                $publicImagePath = public_path('images'.DIRECTORY_SEPARATOR.$optimizedFilename);
 
                 if ($publicBaseUrl !== '' && str_starts_with($publicBaseUrl, 'http') && is_file($publicImagePath)) {
-                    $publicUrl = $publicBaseUrl.'/images/'.rawurlencode($safeFilename);
+                    $publicUrl = $publicBaseUrl.'/images/'.rawurlencode($optimizedFilename);
                     $htmlContent = str_replace($cidRef, $publicUrl, $htmlContent);
 
                     continue;

@@ -43,7 +43,7 @@ class BrevoMailerTest extends TestCase
                 && $request['sender']['name'] === 'Barangay Information System'
                 && $request['to'][0]['email'] === 'resident@example.test'
                 && str_contains((string) $request['subject'], 'INC-2026-0001')
-                && str_contains($html, 'https://ka-connect.onrender.com/images/Logo_kay-anlog.jpg')
+                && str_contains($html, 'https://ka-connect.onrender.com/images/logo-email.jpg')
                 && ! str_contains($html, 'src="cid:')
                 && ! array_key_exists('attachment', $request->data())
                 && is_string($request['textContent'] ?? null);
