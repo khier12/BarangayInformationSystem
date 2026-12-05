@@ -380,7 +380,7 @@ Future<void> showWhatsNewDialog(BuildContext context, {int? patchNumber}) {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Icon(
-                        Icons.auto_awesome_rounded,
+                        Icons.system_update_rounded,
                         color: AppColors.onDark,
                         size: 22,
                       ),
@@ -447,7 +447,7 @@ Future<void> showWhatsNewDialog(BuildContext context, {int? patchNumber}) {
                                 const Padding(
                                   padding: EdgeInsets.only(top: 2),
                                   child: Icon(
-                                    Icons.check_circle_rounded,
+                                    Icons.check_circle_outline_rounded,
                                     color: AppColors.primary,
                                     size: 16,
                                   ),
