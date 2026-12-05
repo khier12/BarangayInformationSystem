@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Home header now shows your full resident name cleanly without the QR button.',
-    'Digital Resident QR ID tap card moved into My Profile header.',
-    'Single-window auto-update restart with zero duplicate Recent Apps.',
+    'Updated Home header branding to Kay-Anlog Connect.',
+    'Full resident name shown cleanly on Home without the QR button.',
+    'Digital Resident QR ID tap card available right in My Profile.',
   ];
 
   static String get displayLabel => 'v$currentVersion';
