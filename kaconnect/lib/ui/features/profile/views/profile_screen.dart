@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../data/models/models.dart';
 import '../../../../data/repositories/app_controller.dart';
 import '../../../../data/services/app_version.dart';
+import '../../../../data/services/ota_patch_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 
@@ -19,34 +20,65 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _alertsEnabled = true;
   bool _checkingUpdate = false;
+  int? _patchNumber;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPatchNumber();
+  }
+
+  Future<void> _loadPatchNumber() async {
+    final patch = await OtaPatchService.readCurrentPatchNumber();
+    if (mounted && patch != null) {
+      setState(() => _patchNumber = patch);
+    }
+  }
 
   Future<void> _checkForUpdates(BuildContext context) async {
     if (_checkingUpdate) return;
     setState(() => _checkingUpdate = true);
-    AppVersionInfo info;
+    AppVersionInfo? info;
+    OtaCheckResult otaResult = OtaCheckResult.unavailable;
     try {
       info = await widget.controller.checkAppUpdate();
-    } catch (_) {
-      if (mounted) setState(() => _checkingUpdate = false);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not check for updates right now. Please try again.'),
-          ),
-        );
+      if (!info.hasUpdate) {
+        otaResult = await OtaPatchService.checkAndDownloadPatch();
       }
-      return;
+    } catch (_) {
+      otaResult = await OtaPatchService.checkAndDownloadPatch();
+      if (otaResult == OtaCheckResult.unavailable) {
+        if (mounted) setState(() => _checkingUpdate = false);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not check for updates right now. Please try again.'),
+            ),
+          );
+        }
+        return;
+      }
     }
 
     if (mounted) setState(() => _checkingUpdate = false);
     if (!context.mounted) return;
 
-    if (info.hasUpdate) {
+    if (info != null && info.hasUpdate) {
       await showAppUpdateDialog(context, info);
+    } else if (otaResult == OtaCheckResult.restartRequired) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Instant update downloaded! Close and reopen Kay-Anlog Connect to apply.'),
+          duration: Duration(seconds: 5),
+        ),
+      );
     } else {
+      final versionText = _patchNumber != null
+          ? '${AppVersionConfig.displayLabel} · Patch #$_patchNumber'
+          : AppVersionConfig.displayLabel;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('You are on the latest version (${AppVersionConfig.displayLabel}).'),
+          content: Text('You are on the latest version ($versionText).'),
         ),
       );
     }
@@ -711,7 +743,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ? 'Checking for updates...'
                               : (latestVersion?.hasUpdate == true
                                   ? 'Update available (v${latestVersion!.latestVersion})'
-                                  : 'Version ${AppVersionConfig.currentVersion} · Check for updates'),
+                                  : (_patchNumber != null
+                                      ? 'Version ${AppVersionConfig.currentVersion} (Patch #$_patchNumber) · Auto-updates on'
+                                      : 'Version ${AppVersionConfig.currentVersion} · Instant auto-updates on')),
                           onTap: () => _checkForUpdates(context),
                           trailing: _checkingUpdate
                               ? const SizedBox(

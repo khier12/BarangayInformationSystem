@@ -5,6 +5,7 @@ import '../../../data/models/models.dart';
 import '../../../data/repositories/app_controller.dart';
 import '../../../data/services/app_version.dart';
 import '../../../data/services/in_app_updater.dart';
+import '../../../data/services/ota_patch_service.dart';
 import '../theme/app_theme.dart';
 
 /// Custom AppBar matching the exact Kay-Anlog Connect Figma AppBar component
@@ -301,17 +302,36 @@ String formatCompactDate(DateTime? dt) {
   return '${months[local.month - 1]} ${local.day}, $hour:$min $ampm';
 }
 
-/// Silently checks `/api/v1/app-version` once per app session (works before
-/// AND after login) and displays the in-app update dialog if a newer build exists.
+/// Silently checks `/api/v1/app-version` (major APK releases) and Shorebird
+/// OTA patches once per app session (works before AND after login).
 Future<void> checkAndPromptAppUpdate(BuildContext context, AppController controller) async {
   if (!context.mounted || controller.hasPromptedUpdate) return;
   try {
     final info = await controller.checkAppUpdate();
-    if (!context.mounted || controller.hasPromptedUpdate || !info.hasUpdate) return;
-    controller.markUpdatePrompted();
-    await showAppUpdateDialog(context, info);
+    if (!context.mounted || controller.hasPromptedUpdate) return;
+    if (info.hasUpdate) {
+      controller.markUpdatePrompted();
+      await showAppUpdateDialog(context, info);
+      return;
+    }
   } catch (_) {
     // Silent background check — never disrupt offline launches.
+  }
+
+  try {
+    final otaStatus = await OtaPatchService.checkAndDownloadPatch();
+    if (!context.mounted || controller.hasPromptedUpdate) return;
+    if (otaStatus == OtaCheckResult.restartRequired) {
+      controller.markUpdatePrompted();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Instant update ready — close and reopen Kay-Anlog Connect to apply.'),
+          duration: Duration(seconds: 5),
+        ),
+      );
+    }
+  } catch (_) {
+    // Ignore OTA check errors in offline or non-Shorebird builds.
   }
 }
 

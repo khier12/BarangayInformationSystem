@@ -7,4 +7,6 @@
 -keep class io.flutter.plugins.** { *; }
 -keep class com.example.kaconnect.** { *; }
 -keep class androidx.core.content.FileProvider { *; }
+-keep class dev.shorebird.** { *; }
 -dontwarn io.flutter.embedding.**
+-dontwarn dev.shorebird.**
