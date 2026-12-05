@@ -418,6 +418,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final hh = res?.household;
     final latestVersion = widget.controller.latestVersionInfo;
 
+    final contactSummary = (res?.contactNumber ?? '').trim().isNotEmpty
+        ? res!.contactNumber!
+        : (user?.email ?? '');
+    final personalSubtitle = [
+      if (contactSummary.isNotEmpty) contactSummary,
+      if (hh != null) 'Household ${hh.householdNumber}',
+    ].join(' · ');
+
     return Scaffold(
       body: RefreshIndicator(
         color: AppColors.primary,
@@ -535,54 +543,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
 
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Household Record Card (60% neutral surface + calm primarySoft icon)
-                  FigmaCard(
-                    padding: const EdgeInsets.all(15),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                          child: const Icon(Icons.home_work_outlined, color: AppColors.primary, size: 21),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                hh != null ? 'Household ${hh.householdNumber}' : 'Household Record',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.cardTitle.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                hh != null
-                                    ? '${hh.membersCount ?? 1} family members · Head: ${hh.householdHead}'
-                                    : 'Linked to Barangay Kay-Anlog census',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.caption,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const StatusBadge(label: 'Active', tone: StatusTone.success),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
                   const Text('Account & Preferences', style: AppText.section),
                   const SizedBox(height: 10),
 
@@ -593,7 +557,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _cleanMenuRow(
                           icon: Icons.person_outline_rounded,
                           title: 'Personal Details & Contact',
-                          subtitle: res?.contactNumber ?? user?.email ?? '',
+                          subtitle: personalSubtitle,
                           onTap: () => _showPersonalDetails(context),
                         ),
                         const Divider(height: 1, color: AppColors.border),

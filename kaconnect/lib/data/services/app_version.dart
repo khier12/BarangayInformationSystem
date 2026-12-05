@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Dedicated Personal Details screen with branded resident header and 2x2 census grid.',
-    'Dedicated Change Password screen with spacious keyboard layout and live rule chips.',
-    'Upgraded Data Privacy (RA 10173) popup with clear barangay commitments.',
+    'Cleaner Profile screen without the duplicate Household card (all household info is inside Personal Details).',
+    'Dedicated Personal Details and Change Password screens matching the app design.',
+    'Upgraded Data Privacy (RA 10173) notice popup.',
   ];
 
   static String get displayLabel => 'v$currentVersion';
