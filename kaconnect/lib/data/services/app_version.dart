@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Unified 16px bold section headers across Home, Services, Requests, Profile, and Personal Details.',
-    'Fixed extra spacing under Quick Barangay Services on Home.',
-    'Time-aware Filipino greeting (umaga, tanghali, hapon, gabi) on the Kay-Anlog Connect header.',
+    'Swipe down to refresh on Home, Services, Requests, or Profile now also checks for instant app updates automatically.',
+    'Pull-to-refresh works reliably across all tabs even on short lists.',
+    'Unified 16px bold section headers and tighter Home quick-services layout.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

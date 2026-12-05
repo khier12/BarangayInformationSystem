@@ -55,6 +55,13 @@ class _TestProfileController extends AppController {
   @override
   bool get isVerifiedResident => true;
 
+  int refreshCount = 0;
+
+  @override
+  Future<void> refreshAll({bool silent = false}) async {
+    refreshCount += 1;
+  }
+
   @override
   Future<AppVersionInfo> checkAppUpdate() async {
     return fakeVersionInfo ??
@@ -929,5 +936,56 @@ void main() {
     expect(greetingForHour(18), 'Magandang gabi,');
     expect(greetingForHour(23), 'Magandang gabi,');
     expect(greetingForHour(2), 'Magandang gabi,');
+  });
+
+  testWidgets('Pull-to-refresh refreshes resident data and prompts when an update is available', (tester) async {
+    const user = UserModel(
+      id: 3,
+      name: 'Kiervin Dixon',
+      email: 'kiervin@example.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+    );
+
+    final controller = _TestProfileController(
+      user,
+      fakeVersionInfo: const AppVersionInfo(
+        latestVersion: '1.2.0',
+        latestBuild: 10,
+        minSupportedVersion: '1.0.0',
+        downloadUrl: 'https://ka-connect.onrender.com/download/android',
+        releaseNotes: 'Pull-to-refresh update check test.',
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: Scaffold(
+          body: HomeScreen(
+            controller: controller,
+            onNavigateTab: (_) {},
+            onOpenRequestDetail: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(controller.refreshCount, 0);
+    expect(find.text('New Version Available'), findsNothing);
+
+    await tester.fling(find.byType(ListView).first, const Offset(0, 320), 1000);
+    await tester.pumpAndSettle();
+
+    expect(controller.refreshCount, 1);
+    expect(controller.hasPromptedUpdate, isTrue);
+    expect(find.text('New Version Available'), findsOneWidget);
+    expect(find.text('v1.2.0'), findsOneWidget);
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(find.text('New Version Available'), findsNothing);
   });
 }

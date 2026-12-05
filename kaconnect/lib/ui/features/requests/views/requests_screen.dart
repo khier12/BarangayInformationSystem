@@ -414,8 +414,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
     return Scaffold(
       body: RefreshIndicator(
         color: AppColors.primary,
-        onRefresh: () => widget.controller.refreshAll(),
+        onRefresh: () => refreshDataAndCheckUpdates(context, widget.controller),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 28),
           children: [
             // Clean Rounded Deep Forest Header (30% secondary brand surface)

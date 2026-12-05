@@ -293,8 +293,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       body: RefreshIndicator(
         color: AppColors.primary,
-        onRefresh: () => widget.controller.refreshAll(),
+        onRefresh: () => refreshDataAndCheckUpdates(context, widget.controller),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 28),
           children: [
             // Compact Deep Forest Header with interactive Digital Resident QR ID access

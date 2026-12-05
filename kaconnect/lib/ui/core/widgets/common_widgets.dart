@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -456,48 +458,66 @@ void showDigitalResidentIdDialog(BuildContext context, UserModel? user) {
   );
 }
 
+bool _updateCheckInFlight = false;
+
 /// Silently checks for post-update "What's New" notes, `/api/v1/app-version`
 /// (major APK releases), and Shorebird OTA patches (works before AND after login).
 Future<void> checkAndPromptAppUpdate(BuildContext context, AppController controller) async {
-  if (!context.mounted) return;
+  if (!context.mounted || _updateCheckInFlight) return;
+  _updateCheckInFlight = true;
 
   try {
-    final activePatch = await OtaPatchService.readCurrentPatchNumber();
-    if (activePatch != null &&
-        activePatch > 0 &&
-        AppVersionConfig.whatsNewHighlights.isNotEmpty) {
-      final shouldShow = await controller.claimWhatsNewForPatch(activePatch);
-      if (shouldShow && context.mounted) {
-        await showWhatsNewDialog(context, patchNumber: activePatch);
+    try {
+      final activePatch = await OtaPatchService.readCurrentPatchNumber();
+      if (activePatch != null &&
+          activePatch > 0 &&
+          AppVersionConfig.whatsNewHighlights.isNotEmpty) {
+        final shouldShow = await controller.claimWhatsNewForPatch(activePatch);
+        if (shouldShow && context.mounted) {
+          await showWhatsNewDialog(context, patchNumber: activePatch);
+        }
       }
+    } catch (_) {
+      // Ignore What's New check failures.
     }
-  } catch (_) {
-    // Ignore What's New check failures.
-  }
 
-  if (!context.mounted || controller.hasPromptedUpdate) return;
-  try {
-    final info = await controller.checkAppUpdate();
     if (!context.mounted || controller.hasPromptedUpdate) return;
-    if (info.hasUpdate) {
-      controller.markUpdatePrompted();
-      await showAppUpdateDialog(context, info);
-      return;
+    try {
+      final info = await controller.checkAppUpdate();
+      if (!context.mounted || controller.hasPromptedUpdate) return;
+      if (info.hasUpdate) {
+        controller.markUpdatePrompted();
+        await showAppUpdateDialog(context, info);
+        return;
+      }
+    } catch (_) {
+      // Silent background check — never disrupt offline launches.
     }
-  } catch (_) {
-    // Silent background check — never disrupt offline launches.
-  }
 
-  try {
-    final otaStatus = await OtaPatchService.checkAndDownloadPatch();
-    if (!context.mounted || controller.hasPromptedUpdate) return;
-    if (otaStatus == OtaCheckResult.restartRequired) {
-      controller.markUpdatePrompted();
-      await showOtaRestartDialog(context);
+    try {
+      final otaStatus = await OtaPatchService.checkAndDownloadPatch();
+      if (!context.mounted || controller.hasPromptedUpdate) return;
+      if (otaStatus == OtaCheckResult.restartRequired) {
+        controller.markUpdatePrompted();
+        await showOtaRestartDialog(context);
+      }
+    } catch (_) {
+      // Ignore OTA check errors in offline or non-Shorebird builds.
     }
-  } catch (_) {
-    // Ignore OTA check errors in offline or non-Shorebird builds.
+  } finally {
+    _updateCheckInFlight = false;
   }
+}
+
+/// Refreshes resident data for pull-to-refresh and triggers a silent background
+/// app/OTA update check without holding the pull-to-refresh spinner open.
+Future<void> refreshDataAndCheckUpdates(
+  BuildContext context,
+  AppController controller,
+) async {
+  await controller.refreshAll();
+  if (!context.mounted) return;
+  unawaited(checkAndPromptAppUpdate(context, controller));
 }
 
 /// Shows the "What's New" changelog modal automatically once right after the

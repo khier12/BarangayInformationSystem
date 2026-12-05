@@ -220,8 +220,9 @@ class HomeScreen extends StatelessWidget {
 
     return RefreshIndicator(
       color: AppColors.primary,
-      onRefresh: () => controller.refreshAll(),
+      onRefresh: () => refreshDataAndCheckUpdates(context, controller),
       child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         children: [
           // Clean Deep Forest Resident Greeting Hero Header
