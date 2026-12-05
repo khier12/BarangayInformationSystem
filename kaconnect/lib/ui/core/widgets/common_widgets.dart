@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/models/models.dart';
+import '../../../data/repositories/app_controller.dart';
 import '../../../data/services/app_version.dart';
 import '../../../data/services/in_app_updater.dart';
 import '../theme/app_theme.dart';
@@ -191,6 +192,7 @@ class BrandSeal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderWidth = (size * 0.045).clamp(1.2, 2.5);
+    final cachePx = (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(48, 384);
     return Container(
       width: size,
       height: size,
@@ -214,6 +216,8 @@ class BrandSeal extends StatelessWidget {
           assetPath,
           width: size,
           height: size,
+          cacheWidth: cachePx,
+          cacheHeight: cachePx,
           fit: BoxFit.cover,
           filterQuality: FilterQuality.medium,
           errorBuilder: (_, _, _) => Container(
@@ -295,6 +299,20 @@ String formatCompactDate(DateTime? dt) {
   final min = local.minute.toString().padLeft(2, '0');
   final ampm = local.hour >= 12 ? 'PM' : 'AM';
   return '${months[local.month - 1]} ${local.day}, $hour:$min $ampm';
+}
+
+/// Silently checks `/api/v1/app-version` once per app session (works before
+/// AND after login) and displays the in-app update dialog if a newer build exists.
+Future<void> checkAndPromptAppUpdate(BuildContext context, AppController controller) async {
+  if (!context.mounted || controller.hasPromptedUpdate) return;
+  try {
+    final info = await controller.checkAppUpdate();
+    if (!context.mounted || controller.hasPromptedUpdate || !info.hasUpdate) return;
+    controller.markUpdatePrompted();
+    await showAppUpdateDialog(context, info);
+  } catch (_) {
+    // Silent background check — never disrupt offline launches.
+  }
 }
 
 /// Shows the Kay-Anlog Connect in-app update dialog. On Android, streams the

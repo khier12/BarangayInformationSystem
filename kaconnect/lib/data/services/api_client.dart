@@ -101,9 +101,12 @@ class ApiClient {
     throw ApiException(message, statusCode: response.statusCode, fieldErrors: fieldErrors);
   }
 
-  Future<Map<String, dynamic>> _wrapRequest(Future<http.Response> Function() fn) async {
+  Future<Map<String, dynamic>> _wrapRequest(
+    Future<http.Response> Function() fn, {
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
     try {
-      final response = await fn().timeout(const Duration(seconds: 15));
+      final response = await fn().timeout(timeout);
       return await _handleResponse(response);
     } on ApiException {
       rethrow;
@@ -129,6 +132,7 @@ class ApiClient {
   Future<AppVersionInfo> fetchAppVersion() async {
     final data = await _wrapRequest(
       () => _client.get(_uri('/app-version'), headers: _headers(jsonBody: false)),
+      timeout: const Duration(seconds: 30),
     );
     return AppVersionInfo.fromJson(data);
   }
@@ -182,6 +186,7 @@ class ApiClient {
   Future<UserModel> fetchMe() async {
     final data = await _wrapRequest(
       () => _client.get(_uri('/auth/me'), headers: _headers(jsonBody: false)),
+      timeout: const Duration(seconds: 30),
     );
     return UserModel.fromJson(data['user'] as Map<String, dynamic>);
   }

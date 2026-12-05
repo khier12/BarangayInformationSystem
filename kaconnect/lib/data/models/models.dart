@@ -64,6 +64,14 @@ class HouseholdModel {
       membersCount: (json['members_count'] as num?)?.toInt(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'household_number': householdNumber,
+        'household_head': householdHead,
+        'address': address,
+        'members_count': membersCount,
+      };
 }
 
 class ResidentModel {
@@ -126,6 +134,23 @@ class ResidentModel {
           : null,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'resident_code': residentCode,
+        'first_name': firstName,
+        'middle_name': middleName,
+        'last_name': lastName,
+        'full_name': fullName,
+        'birthdate': birthdate,
+        'age': age,
+        'gender': gender,
+        'civil_status': civilStatus,
+        'address': address,
+        'contact_number': contactNumber,
+        'is_voter': isVoter,
+        'household': household?.toJson(),
+      };
 }
 
 class UserModel {
@@ -167,6 +192,16 @@ class UserModel {
           : null,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'email': email,
+        'role': role,
+        'resident_id': residentId,
+        'is_verified_resident': isVerifiedResident,
+        'resident': resident?.toJson(),
+      };
 }
 
 class ServiceCatalogItem {

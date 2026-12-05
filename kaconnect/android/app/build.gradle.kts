@@ -55,6 +55,14 @@ android {
 
     buildTypes {
         release {
+            // Enable R8 code & resource shrinking for lean release APKs.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+
             // Uses android/key.properties release keystore when present so APK updates
             // overwrite cleanly on residents' phones without uninstalling; falls back to
             // debug signing when key.properties has not been created yet.

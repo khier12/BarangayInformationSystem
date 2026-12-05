@@ -5,8 +5,8 @@
 class AppVersionConfig {
   const AppVersionConfig._();
 
-  static const String currentVersion = '1.0.2';
-  static const int currentBuild = 3;
+  static const String currentVersion = '1.0.3';
+  static const int currentBuild = 4;
 
   static String get displayLabel => 'v$currentVersion';
 

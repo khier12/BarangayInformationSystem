@@ -24,30 +24,29 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
   bool _isForeground = true;
   bool _syncing = false;
-  bool _updatePromptShown = false;
+  DateTime? _lastSyncAt;
   Timer? _syncTimer;
+
+  static const _backgroundPollInterval = Duration(seconds: 25);
+  static const _tabSwitchCooldown = Duration(seconds: 4);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _syncTimer = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) => _syncIfActive(),
+      _backgroundPollInterval,
+      (_) {
+        // Poll only while viewing live-status tabs (Home or Requests) to save battery & data.
+        if (_tabIndex == 0 || _tabIndex == 2) {
+          _syncIfActive();
+        }
+      },
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkForAppUpdate());
-  }
-
-  Future<void> _checkForAppUpdate() async {
-    if (!mounted || _updatePromptShown) return;
-    try {
-      final info = await widget.controller.checkAppUpdate();
-      if (!mounted || _updatePromptShown || !info.hasUpdate) return;
-      _updatePromptShown = true;
-      await showAppUpdateDialog(context, info);
-    } catch (_) {
-      // Silent background update check — never disrupt residents offline.
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      checkAndPromptAppUpdate(context, widget.controller);
+    });
   }
 
   @override
@@ -61,16 +60,20 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isForeground = state == AppLifecycleState.resumed;
     if (_isForeground) {
-      _syncIfActive();
+      _syncIfActive(force: true);
     }
   }
 
-  Future<void> _syncIfActive() async {
+  Future<void> _syncIfActive({bool force = false}) async {
     if (!mounted || !_isForeground || _syncing || !widget.controller.isVerifiedResident) return;
+    if (!force && _lastSyncAt != null && DateTime.now().difference(_lastSyncAt!) < _tabSwitchCooldown) {
+      return;
+    }
 
     _syncing = true;
     try {
       await widget.controller.refreshAll(silent: true);
+      _lastSyncAt = DateTime.now();
     } finally {
       _syncing = false;
     }

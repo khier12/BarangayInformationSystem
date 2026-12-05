@@ -9,6 +9,7 @@ import 'package:kaconnect/data/services/app_version.dart';
 import 'package:kaconnect/data/services/in_app_updater.dart';
 import 'package:kaconnect/main.dart';
 import 'package:kaconnect/ui/core/theme/app_theme.dart';
+import 'package:kaconnect/ui/features/auth/views/login_screen.dart';
 import 'package:kaconnect/ui/features/home/views/home_screen.dart';
 import 'package:kaconnect/ui/features/incidents/views/report_incident_screen.dart';
 import 'package:kaconnect/ui/features/profile/views/profile_screen.dart';
@@ -699,5 +700,78 @@ void main() {
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
     expect(find.text('New Version Available'), findsNothing);
+  });
+
+  testWidgets('LoginScreen automatically prompts for app update before login', (tester) async {
+    const user = UserModel(
+      id: 1,
+      name: 'Guest',
+      email: 'guest@example.com',
+      role: 'resident',
+      isVerifiedResident: false,
+    );
+
+    final controller = _TestProfileController(
+      user,
+      fakeVersionInfo: const AppVersionInfo(
+        latestVersion: '1.2.0',
+        latestBuild: 9,
+        minSupportedVersion: '1.0.0',
+        downloadUrl: 'https://ka-connect.onrender.com/download/android',
+        releaseNotes: 'Pre-login update check test.',
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: LoginScreen(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('New Version Available'), findsOneWidget);
+    expect(find.text('v1.2.0'), findsOneWidget);
+    expect(find.text('Update Now'), findsOneWidget);
+    expect(controller.hasPromptedUpdate, isTrue);
+
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    expect(find.text('New Version Available'), findsNothing);
+  });
+
+  test('UserModel serializes and restores cached resident session cleanly', () {
+    const original = UserModel(
+      id: 3,
+      name: 'Kiervin Dixon',
+      email: 'kiervin@example.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+      resident: ResidentModel(
+        id: 43,
+        residentCode: 'KA-2026-0043',
+        firstName: 'Kiervin',
+        lastName: 'Dixon',
+        fullName: 'Kiervin P. Dixon',
+        address: 'Purok 4, Kay-Anlog',
+        contactNumber: '09912197679',
+        isVoter: true,
+        household: HouseholdModel(
+          id: 7,
+          householdNumber: 'HH-007',
+          householdHead: 'Kiervin P. Dixon',
+          address: 'Purok 4, Kay-Anlog',
+          membersCount: 4,
+        ),
+      ),
+    );
+
+    final restored = UserModel.fromJson(original.toJson());
+    expect(restored.id, original.id);
+    expect(restored.email, original.email);
+    expect(restored.isVerifiedResident, isTrue);
+    expect(restored.resident?.residentCode, 'KA-2026-0043');
+    expect(restored.resident?.household?.householdNumber, 'HH-007');
   });
 }

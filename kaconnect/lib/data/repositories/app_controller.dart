@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -18,6 +21,8 @@ class AppController extends ChangeNotifier {
   bool _initializing = true;
   bool _loadingDashboard = false;
   bool _refreshing = false;
+  bool _hasPromptedUpdate = false;
+  String? _lastSyncFingerprint;
   String? _error;
   UserModel? _user;
   DashboardData? _dashboard;
@@ -27,6 +32,7 @@ class AppController extends ChangeNotifier {
 
   bool get isInitializing => _initializing;
   bool get isLoadingDashboard => _loadingDashboard;
+  bool get hasPromptedUpdate => _hasPromptedUpdate;
   String? get error => _error;
   bool get isAuthenticated => _user != null;
   bool get isVerifiedResident => _user?.isVerifiedResident ?? false;
@@ -36,6 +42,10 @@ class AppController extends ChangeNotifier {
   List<IncidentReportModel> get incidents => _incidents;
   AppVersionInfo? get latestVersionInfo => _latestVersionInfo;
 
+  void markUpdatePrompted() {
+    _hasPromptedUpdate = true;
+  }
+
   Future<void> initialize() async {
     _initializing = true;
     notifyListeners();
@@ -43,15 +53,31 @@ class AppController extends ChangeNotifier {
     final savedToken = await _storage.readToken();
     if (savedToken != null && savedToken.isNotEmpty) {
       _api.updateToken(savedToken);
+
+      final cachedUser = await _restoreCachedUser();
+      if (cachedUser != null) {
+        // Restore cached resident session immediately so cold-starting backend
+        // or brief weak signal never blocks startup or falsely logs out users.
+        _user = cachedUser;
+        _initializing = false;
+        notifyListeners();
+        unawaited(_verifySessionInBackground());
+        return;
+      }
+
       try {
         _user = await _api.fetchMe();
+        await _persistUser(_user!);
         if (_user!.isVerifiedResident) {
           await refreshAll(silent: true);
         }
+      } on ApiException catch (e) {
+        if (e.statusCode == 401 || e.statusCode == 403) {
+          await _clearLocalSession();
+        }
       } catch (_) {
-        await _storage.clearToken();
-        _api.updateToken(null);
-        _user = null;
+        // Transient network/timeout error without a local cache — keep token
+        // intact and let the user retry or sign in once online.
       }
     }
 
@@ -59,12 +85,67 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _verifySessionInBackground() async {
+    try {
+      final freshUser = await _api.fetchMe();
+      _user = freshUser;
+      await _persistUser(freshUser);
+      if (freshUser.isVerifiedResident) {
+        await refreshAll(silent: true);
+      } else {
+        notifyListeners();
+      }
+    } on ApiException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        await _clearLocalSession();
+        notifyListeners();
+      }
+    } catch (_) {
+      // Keep cached session active while offline or while Render wakes up.
+    }
+  }
+
+  Future<UserModel?> _restoreCachedUser() async {
+    try {
+      final raw = await _storage.readCachedUserJson();
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return UserModel.fromJson(decoded);
+      }
+    } catch (_) {
+      // Ignore corrupt cache entry.
+    }
+    return null;
+  }
+
+  Future<void> _persistUser(UserModel user) async {
+    try {
+      await _storage.saveCachedUserJson(jsonEncode(user.toJson()));
+    } catch (_) {
+      // Non-critical cache write failure.
+    }
+  }
+
+  Future<void> _clearLocalSession() async {
+    await _storage.clearToken();
+    _api.updateToken(null);
+    _user = null;
+    _dashboard = null;
+    _requests = const [];
+    _incidents = const [];
+    _lastSyncFingerprint = null;
+    _error = null;
+  }
+
   Future<void> login({required String email, required String password}) async {
     final result = await _api.login(email: email, password: password);
     await _storage.saveToken(result.token);
     _api.updateToken(result.token);
     _user = result.user;
+    await _persistUser(result.user);
     _error = null;
+    _lastSyncFingerprint = null;
     notifyListeners();
 
     if (_user!.isVerifiedResident) {
@@ -87,7 +168,9 @@ class AppController extends ChangeNotifier {
     await _storage.saveToken(result.token);
     _api.updateToken(result.token);
     _user = result.user;
+    await _persistUser(result.user);
     _error = null;
+    _lastSyncFingerprint = null;
     notifyListeners();
 
     if (_user!.isVerifiedResident) {
@@ -97,6 +180,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> verifyResident(String registrationCode) async {
     _user = await _api.verifyResident(registrationCode);
+    await _persistUser(_user!);
     notifyListeners();
     if (_user!.isVerifiedResident) {
       await refreshAll(silent: true);
@@ -113,6 +197,7 @@ class AppController extends ChangeNotifier {
       notifyListeners();
     }
 
+    var shouldNotify = !silent;
     try {
       final results = await Future.wait<dynamic>([
         _api.fetchDashboard(),
@@ -120,20 +205,88 @@ class AppController extends ChangeNotifier {
         _api.fetchIncidents(),
       ]);
 
-      _dashboard = results[0] as DashboardData;
-      _user = _dashboard!.user;
-      _requests = results[1] as List<ServiceRequestModel>;
-      _incidents = results[2] as List<IncidentReportModel>;
+      final nextDashboard = results[0] as DashboardData;
+      final nextRequests = results[1] as List<ServiceRequestModel>;
+      final nextIncidents = results[2] as List<IncidentReportModel>;
+      final nextFingerprint = _buildSyncFingerprint(
+        nextDashboard,
+        nextRequests,
+        nextIncidents,
+      );
+
+      final changed = nextFingerprint != _lastSyncFingerprint || _error != null;
+      _dashboard = nextDashboard;
+      _user = nextDashboard.user;
+      _requests = nextRequests;
+      _incidents = nextIncidents;
+      _lastSyncFingerprint = nextFingerprint;
       _error = null;
+
+      if (changed) {
+        shouldNotify = true;
+        unawaited(_persistUser(nextDashboard.user));
+      }
+    } on ApiException catch (e) {
+      if (e.statusCode == 401) {
+        await _clearLocalSession();
+        shouldNotify = true;
+      } else if (!silent) {
+        _error = e.toString();
+        shouldNotify = true;
+      }
     } catch (e) {
       if (!silent) {
         _error = e.toString();
+        shouldNotify = true;
       }
     } finally {
       _refreshing = false;
       _loadingDashboard = false;
-      notifyListeners();
+      if (shouldNotify) {
+        notifyListeners();
+      }
     }
+  }
+
+  String _buildSyncFingerprint(
+    DashboardData dashboard,
+    List<ServiceRequestModel> requests,
+    List<IncidentReportModel> incidents,
+  ) {
+    final buf = StringBuffer()
+      ..write(dashboard.user.id)
+      ..write('|')
+      ..write(dashboard.user.isVerifiedResident)
+      ..write('|')
+      ..write(dashboard.totalCertificates)
+      ..write('|')
+      ..write(dashboard.services.length)
+      ..write('|');
+
+    for (final r in requests) {
+      buf
+        ..write(r.id)
+        ..write(':')
+        ..write(r.displayStatus)
+        ..write(':')
+        ..write(r.updatedAt?.millisecondsSinceEpoch ?? 0)
+        ..write(':')
+        ..write(r.blotter?.updates.length ?? 0)
+        ..write(':')
+        ..write(r.certificateReleased)
+        ..write(',');
+    }
+    buf.write('|');
+    for (final inc in incidents) {
+      buf
+        ..write(inc.id)
+        ..write(':')
+        ..write(inc.status)
+        ..write(':')
+        ..write(inc.updates.length)
+        ..write(',');
+    }
+    return buf.toString();
   }
 
   Future<ServiceRequestModel> submitCertificateRequest({
@@ -224,20 +377,18 @@ class AppController extends ChangeNotifier {
 
   Future<AppVersionInfo> checkAppUpdate() async {
     final info = await _api.fetchAppVersion();
+    final changed = _latestVersionInfo?.latestVersion != info.latestVersion ||
+        _latestVersionInfo?.latestBuild != info.latestBuild;
     _latestVersionInfo = info;
-    notifyListeners();
+    if (changed) {
+      notifyListeners();
+    }
     return info;
   }
 
   Future<void> logout() async {
     await _api.logout();
-    await _storage.clearToken();
-    _api.updateToken(null);
-    _user = null;
-    _dashboard = null;
-    _requests = const [];
-    _incidents = const [];
-    _error = null;
+    await _clearLocalSession();
     notifyListeners();
   }
 }
