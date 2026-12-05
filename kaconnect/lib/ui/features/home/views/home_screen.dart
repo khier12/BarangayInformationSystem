@@ -386,8 +386,9 @@ class HomeScreen extends StatelessWidget {
                 const Text('Quick Barangay Services', style: AppText.section),
                 const SizedBox(height: 12),
 
-                // 2x2 Quick Services Grid (1:1 match to Screens/02_Home_Dashboard.png)
+                // 2x2 Quick Services Grid
                 GridView.count(
+                  padding: EdgeInsets.zero,
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -444,7 +445,7 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
 
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
 
                 // Active Request Header
                 Row(
@@ -460,8 +461,8 @@ class HomeScreen extends StatelessWidget {
                     TextButton(
                       onPressed: () => onNavigateTab(2),
                       style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 44),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                        minimumSize: const Size(48, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       ),
                       child: Text(
                         'View all →',
@@ -470,7 +471,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
 
                 if (activeReq != null)
                   _ActiveRequestCard(

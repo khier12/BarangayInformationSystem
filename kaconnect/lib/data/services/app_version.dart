@@ -11,8 +11,8 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Time-aware Filipino greeting on Home (Magandang umaga, tanghali, hapon, at gabi).',
-    'Updated Home header branding to Kay-Anlog Connect with full resident name.',
+    'Fixed extra spacing between Quick Barangay Services and the service cards on Home.',
+    'Time-aware Filipino greeting (umaga, tanghali, hapon, gabi) on the Kay-Anlog Connect header.',
     'Digital Resident QR ID tap card right inside My Profile.',
   ];
 
