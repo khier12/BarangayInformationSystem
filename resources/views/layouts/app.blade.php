@@ -31,8 +31,6 @@
                 <span class="nav-group-label">CASE MANAGEMENT</span>
                 <x-nav-link :href="route('incident-reports.index')" :active="request()->routeIs('incident-reports.*')" icon="message-square-warning">Incident reports</x-nav-link>
                 <x-nav-link :href="route('blotters.index')" :active="request()->routeIs('blotters.*')" icon="notebook-pen">Blotter records</x-nav-link>
-                <span class="nav-group-label">COMMUNITY SAFETY</span>
-                <x-nav-link :href="route('advisories.index')" :active="request()->routeIs('advisories.*')" icon="megaphone">Safety &amp; Advisories</x-nav-link>
             </nav>
             <div class="sidebar-bottom">
                 <a href="{{ route('home') }}" class="public-site-link" target="_blank" title="View Public Portal">

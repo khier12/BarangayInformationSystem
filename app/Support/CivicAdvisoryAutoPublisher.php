@@ -90,7 +90,7 @@ class CivicAdvisoryAutoPublisher
 
                     if ($shouldEmail) {
                         SendBarangayAdvisoryEmailBlast::dispatch($advisory->id)
-                            ->onConnection('deferred')
+                            ->onConnection(app()->runningInConsole() ? 'sync' : 'deferred')
                             ->afterCommit();
                     }
                 });

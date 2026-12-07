@@ -28,7 +28,6 @@
                 <x-pickup-pass-trigger as="link" />
                 <a href="{{ route('certificates.create') }}"><i data-lucide="file-check-2" aria-hidden="true"></i> Issue certificate</a>
                 <a href="{{ route('blotters.create') }}"><i data-lucide="notebook-pen" aria-hidden="true"></i> Record blotter</a>
-                <a href="{{ route('advisories.index') }}"><i data-lucide="megaphone" aria-hidden="true"></i> Publish advisory</a>
             </div>
         </div>
 
@@ -71,10 +70,10 @@
                     @endif
                     <span class="staff-safety-chip">
                         <i data-lucide="megaphone" aria-hidden="true"></i>
-                        <span><strong>{{ number_format($activeAdvisoryCount ?? 0) }}</strong> active {{ ($activeAdvisoryCount ?? 0) === 1 ? 'advisory' : 'advisories' }}</span>
+                        <span><strong>{{ number_format($activeAdvisoryCount ?? 0) }}</strong> auto-detected {{ ($activeAdvisoryCount ?? 0) === 1 ? 'alert' : 'alerts' }}</span>
                     </span>
                 </div>
-                <a href="{{ route('advisories.index') }}" class="button button-outline table-btn">Manage advisories <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+                <span class="advisory-pill advisory-pill--neutral">Auto-Email Active</span>
             </section>
         @endif
 

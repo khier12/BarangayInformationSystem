@@ -51,60 +51,6 @@
 .civic-sensor-sub { font-size: .76rem; color: var(--muted); line-height: 1.45; }
 .civic-sensor-sub a { color: var(--accent); font-weight: 650; text-decoration: underline; }
 
-/* Staff Advisories Workspace */
-.advisory-workspace-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.45fr); gap: 1.25rem; align-items: start; margin-top: 1.25rem; }
-.advisory-sidebar-stack { display: grid; gap: 1.15rem; }
-.advisory-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.35rem; }
-.advisory-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding-bottom: .9rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
-.advisory-panel-head h2 { margin: 0; font-size: 1.08rem; font-weight: 700; color: var(--ink); }
-.advisory-panel-head p { margin: .25rem 0 0; font-size: .82rem; color: var(--muted); }
-
-.advisory-source-list { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
-.advisory-engine-copy { margin: 0; font-size: .84rem; color: var(--muted); line-height: 1.6; }
-.advisory-engine-note { margin-top: .95rem; padding: .8rem .95rem; border-radius: .75rem; background: var(--canvas); border: 1px solid var(--line); font-size: .78rem; color: var(--muted); line-height: 1.55; }
-.advisory-engine-note strong { color: var(--ink); font-weight: 650; }
-.advisory-engine-note code { font-size: .74rem; padding: .1rem .35rem; border-radius: .35rem; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
-
-.advisory-sim-form { display: grid; gap: .75rem; }
-.advisory-sim-actions { display: grid; gap: .55rem; }
-.advisory-sim-btn { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; padding: .75rem .9rem; border-radius: .75rem; border: 1px solid var(--line-strong); background: var(--canvas); color: var(--ink); text-align: left; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
-.advisory-sim-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-.advisory-sim-btn-copy { display: grid; gap: .12rem; min-width: 0; }
-.advisory-sim-btn-copy strong { font-size: .84rem; font-weight: 650; color: var(--ink); }
-.advisory-sim-btn-copy small { font-size: .75rem; color: var(--muted); }
-.advisory-sim-btn svg { width: 1rem; height: 1rem; color: var(--accent); flex-shrink: 0; }
-
-.advisory-manual-details { margin-top: 1.25rem; padding: 0; overflow: hidden; }
-.advisory-manual-summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1.15rem 1.35rem; cursor: pointer; user-select: none; }
-.advisory-manual-summary::-webkit-details-marker { display: none; }
-.advisory-manual-summary-copy h2 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ink); }
-.advisory-manual-summary-copy p { margin: .2rem 0 0; font-size: .8rem; color: var(--muted); }
-.advisory-manual-summary-right { display: inline-flex; align-items: center; gap: .55rem; color: var(--muted); font-size: .78rem; font-weight: 650; }
-.advisory-manual-summary-right svg { width: 1rem; height: 1rem; transition: transform .2s ease; }
-.advisory-manual-details[open] .advisory-manual-summary { border-bottom: 1px solid var(--line); }
-.advisory-manual-details[open] .advisory-manual-summary-right svg { transform: rotate(180deg); }
-.advisory-manual-body { padding: 1.25rem 1.35rem 1.35rem; }
-
-.advisory-preset-row { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1rem; }
-.advisory-preset-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .42rem .75rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-soft); color: var(--ink); font-size: .76rem; font-weight: 650; cursor: pointer; transition: all .15s ease; }
-.advisory-preset-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--surface); }
-.advisory-preset-btn svg { width: .85rem; height: .85rem; color: var(--accent); }
-.advisory-preset-btn:hover svg { color: var(--surface); }
-
-.advisory-suggestion-list { display: grid; gap: .7rem; margin-top: 1rem; }
-.advisory-suggestion-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .9rem 1rem; border-radius: .8rem; background: var(--warning-soft); border: 1px solid var(--warning-line); }
-.advisory-suggestion-item--danger { background: var(--danger-soft); border-color: var(--danger-line); }
-.advisory-suggestion-copy { flex: 1 1 16rem; min-width: 0; }
-.advisory-suggestion-copy strong { display: block; font-size: .88rem; color: var(--ink); }
-.advisory-suggestion-copy small { display: block; margin-top: .2rem; font-size: .78rem; color: var(--muted); }
-
-.advisory-form-grid { display: grid; gap: .95rem; }
-.advisory-form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
-.advisory-checkbox-card { display: flex; align-items: flex-start; gap: .65rem; padding: .85rem .95rem; border-radius: .75rem; background: var(--canvas); border: 1px solid var(--line); cursor: pointer; }
-.advisory-checkbox-card input { margin-top: .2rem; width: 1rem; height: 1rem; accent-color: var(--accent); }
-.advisory-checkbox-card strong { display: block; font-size: .85rem; color: var(--ink); }
-.advisory-checkbox-card small { display: block; margin-top: .15rem; font-size: .76rem; color: var(--muted); }
-
 .staff-safety-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.25rem; padding: .95rem 1.2rem; margin-top: 1.15rem; border-radius: .9rem; background: var(--surface); border: 1px solid var(--line); }
 .staff-safety-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.1rem; font-size: .82rem; color: var(--muted); }
 .staff-safety-metrics strong { color: var(--ink); }
@@ -113,10 +59,8 @@
 
 @media (max-width: 1080px) {
     .civic-sensor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .advisory-workspace-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
     .civic-sensor-grid { grid-template-columns: 1fr; }
-    .advisory-form-row-2 { grid-template-columns: 1fr; }
     .advisory-alert-card { grid-template-columns: 1fr; }
 }

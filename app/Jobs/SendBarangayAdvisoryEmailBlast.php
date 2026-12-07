@@ -28,10 +28,9 @@ class SendBarangayAdvisoryEmailBlast implements ShouldQueue
             return;
         }
 
-        $limit = max(1, (int) config('civic_safety.email_blast_limit', 100));
+        $limit = max(1, (int) config('civic_safety.email_blast_limit', 500));
         $recipients = User::query()
             ->where('role', 'resident')
-            ->whereNotNull('resident_id')
             ->whereNotNull('email')
             ->where('email', '!=', '')
             ->with('resident')
@@ -44,12 +43,15 @@ class SendBarangayAdvisoryEmailBlast implements ShouldQueue
             ->format('M j, Y · g:i A');
         $portalUrl = route('home');
         $sent = 0;
+        $seenEmails = [];
 
         foreach ($recipients as $user) {
             $email = trim((string) $user->email);
-            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $normalizedEmail = strtolower($email);
+            if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false || isset($seenEmails[$normalizedEmail])) {
                 continue;
             }
+            $seenEmails[$normalizedEmail] = true;
 
             $residentName = $user->resident?->full_name ?: ($user->name ?: 'Resident');
 

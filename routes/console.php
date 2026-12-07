@@ -3,6 +3,7 @@
 use App\Http\PayPal;
 use App\Http\PayPalPayments;
 use App\Models\Payment;
+use App\Support\CivicAdvisoryAutoPublisher;
 use App\Support\CivicSafetyMonitor;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -62,6 +63,20 @@ Artisan::command('civic-safety:sync', function (CivicSafetyMonitor $monitor): in
 
     return Command::SUCCESS;
 })->purpose('Scan live weather, Taal Vog, USGS seismic, and social/news suspension feeds and auto-publish alerts');
+
+Artisan::command('civic-safety:simulate {scenario=social_suspension : social_suspension|heat_danger|taal_vog} {--email : Also send email alerts to all residents}', function (CivicAdvisoryAutoPublisher $publisher): int {
+    $scenario = (string) $this->argument('scenario');
+    if (! in_array($scenario, ['social_suspension', 'heat_danger', 'taal_vog'], true)) {
+        $this->error('Scenario must be one of: social_suspension, heat_danger, taal_vog.');
+
+        return Command::FAILURE;
+    }
+
+    $advisory = $publisher->simulateScenario($scenario, (bool) $this->option('email'));
+    $this->info("Auto-published simulated alert #{$advisory->id}: {$advisory->title}");
+
+    return Command::SUCCESS;
+})->purpose('Simulate an auto-detected civic emergency or #WalangPasok alert for testing');
 
 Schedule::command('civic-safety:sync')->everyTenMinutes()->withoutOverlapping(15)
     ->when(fn (): bool => (bool) config('civic_safety.live_fetch', true));

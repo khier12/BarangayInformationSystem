@@ -18,7 +18,7 @@ class CivicSafetyAdvisoryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_civic_safety_monitor_aggregates_live_apis_and_generates_auto_suggestions(): void
+    public function test_civic_safety_monitor_aggregates_live_apis_and_auto_publishes_without_admin(): void
     {
         Mail::fake();
         config(['civic_safety.live_fetch' => true]);
@@ -102,7 +102,7 @@ XML;
         $this->assertSame(4, BarangayAdvisory::query()->where('is_auto_suggested', true)->whereNull('published_by')->count());
     }
 
-    public function test_zero_touch_auto_publisher_detects_bing_description_filters_non_local_and_deduplicates(): void
+    public function test_auto_detection_emails_all_residents_filters_non_local_deduplicates_and_exposes_on_web_and_api(): void
     {
         Mail::fake();
         config([
@@ -112,11 +112,18 @@ XML;
         ]);
         Cache::forget(CivicSafetyMonitor::CACHE_KEY);
 
+        $staff = User::factory()->create(['role' => 'staff', 'email' => 'staff.only@example.com']);
         $resident = Resident::factory()->create();
-        User::factory()->create([
+        $verifiedResident = User::factory()->create([
             'role' => 'resident',
             'resident_id' => $resident->id,
-            'email' => 'auto.parent@example.com',
+            'email' => 'verified.parent@example.com',
+        ]);
+        // Unverified resident account must ALSO receive automated emergency / #WalangPasok emails
+        User::factory()->create([
+            'role' => 'resident',
+            'resident_id' => null,
+            'email' => 'unverified.student@example.com',
         ]);
 
         $pubDate = now('UTC')->subHour()->toRfc2822String();
@@ -177,26 +184,54 @@ XML;
         $this->assertTrue($advisory->is_auto_suggested);
         $this->assertNull($advisory->published_by);
         $this->assertNotEmpty($advisory->fingerprint);
+        $this->assertSame(2, $advisory->emails_sent_count);
         $this->assertStringContainsString('Calamba', $advisory->message);
         $this->assertStringNotContainsString('Cavite', $advisory->message);
 
-        Mail::assertSent(BarangayAdvisoryMail::class, fn (BarangayAdvisoryMail $mail): bool => $mail->hasTo('auto.parent@example.com'));
+        // Both verified and unverified residents receive the email; staff does not
+        Mail::assertSent(BarangayAdvisoryMail::class, fn (BarangayAdvisoryMail $mail): bool => $mail->hasTo('verified.parent@example.com'));
+        Mail::assertSent(BarangayAdvisoryMail::class, fn (BarangayAdvisoryMail $mail): bool => $mail->hasTo('unverified.student@example.com'));
+        Mail::assertNotSent(BarangayAdvisoryMail::class, fn (BarangayAdvisoryMail $mail): bool => $mail->hasTo('staff.only@example.com'));
 
-        // Homepage shows Auto-Detected badge
+        // Visible on public homepage, resident dashboard, and mobile dashboard API
         $this->get(route('home'))
             ->assertOk()
             ->assertSeeText('Auto-Detected')
             ->assertSeeText('WALANG PASOK: Calamba / Laguna Class Suspension Alert');
 
+        $this->actingAs($verifiedResident)
+            ->get(route('account'))
+            ->assertOk()
+            ->assertSeeText('WALANG PASOK: Calamba / Laguna Class Suspension Alert');
+
+        $token = MobileApiToken::issueFor($verifiedResident, 'Android Test')['plainTextToken'];
+        $this->withToken($token)
+            ->getJson('/api/v1/dashboard')
+            ->assertOk()
+            ->assertJsonPath('advisories.0.title', 'WALANG PASOK: Calamba / Laguna Class Suspension Alert')
+            ->assertJsonPath('advisories.0.is_auto_suggested', true)
+            ->assertJsonPath('civic_safety.location', 'Barangay Kay-Anlog, Calamba City');
+
         // Re-scanning does NOT duplicate the advisory
         app(CivicSafetyMonitor::class)->snapshot(forceRefresh: true);
         $this->assertSame(1, BarangayAdvisory::query()->count());
 
-        // Archiving by staff is respected — subsequent scans will NOT re-publish the same fingerprint
-        $advisory->update(['is_active' => false]);
-        app(CivicSafetyMonitor::class)->snapshot(forceRefresh: true);
-        $this->assertSame(1, BarangayAdvisory::query()->count());
-        $this->assertFalse($advisory->fresh()->is_active);
+        // Auto-expiry hides expired advisories cleanly without any manual archiving
+        $advisory->update(['expires_at' => now()->subMinute()]);
+        $this->getJson('/api/v1/civic-safety')
+            ->assertOk()
+            ->assertJsonCount(0, 'advisories');
+
+        // Staff dashboard has no management page links and /advisories does not exist
+        $this->actingAs($staff)
+            ->get('/advisories')
+            ->assertNotFound();
+
+        $this->actingAs($staff)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSeeText('Manage advisories')
+            ->assertDontSeeText('Publish advisory');
     }
 
     public function test_facebook_graph_api_auto_detects_walang_pasok_page_post(): void
@@ -243,103 +278,19 @@ XML;
         $this->assertSame('https://www.facebook.com/PIOCalamba/posts/111', $advisory->source_url);
     }
 
-    public function test_staff_can_simulate_auto_detection_pipeline_for_live_demo(): void
+    public function test_artisan_simulate_command_auto_publishes_and_optionally_emails_all_residents(): void
     {
         Mail::fake();
-        $staff = User::factory()->create(['role' => 'staff']);
+        User::factory()->create(['role' => 'resident', 'email' => 'cli.resident@example.com']);
 
-        $this->actingAs($staff)
-            ->post(route('advisories.simulate'), [
-                'scenario' => 'social_suspension',
-            ])
-            ->assertRedirect(route('advisories.index'))
-            ->assertSessionHas('success');
+        $this->artisan('civic-safety:simulate', [
+            'scenario' => 'social_suspension',
+            '--email' => true,
+        ])->assertSuccessful();
 
         $advisory = BarangayAdvisory::query()->sole();
         $this->assertTrue($advisory->is_auto_suggested);
-        $this->assertTrue($advisory->is_active);
         $this->assertNull($advisory->published_by);
-        $this->assertSame(BarangayAdvisory::CATEGORY_CLASS_SUSPENSION, $advisory->category);
-        Mail::assertNothingSent();
-    }
-
-    public function test_staff_publishes_advisory_emails_verified_residents_and_exposes_on_web_and_api(): void
-    {
-        Mail::fake();
-
-        $staff = User::factory()->create(['role' => 'staff']);
-        $resident = Resident::factory()->create();
-        $residentUser = User::factory()->create([
-            'role' => 'resident',
-            'resident_id' => $resident->id,
-            'email' => 'parent.resident@example.com',
-        ]);
-
-        // Residents are redirected away from staff advisories management
-        $this->actingAs($residentUser)
-            ->get(route('advisories.index'))
-            ->assertRedirect(route('account'));
-
-        // Staff can load the Safety & Advisories workspace page cleanly
-        $this->actingAs($staff)
-            ->get(route('advisories.index'))
-            ->assertOk()
-            ->assertSeeText('Civic Safety & Advisories')
-            ->assertSeeText('Zero-Touch Auto-Detection')
-            ->assertSeeText('Test Auto-Detection Pipeline');
-
-        // Staff publishes optional custom advisory with email blast
-        $this->actingAs($staff)
-            ->post(route('advisories.store'), [
-                'title' => 'WALANG PASOK: Extreme Heat Shift to Modular',
-                'category' => BarangayAdvisory::CATEGORY_CLASS_SUSPENSION,
-                'severity' => BarangayAdvisory::SEVERITY_DANGER,
-                'message' => 'Classes across all levels in Barangay Kay-Anlog are shifted to modular learning today.',
-                'affected_scope' => 'All Levels · Brgy. Kay-Anlog',
-                'source_label' => 'Calamba City LGU',
-                'duration_hours' => 18,
-                'send_email_blast' => '1',
-            ])
-            ->assertRedirect(route('advisories.index'))
-            ->assertSessionHas('success');
-
-        $advisory = BarangayAdvisory::query()->sole();
-        $this->assertTrue($advisory->is_active);
-        $this->assertSame(1, $advisory->emails_sent_count);
-
-        Mail::assertSent(BarangayAdvisoryMail::class, fn (BarangayAdvisoryMail $mail): bool => $mail->hasTo('parent.resident@example.com')
-            && str_contains($mail->title, 'WALANG PASOK'));
-
-        // Visible on public homepage & resident dashboard
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSeeText('WALANG PASOK: Extreme Heat Shift to Modular');
-
-        $this->actingAs($residentUser)
-            ->get(route('account'))
-            ->assertOk()
-            ->assertSeeText('WALANG PASOK: Extreme Heat Shift to Modular');
-
-        // Exposed on public civic-safety API and authenticated mobile dashboard API
-        $this->getJson('/api/v1/civic-safety')
-            ->assertOk()
-            ->assertJsonPath('advisories.0.title', 'WALANG PASOK: Extreme Heat Shift to Modular');
-
-        $token = MobileApiToken::issueFor($residentUser, 'Android Test')['plainTextToken'];
-        $this->withToken($token)
-            ->getJson('/api/v1/dashboard')
-            ->assertOk()
-            ->assertJsonPath('advisories.0.title', 'WALANG PASOK: Extreme Heat Shift to Modular')
-            ->assertJsonPath('civic_safety.location', 'Barangay Kay-Anlog, Calamba City');
-
-        // Archiving hides it from active advisories
-        $this->actingAs($staff)
-            ->patch(route('advisories.toggle', $advisory))
-            ->assertRedirect(route('advisories.index'));
-
-        $this->assertFalse($advisory->fresh()->is_active);
-        $this->getJson('/api/v1/civic-safety')
-            ->assertOk()
-            ->assertJsonCount(0, 'advisories');
+        Mail::assertSent(BarangayAdvisoryMail::class, fn (BarangayAdvisoryMail $mail): bool => $mail->hasTo('cli.resident@example.com'));
     }
 }
