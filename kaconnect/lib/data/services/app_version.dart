@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'PayPal checkout now opens cleanly in-app and automatically returns you to Kay-Anlog Connect once payment is confirmed.',
-    'Swipe down to refresh on any tab checks for instant app updates automatically.',
-    'Unified section headers, time-aware Filipino greeting, and Digital QR ID on your Profile card.',
+    'Synced mobile app colors with the updated Kay-Anlog Connect web portal palette for cleaner 60-30-10 visual balance.',
+    'Refined Home Advisory card and Deep Forest headers for crisp readability and unified branding.',
+    'PayPal checkout returns you automatically to the app and pull-to-refresh checks for instant updates.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

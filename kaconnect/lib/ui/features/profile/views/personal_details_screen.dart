@@ -50,7 +50,7 @@ class PersonalDetailsScreen extends StatelessWidget {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [AppColors.deepForest, AppColors.primaryDark],
+                  colors: [AppColors.deepForest, AppColors.forest],
                 ),
                 boxShadow: [
                   BoxShadow(

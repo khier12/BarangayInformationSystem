@@ -1,40 +1,41 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Centralized Kay-Anlog Connect semantic color tokens (matches Figma variables).
+/// Centralized Kay-Anlog Connect semantic color tokens (60-30-10 synced with web portal).
 class AppColors {
   const AppColors._();
 
-  // Brand & Surfaces
-  static const primary = Color(0xFF1F6E4A);
-  static const primaryDark = Color(0xFF165337);
-  static const deepForest = Color(0xFF0F2F28);
-  static const canvas = Color(0xFFF5F8F5);
+  // 60% Dominant Neutral Surfaces
+  static const canvas = Color(0xFFF8FAF7);
   static const surface = Color(0xFFFFFFFF);
-  static const surfaceMuted = Color(0xFFECF1ED);
-  static const desktopBackdrop = Color(0xFFE4ECE7);
+  static const surfaceMuted = Color(0xFFEDF2ED);
+  static const desktopBackdrop = Color(0xFFE8EEE6);
+  static const border = Color(0xFFE1E7DE);
 
-  // Soft Tints & Borders
-  static const primarySoft = Color(0xFFE8F5ED);
-  static const primaryBorder = Color(0xFFB7DBC6);
-  static const border = Color(0xFFDDE6DF);
-
-  // Semantic Accents
-  static const amber = Color(0xFFD98218);
-  static const amberSoft = Color(0xFFFFF4E0);
-  static const amberDark = Color(0xFFB4620A);
-  static const info = Color(0xFF2463A8);
-  static const infoSoft = Color(0xFFE9F2FC);
-  static const danger = Color(0xFFC0322B);
-  static const dangerSoft = Color(0xFFFDECEC);
-  static const dangerBorder = Color(0xFFEDB4B1);
-
-  // Text Colors
-  static const ink = Color(0xFF15291E);
-  static const muted = Color(0xFF52665A);
-  static const hint = Color(0xFF7B8E83);
+  // 30% Secondary Brand & Structure (Deep Forest + Ink)
+  static const deepForest = Color(0xFF0C302A);
+  static const forest = Color(0xFF123C35);
+  static const ink = Color(0xFF1E3A29);
+  static const muted = Color(0xFF556658);
+  static const hint = Color(0xFF637263);
   static const onDark = Color(0xFFFFFFFF);
   static const onDarkSubtle = Color(0xFFD3E6DC);
-  static const onDarkMuted = Color(0xFFB8D4C7);
+  static const onDarkMuted = Color(0xFFBED7CA);
+
+  // 10% Primary Accent & Soft Tints
+  static const primary = Color(0xFF276747);
+  static const primaryDark = Color(0xFF1E5238);
+  static const primarySoft = Color(0xFFEAF5EB);
+  static const primaryBorder = Color(0xFFC2E2C7);
+
+  // Semantic Accents (Status & Alerts Only)
+  static const amber = Color(0xFFD98218);
+  static const amberSoft = Color(0xFFFFF2D5);
+  static const amberDark = Color(0xFF74500B);
+  static const info = Color(0xFF285881);
+  static const infoSoft = Color(0xFFE8F0FA);
+  static const danger = Color(0xFFA32828);
+  static const dangerSoft = Color(0xFFFDF2F2);
+  static const dangerBorder = Color(0xFFEED0CE);
 }
 
 /// Centralized 8-step mobile typography scale (11, 12, 13, 15, 16, 19, 22, 26).
@@ -128,7 +129,7 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       primary: AppColors.primary,
-      secondary: AppColors.amber,
+      secondary: AppColors.deepForest,
       surface: AppColors.surface,
       error: AppColors.danger,
     );

@@ -516,10 +516,8 @@ class HomeScreen extends StatelessWidget {
 
                 const SizedBox(height: 14),
 
-                // Barangay Advisory Bulletin Card
+                // Barangay Advisory Bulletin Card (60% clean neutral surface)
                 FigmaCard(
-                  color: AppColors.primarySoft,
-                  borderColor: AppColors.primaryBorder,
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -530,12 +528,12 @@ class HomeScreen extends StatelessWidget {
                             width: 30,
                             height: 30,
                             decoration: BoxDecoration(
-                              color: AppColors.primary,
+                              color: AppColors.primarySoft,
                               borderRadius: BorderRadius.circular(9),
                             ),
                             child: const Icon(
                               Icons.verified_rounded,
-                              color: AppColors.onDark,
+                              color: AppColors.primary,
                               size: 16,
                             ),
                           ),
@@ -673,9 +671,9 @@ class _StatPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.canvas,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.primaryBorder),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

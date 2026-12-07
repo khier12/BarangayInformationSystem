@@ -174,7 +174,7 @@ class BrandHeroHeader extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.deepForest, AppColors.primaryDark],
+          colors: [AppColors.deepForest, AppColors.forest],
         ),
         boxShadow: [
           BoxShadow(
@@ -339,7 +339,7 @@ void showDigitalResidentIdDialog(BuildContext context, UserModel? user) {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [AppColors.deepForest, AppColors.primaryDark],
+                    colors: [AppColors.deepForest, AppColors.forest],
                   ),
                 ),
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
