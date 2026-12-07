@@ -52,66 +52,66 @@
 
     <!-- Data Table -->
     <x-workspace.table-scroll label="Resident records">
-        <table class="workspace-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <table class="workspace-table">
             <thead>
-                <tr style="background: var(--canvas); border-bottom: 1px solid var(--line); text-align: left; color: var(--muted);">
-                    <th style="padding: 14px 16px;">Full Name</th>
-                    <th style="padding: 14px 16px;">Household</th>
-                    <th style="padding: 14px 16px;">Gender & Age</th>
-                    <th style="padding: 14px 16px;">Civil Status</th>
-                    <th style="padding: 14px 16px;">Address</th>
-                    <th style="padding: 14px 16px;">Voter</th>
-                    <th style="padding: 14px 16px; text-align: right;">Actions</th>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Household</th>
+                    <th>Gender &amp; Age</th>
+                    <th>Civil Status</th>
+                    <th>Address</th>
+                    <th>Voter</th>
+                    <th class="table-cell-right">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($residents as $resident)
-                    <tr style="border-bottom: 1px solid var(--line);">
-                        <td style="padding: 14px 16px; font-weight: 600; color: var(--ink);">
-                            <a href="{{ route('residents.show', [$resident]) }}" style="color: inherit; text-decoration: underline;">
+                    <tr>
+                        <td>
+                            <a href="{{ route('residents.show', [$resident]) }}" class="table-primary-link">
                                 {{ $resident->full_name }}
                             </a>
                             @if($resident->contact_number)
-                                <div style="font-size: 11px; color: var(--muted-soft); font-weight: 400; margin-top: 2px;">
-                                    <i data-lucide="phone" style="width: 11px; height: 11px; display: inline;"></i> {{ $resident->contact_number }}
+                                <div class="table-subtext">
+                                    <i data-lucide="phone" aria-hidden="true"></i> {{ $resident->contact_number }}
                                 </div>
                             @endif
                         </td>
-                        <td style="padding: 14px 16px;">
+                        <td>
                             @if($resident->household)
-                                <a href="{{ route('households.show', [$resident->household]) }}" style="color: var(--accent); text-decoration: none; font-weight: 600;">
+                                <a href="{{ route('households.show', [$resident->household]) }}" class="table-action-link">
                                     {{ $resident->household->household_number }}
                                 </a>
-                                <div style="font-size: 11px; color: var(--muted-soft);">Head: {{ $resident->household->household_head }}</div>
+                                <div class="table-subtext">Head: {{ $resident->household->household_head }}</div>
                             @else
-                                <span style="color: var(--muted-soft); font-style: italic;">No Household</span>
+                                <span class="table-muted-soft">No Household</span>
                             @endif
                         </td>
-                        <td style="padding: 14px 16px;">
+                        <td>
                             <span>{{ $resident->gender }}</span>,
-                            <span style="color: var(--muted);">
+                            <span class="table-muted">
                                 {{ $resident->birthdate ? $resident->birthdate->age . ' yrs old' : 'N/A' }}
                             </span>
                         </td>
-                        <td style="padding: 14px 16px; color: var(--muted);">
+                        <td class="table-muted">
                             {{ $resident->civil_status }}
                         </td>
-                        <td style="padding: 14px 16px; color: var(--muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $resident->address }}">
+                        <td class="table-muted table-cell-truncate" title="{{ $resident->address }}">
                             {{ $resident->address }}
                         </td>
-                        <td style="padding: 14px 16px;">
+                        <td>
                             @if ($resident->is_voter)
-                                <span style="background: var(--success-soft); color: var(--success); padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">Voter</span>
+                                <x-record-tag tone="accent">Voter</x-record-tag>
                             @else
-                                <span style="background: var(--surface-soft); color: var(--muted); padding: 3px 8px; border-radius: 4px; font-size: 11px;">Non-Voter</span>
+                                <x-record-tag tone="muted">Non-Voter</x-record-tag>
                             @endif
                         </td>
-                        <td style="padding: 14px 16px; text-align: right;">
-                            <div style="display: inline-flex; gap: 8px;">
-                                <a href="{{ route('residents.edit', [$resident]) }}" style="color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; padding: 4px 8px; border: 1px solid var(--input-line); border-radius: 4px;" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="resident-edit-dialog-{{ $resident->getKey() }}">
+                        <td class="table-cell-right">
+                            <div class="table-row-actions">
+                                <a href="{{ route('residents.edit', [$resident]) }}" class="table-btn" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="resident-edit-dialog-{{ $resident->getKey() }}">
                                     Edit
                                 </a>
-                                <form method="POST" action="{{ route('residents.destroy', [$resident]) }}" onsubmit="return confirm('Are you sure you want to delete this resident record?');" data-confirm-title="Delete resident?" data-confirm-message="Delete the resident record for {{ $resident->full_name }}?" data-confirm-label="Delete resident" style="display: inline;">
+                                <form method="POST" action="{{ route('residents.destroy', [$resident]) }}" onsubmit="return confirm('Are you sure you want to delete this resident record?');" data-confirm-title="Delete resident?" data-confirm-message="Delete the resident record for {{ $resident->full_name }}?" data-confirm-label="Delete resident">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="record-delete">
@@ -123,7 +123,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" style="text-align: center; padding: 40px; color: var(--muted-soft);">
+                        <td colspan="7" class="table-empty-cell">
                             No resident records found.
                         </td>
                     </tr>
@@ -132,7 +132,7 @@
         </table>
     </x-workspace.table-scroll>
 
-    <div style="margin-top: 20px;">
+    <div class="table-pagination">
         {{ $residents->links() }}
     </div>
 

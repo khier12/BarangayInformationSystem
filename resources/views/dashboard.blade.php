@@ -45,9 +45,9 @@
 
         <section class="overview-stats" aria-label="Barangay record totals">
             <x-dashboard-stat label="Total residents" :value="$residentCount" icon="users-round" :href="route('residents.index')" />
-            <x-dashboard-stat label="Households" :value="$householdCount" icon="house" :href="route('households.index')" tone="blue" />
-            <x-dashboard-stat label="Certificates" :value="$certificateCount" icon="files" :href="route('certificates.index')" tone="violet" />
-            <x-dashboard-stat label="Barangay officials" :value="$officialCount" icon="badge-check" :href="route('officials.index')" tone="amber" />
+            <x-dashboard-stat label="Households" :value="$householdCount" icon="house" :href="route('households.index')" />
+            <x-dashboard-stat label="Certificates" :value="$certificateCount" icon="files" :href="route('certificates.index')" />
+            <x-dashboard-stat label="Barangay officials" :value="$officialCount" icon="badge-check" :href="route('officials.index')" />
         </section>
 
         <div class="overview-main-grid">

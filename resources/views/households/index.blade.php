@@ -39,37 +39,35 @@
 
     <!-- Data Table -->
     <x-workspace.table-scroll label="Household records">
-        <table class="workspace-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <table class="workspace-table">
             <thead>
-                <tr style="background: var(--canvas); border-bottom: 1px solid var(--line); text-align: left; color: var(--muted);">
-                    <th style="padding: 14px 16px;">Household #</th>
-                    <th style="padding: 14px 16px;">Household Head</th>
-                    <th style="padding: 14px 16px;">Address</th>
-                    <th style="padding: 14px 16px; text-align: center;">Family Members</th>
-                    <th style="padding: 14px 16px; text-align: right;">Actions</th>
+                <tr>
+                    <th>Household #</th>
+                    <th>Household Head</th>
+                    <th>Address</th>
+                    <th class="table-cell-center">Family Members</th>
+                    <th class="table-cell-right">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($households as $household)
-                    <tr style="border-bottom: 1px solid var(--line);">
-                        <td style="padding: 14px 16px; font-weight: 700; color: var(--ink);">
-                            <a href="{{ route('households.show', [$household]) }}" style="color: inherit; text-decoration: underline;">
+                    <tr>
+                        <td>
+                            <a href="{{ route('households.show', [$household]) }}" class="table-primary-link">
                                 {{ $household->household_number }}
                             </a>
                         </td>
-                        <td style="padding: 14px 16px; font-weight: 600;">{{ $household->household_head }}</td>
-                        <td style="padding: 14px 16px; color: var(--muted);">{{ $household->address }}</td>
-                        <td style="padding: 14px 16px; text-align: center;">
-                            <span style="background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 12px; padding: 4px 10px; border-radius: 20px;">
-                                {{ $household->residents_count }} members
-                            </span>
+                        <td><strong>{{ $household->household_head }}</strong></td>
+                        <td class="table-muted">{{ $household->address }}</td>
+                        <td class="table-cell-center">
+                            <x-record-tag>{{ $household->residents_count }} members</x-record-tag>
                         </td>
-                        <td style="padding: 14px 16px; text-align: right;">
-                            <div style="display: inline-flex; gap: 8px;">
-                                <a href="{{ route('households.edit', [$household]) }}" style="color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; padding: 4px 8px; border: 1px solid var(--input-line); border-radius: 4px;" data-household-dialog-trigger aria-haspopup="dialog" aria-controls="household-edit-dialog-{{ $household->getKey() }}">
+                        <td class="table-cell-right">
+                            <div class="table-row-actions">
+                                <a href="{{ route('households.edit', [$household]) }}" class="table-btn" data-household-dialog-trigger aria-haspopup="dialog" aria-controls="household-edit-dialog-{{ $household->getKey() }}">
                                     Edit
                                 </a>
-                                <form method="POST" action="{{ route('households.destroy', [$household]) }}" onsubmit="return confirm('Are you sure you want to delete this household?');" data-confirm-title="Delete household?" data-confirm-message="Delete household {{ $household->household_number }}?" data-confirm-label="Delete household" style="display: inline;">
+                                <form method="POST" action="{{ route('households.destroy', [$household]) }}" onsubmit="return confirm('Are you sure you want to delete this household?');" data-confirm-title="Delete household?" data-confirm-message="Delete household {{ $household->household_number }}?" data-confirm-label="Delete household">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="record-delete">
@@ -81,7 +79,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="text-align: center; padding: 40px; color: var(--muted-soft);">
+                        <td colspan="5" class="table-empty-cell">
                             No households found.
                         </td>
                     </tr>
@@ -90,7 +88,7 @@
         </table>
     </x-workspace.table-scroll>
 
-    <div style="margin-top: 20px;">
+    <div class="table-pagination">
         {{ $households->links() }}
     </div>
 

@@ -50,42 +50,42 @@
         data-live-signature="{{ \App\Support\LiveSignatures::staffBlotters() }}">
     <!-- Data Table -->
     <x-workspace.table-scroll label="Blotter records">
-        <table class="workspace-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <table class="workspace-table">
             <thead>
-                <tr style="background: var(--canvas); border-bottom: 1px solid var(--line); text-align: left; color: var(--muted);">
-                    <th style="padding: 14px 16px;">Case #</th>
-                    <th style="padding: 14px 16px;">Complainant</th>
-                    <th style="padding: 14px 16px;">Respondent</th>
-                    <th style="padding: 14px 16px;">Incident Details</th>
-                    <th style="padding: 14px 16px;">Date</th>
-                    <th style="padding: 14px 16px;">Status</th>
-                    <th style="padding: 14px 16px; text-align: right;">Actions</th>
+                <tr>
+                    <th>Case #</th>
+                    <th>Complainant</th>
+                    <th>Respondent</th>
+                    <th>Incident Details</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th class="table-cell-right">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($blotters as $blotter)
-                    <tr style="border-bottom: 1px solid var(--line);">
-                        <td style="padding: 14px 16px; font-weight: 600; color: var(--ink);">#{{ $blotter->id }}</td>
-                        <td style="padding: 14px 16px; font-weight: 600;">{{ $blotter->complainant }}</td>
-                        <td style="padding: 14px 16px; color: var(--danger-hover);">{{ $blotter->respondent }}</td>
-                        <td style="padding: 14px 16px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $blotter->incident }}">
+                    <tr>
+                        <td><strong>#{{ $blotter->id }}</strong></td>
+                        <td><strong>{{ $blotter->complainant }}</strong></td>
+                        <td>{{ $blotter->respondent }}</td>
+                        <td class="table-cell-truncate table-muted" title="{{ $blotter->incident }}">
                             {{ $blotter->incident }}
                         </td>
-                        <td style="padding: 14px 16px; color: var(--muted);">
+                        <td class="table-muted">
                             {{ $blotter->incident_date ? $blotter->incident_date->format('M d, Y') : '-' }}
                         </td>
-                        <td style="padding: 14px 16px;">
+                        <td>
                             <x-blotter-status :status="$blotter->status" />
                         </td>
-                        <td style="padding: 14px 16px; text-align: right;">
-                            <div style="display: inline-flex; gap: 8px;">
-                                <a href="{{ route('blotters.show', [$blotter]) }}" style="color: var(--accent); text-decoration: none; font-size: 12px; font-weight: 600; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 4px;">
+                        <td class="table-cell-right">
+                            <div class="table-row-actions">
+                                <a href="{{ route('blotters.show', [$blotter]) }}" class="table-btn">
                                     View
                                 </a>
-                                <a href="{{ route('blotters.edit', [$blotter]) }}" style="color: var(--accent); text-decoration: none; font-size: 12px; font-weight: 600; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 4px;" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="blotter-edit-dialog-{{ $blotter->getKey() }}">
+                                <a href="{{ route('blotters.edit', [$blotter]) }}" class="table-btn" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="blotter-edit-dialog-{{ $blotter->getKey() }}">
                                     Edit
                                 </a>
-                                <form method="POST" action="{{ route('blotters.destroy', [$blotter]) }}" onsubmit="return confirm('Are you sure you want to delete this blotter record?');" data-confirm-title="Delete blotter record?" data-confirm-message="Delete the blotter record for Case #{{ $blotter->getKey() }}?" data-confirm-label="Delete blotter record" style="display: inline;">
+                                <form method="POST" action="{{ route('blotters.destroy', [$blotter]) }}" onsubmit="return confirm('Are you sure you want to delete this blotter record?');" data-confirm-title="Delete blotter record?" data-confirm-message="Delete the blotter record for Case #{{ $blotter->getKey() }}?" data-confirm-label="Delete blotter record">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="record-delete">
@@ -97,7 +97,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" style="text-align: center; padding: 40px; color: var(--muted-soft);">
+                        <td colspan="7" class="table-empty-cell">
                             No blotter records found.
                         </td>
                     </tr>
@@ -106,7 +106,7 @@
         </table>
     </x-workspace.table-scroll>
 
-    <div style="margin-top: 20px;">
+    <div class="table-pagination">
         {{ $blotters->links() }}
     </div>
 

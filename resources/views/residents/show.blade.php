@@ -77,105 +77,91 @@
     </section>
 
     <!-- Info Grid -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 16px; margin-bottom: 24px;">
-        <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px;">
-            <span style="font-size: 11px; color: var(--muted-soft); text-transform: uppercase; font-weight: 600;">Gender</span>
-            <div style="font-size: 17px; font-weight: 600; color: var(--ink); margin-top: 4px;">{{ $resident->gender }}</div>
+    <div class="record-info-grid">
+        <div class="record-info-card">
+            <span class="record-info-label">Gender</span>
+            <div class="record-info-value">{{ $resident->gender }}</div>
         </div>
 
-        <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px;">
-            <span style="font-size: 11px; color: var(--muted-soft); text-transform: uppercase; font-weight: 600;">Age & Birthdate</span>
-            <div style="font-size: 17px; font-weight: 600; color: var(--ink); margin-top: 4px;">
+        <div class="record-info-card">
+            <span class="record-info-label">Age &amp; Birthdate</span>
+            <div class="record-info-value">
                 {{ $resident->birthdate ? $resident->birthdate->age . ' yrs old' : 'N/A' }}
             </div>
-            <div style="font-size: 11px; color: var(--muted-soft); margin-top: 2px;">
+            <div class="table-subtext">
                 {{ $resident->birthdate ? $resident->birthdate->format('F d, Y') : '-' }}
             </div>
         </div>
 
-        <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px;">
-            <span style="font-size: 11px; color: var(--muted-soft); text-transform: uppercase; font-weight: 600;">Civil Status</span>
-            <div style="font-size: 17px; font-weight: 600; color: var(--ink); margin-top: 4px;">{{ $resident->civil_status }}</div>
+        <div class="record-info-card">
+            <span class="record-info-label">Civil Status</span>
+            <div class="record-info-value">{{ $resident->civil_status }}</div>
         </div>
 
-        <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px;">
-            <span style="font-size: 11px; color: var(--muted-soft); text-transform: uppercase; font-weight: 600;">Voter Status</span>
-            <div style="margin-top: 6px;">
+        <div class="record-info-card">
+            <span class="record-info-label">Voter Status</span>
+            <div class="record-info-meta">
                 @if ($resident->is_voter)
-                    <span style="background: var(--success-soft); color: var(--success); padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 600;">Registered</span>
+                    <x-record-tag tone="accent">Registered</x-record-tag>
                 @else
-                    <span style="background: var(--surface-soft); color: var(--muted-soft); padding: 4px 10px; border-radius: 4px; font-size: 12px;">Not registered</span>
+                    <x-record-tag tone="muted">Not registered</x-record-tag>
                 @endif
             </div>
         </div>
     </div>
 
     <!-- Household & Contact Cards -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px; margin-bottom: 24px;">
-        <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 22px;">
-            <span style="font-size: 11px; color: var(--muted-soft); text-transform: uppercase; font-weight: 600;">Household Information</span>
+    <div class="record-info-grid record-info-grid--wide">
+        <div class="record-info-card">
+            <span class="record-info-label">Household Information</span>
             @if($resident->household)
-                <div style="margin-top: 10px;">
-                    <div style="font-size: 18px; font-weight: 700; color: var(--accent);">
-                        <a href="{{ route('households.show', [$resident->household]) }}" style="color: inherit; text-decoration: underline;">
-                            {{ $resident->household->household_number }}
-                        </a>
-                    </div>
-                    <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
-                        <strong>Household Head:</strong> {{ $resident->household->household_head }}
-                    </div>
-                    <div style="font-size: 13px; color: var(--muted); margin-top: 2px;">
-                        <strong>Address:</strong> {{ $resident->household->address }}
-                    </div>
+                <div class="record-info-value record-info-value--accent">
+                    <a href="{{ route('households.show', [$resident->household]) }}" class="table-action-link">
+                        {{ $resident->household->household_number }}
+                    </a>
                 </div>
+                <div class="record-info-meta"><strong>Household Head:</strong> {{ $resident->household->household_head }}</div>
+                <div class="record-info-meta"><strong>Address:</strong> {{ $resident->household->address }}</div>
             @else
-                <div style="margin-top: 10px; color: var(--muted); font-style: italic; font-size: 13px;">
-                    No household linked to this resident.
-                </div>
+                <div class="record-info-meta">No household linked to this resident.</div>
             @endif
         </div>
 
-        <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 22px;">
-            <span style="font-size: 11px; color: var(--muted-soft); text-transform: uppercase; font-weight: 600;">Contact & Residential Address</span>
-            <div style="margin-top: 10px;">
-                <div style="font-size: 14px; color: var(--ink); margin-bottom: 6px;">
-                    <strong>Residential Address:</strong> {{ $resident->address }}
-                </div>
-                <div style="font-size: 14px; color: var(--ink);">
-                    <strong>Contact Phone:</strong> {{ $resident->contact_number ?: 'None provided' }}
-                </div>
-            </div>
+        <div class="record-info-card">
+            <span class="record-info-label">Contact &amp; Residential Address</span>
+            <div class="record-info-meta"><strong>Residential Address:</strong> {{ $resident->address }}</div>
+            <div class="record-info-meta"><strong>Contact Phone:</strong> {{ $resident->contact_number ?: 'None provided' }}</div>
         </div>
     </div>
 
     <!-- Certificates History Table -->
     <x-workspace.table-scroll label="Issued certificates">
         <x-slot:heading>
-            <div style="padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--canvas); display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="font-size: 15px; color: var(--ink); margin: 0;">Issued certificates</h3>
+            <div class="table-section-heading">
+                <h3>Issued certificates</h3>
             </div>
         </x-slot:heading>
 
-        <table class="workspace-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <table class="workspace-table">
             <thead>
-                <tr style="background: var(--canvas); border-bottom: 1px solid var(--line); text-align: left; color: var(--muted);">
-                    <th style="padding: 12px 16px;">Certificate Type</th>
-                    <th style="padding: 12px 16px;">Purpose</th>
-                    <th style="padding: 12px 16px;">Issued Date</th>
-                    <th style="padding: 12px 16px;">Fee</th>
+                <tr>
+                    <th>Certificate Type</th>
+                    <th>Purpose</th>
+                    <th>Issued Date</th>
+                    <th>Fee</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($resident->certificates as $certificate)
-                    <tr style="border-bottom: 1px solid var(--line);">
-                        <td style="padding: 12px 16px; font-weight: 600; color: var(--ink);">{{ $certificate->certificate_type }}</td>
-                        <td style="padding: 12px 16px; color: var(--muted);">{{ $certificate->purpose }}</td>
-                        <td style="padding: 12px 16px; color: var(--muted);">{{ $certificate->issued_date ? $certificate->issued_date->format('M d, Y') : '-' }}</td>
-                        <td style="padding: 12px 16px; font-weight: 600;">₱{{ number_format($certificate->fee, 2) }}</td>
+                    <tr>
+                        <td><strong>{{ $certificate->certificate_type }}</strong></td>
+                        <td class="table-muted">{{ $certificate->purpose }}</td>
+                        <td class="table-muted">{{ $certificate->date_issued ? $certificate->date_issued->format('M d, Y') : '-' }}</td>
+                        <td><strong>₱{{ number_format($certificate->fee, 2) }}</strong></td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" style="text-align: center; padding: 28px; color: var(--muted-soft);">
+                        <td colspan="4" class="table-empty-cell">
                             No certificates issued yet for this resident.
                         </td>
                     </tr>

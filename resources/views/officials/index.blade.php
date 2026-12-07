@@ -49,49 +49,43 @@
 
     <!-- Data Table -->
     <x-workspace.table-scroll label="Barangay officials">
-        <table class="workspace-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <table class="workspace-table">
             <thead>
-                <tr style="background: var(--canvas); border-bottom: 1px solid var(--line); text-align: left; color: var(--muted);">
-                    <th style="padding: 14px 16px;">Official Name</th>
-                    <th style="padding: 14px 16px;">Position</th>
-                    <th style="padding: 14px 16px;">Contact Number</th>
-                    <th style="padding: 14px 16px;">Term of Office</th>
-                    <th style="padding: 14px 16px; text-align: right;">Actions</th>
+                <tr>
+                    <th>Official Name</th>
+                    <th>Position</th>
+                    <th>Contact Number</th>
+                    <th>Term of Office</th>
+                    <th class="table-cell-right">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($officials as $official)
-                    <tr style="border-bottom: 1px solid var(--line);">
-                        <td style="padding: 14px 16px; font-weight: 600; color: var(--ink);">
-                            {{ $official->name }}
-                        </td>
-                        <td style="padding: 14px 16px;">
-                            <span style="display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600;
-                                @if($official->position == 'Barangay Captain') background: var(--success-soft); color: var(--success);
-                                @elseif($official->position == 'SK Chairman') background: var(--info-soft); color: var(--info);
-                                @elseif($official->position == 'Barangay Kagawad') background: var(--warning-soft); color: var(--warning);
-                                @else background: var(--canvas); color: var(--muted); @endif">
+                    <tr>
+                        <td><strong>{{ $official->name }}</strong></td>
+                        <td>
+                            <x-record-tag :tone="str_contains(strtolower($official->position), 'captain') || str_contains(strtolower($official->position), 'punong') ? 'accent' : 'neutral'">
                                 {{ $official->position }}
-                            </span>
+                            </x-record-tag>
                         </td>
-                        <td style="padding: 14px 16px; color: var(--muted);">
+                        <td class="table-muted">
                             {{ $official->contact_number ?: 'Not provided' }}
                         </td>
-                        <td style="padding: 14px 16px; color: var(--muted);">
+                        <td class="table-muted">
                             @if($official->term_start && $official->term_end)
                                 {{ $official->term_start->format('M Y') }} – {{ $official->term_end->format('M Y') }}
                             @elseif($official->term_start)
                                 Since {{ $official->term_start->format('M Y') }}
                             @else
-                                <span style="color: var(--muted-soft);">Active</span>
+                                <span class="table-muted-soft">Active</span>
                             @endif
                         </td>
-                        <td style="padding: 14px 16px; text-align: right;">
-                            <div style="display: inline-flex; gap: 8px;">
-                                <a href="{{ route('officials.edit', [$official]) }}" style="color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; padding: 4px 8px; border: 1px solid var(--input-line); border-radius: 4px;" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="official-edit-dialog-{{ $official->getKey() }}">
+                        <td class="table-cell-right">
+                            <div class="table-row-actions">
+                                <a href="{{ route('officials.edit', [$official]) }}" class="table-btn" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="official-edit-dialog-{{ $official->getKey() }}">
                                     Edit
                                 </a>
-                                <form method="POST" action="{{ route('officials.destroy', [$official]) }}" onsubmit="return confirm('Are you sure you want to remove this official?');" data-confirm-title="Delete official?" data-confirm-message="Delete the official record for {{ $official->name }}?" data-confirm-label="Delete official" style="display: inline;">
+                                <form method="POST" action="{{ route('officials.destroy', [$official]) }}" onsubmit="return confirm('Are you sure you want to remove this official?');" data-confirm-title="Delete official?" data-confirm-message="Delete the official record for {{ $official->name }}?" data-confirm-label="Delete official">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="record-delete">
@@ -103,7 +97,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" style="text-align: center; padding: 40px; color: var(--muted-soft);">
+                        <td colspan="5" class="table-empty-cell">
                             No barangay officials registered yet.
                         </td>
                     </tr>
@@ -112,7 +106,7 @@
         </table>
     </x-workspace.table-scroll>
 
-    <div style="margin-top: 20px;">
+    <div class="table-pagination">
         {{ $officials->links() }}
     </div>
 

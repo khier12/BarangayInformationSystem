@@ -54,26 +54,26 @@
         data-live-signature="{{ \App\Support\LiveSignatures::staffCertificates() }}">
     <!-- Data Table -->
     <x-workspace.table-scroll label="Certificate records">
-        <table class="workspace-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <table class="workspace-table">
             <thead>
-                <tr style="background: var(--canvas); border-bottom: 1px solid var(--line); text-align: left; color: var(--muted);">
-                    <th style="padding: 14px 16px;">Control #</th>
-                    <th style="padding: 14px 16px;">Resident Name</th>
-                    <th style="padding: 14px 16px;">Document Type</th>
-                    <th style="padding: 14px 16px;">Purpose</th>
-                    <th style="padding: 14px 16px;">Date Issued</th>
-                    <th style="padding: 14px 16px;">Release Status</th>
-                    <th style="padding: 14px 16px; text-align: right;">Actions</th>
+                <tr>
+                    <th>Control #</th>
+                    <th>Resident Name</th>
+                    <th>Document Type</th>
+                    <th>Purpose</th>
+                    <th>Date Issued</th>
+                    <th>Release Status</th>
+                    <th class="table-cell-right">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($certificates as $cert)
-                    <tr style="border-bottom: 1px solid var(--line);">
-                        <td style="padding: 14px 16px; font-weight: 700; color: var(--ink);">
-                            <div>#{{ $cert->controlNumber() }}</div>
+                    <tr>
+                        <td>
+                            <strong>#{{ $cert->controlNumber() }}</strong>
                             <div class="cert-ref-sub">
                                 @if ($cert->serviceRequest)
-                                    <a href="{{ route('service-requests.show', $cert->serviceRequest) }}" class="cert-ref-badge" style="text-decoration: none;">{{ $cert->serviceRequest->referenceCode() }}</a>
+                                    <a href="{{ route('service-requests.show', $cert->serviceRequest) }}" class="cert-ref-badge">{{ $cert->serviceRequest->referenceCode() }}</a>
                                     @if ($cert->serviceRequest->latestPayment)
                                         <span>{{ $cert->serviceRequest->latestPayment->provider === \App\Models\Payment::PROVIDER_CASH ? 'Cash' : 'PayPal' }}@if ($cert->serviceRequest->latestPayment->receipt_number) · {{ $cert->serviceRequest->latestPayment->receipt_number }}@endif</span>
                                     @endif
@@ -82,31 +82,25 @@
                                 @endif
                             </div>
                         </td>
-                        <td style="padding: 14px 16px; font-weight: 600;">
+                        <td>
                             @if($cert->resident)
-                                <a href="{{ route('residents.show', [$cert->resident]) }}" style="color: inherit; text-decoration: underline;">
+                                <a href="{{ route('residents.show', [$cert->resident]) }}" class="table-primary-link">
                                     {{ $cert->resident->full_name }}
                                 </a>
                             @else
-                                <span style="color: var(--muted-soft);">Resident record unavailable</span>
+                                <span class="table-muted-soft">Resident record unavailable</span>
                             @endif
                         </td>
-                        <td style="padding: 14px 16px;">
-                            <span style="display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600;
-                                @if($cert->certificate_type == 'Barangay Clearance') background: var(--success-soft); color: var(--success);
-                                @elseif($cert->certificate_type == 'Certificate of Residency') background: var(--info-soft); color: var(--info);
-                                @elseif($cert->certificate_type == 'Certificate of Indigency') background: var(--warning-soft); color: var(--warning);
-                                @else background: var(--canvas); color: var(--muted); @endif">
-                                {{ $cert->certificate_type }}
-                            </span>
+                        <td>
+                            <x-record-tag>{{ $cert->certificate_type }}</x-record-tag>
                         </td>
-                        <td style="padding: 14px 16px; color: var(--muted);">
+                        <td class="table-muted">
                             {{ $cert->purpose }}
                         </td>
-                        <td style="padding: 14px 16px; color: var(--muted);">
+                        <td class="table-muted">
                             {{ $cert->date_issued ? $cert->date_issued->format('M d, Y') : '-' }}
                         </td>
-                        <td style="padding: 14px 16px;">
+                        <td>
                             @if ($cert->isReleased())
                                 <span class="cert-status-pill cert-status-released">Released</span>
                                 <div class="cert-ref-sub">
@@ -122,12 +116,12 @@
                                 </div>
                             @endif
                         </td>
-                        <td style="padding: 14px 16px; text-align: right;">
-                            <div style="display: inline-flex; gap: 8px;">
-                                <a href="{{ route('certificates.show', [$cert]) }}" style="color: var(--accent); text-decoration: none; font-size: 12px; font-weight: 600; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 4px; display: inline-flex; align-items: center; gap: 4px;">
-                                    <i data-lucide="printer" style="width: 12px; height: 12px;"></i> View & Print
+                        <td class="table-cell-right">
+                            <div class="table-row-actions">
+                                <a href="{{ route('certificates.show', [$cert]) }}" class="table-btn">
+                                    <i data-lucide="printer" aria-hidden="true"></i> View &amp; Print
                                 </a>
-                                <form method="POST" action="{{ route('certificates.destroy', [$cert]) }}" onsubmit="return confirm('Are you sure you want to delete this certificate record?');" data-confirm-title="Delete certificate record?" data-confirm-message="Delete the certificate record for {{ $cert->certificate_type }} #{{ $cert->getKey() }}?" data-confirm-label="Delete certificate record" style="display: inline;">
+                                <form method="POST" action="{{ route('certificates.destroy', [$cert]) }}" onsubmit="return confirm('Are you sure you want to delete this certificate record?');" data-confirm-title="Delete certificate record?" data-confirm-message="Delete the certificate record for {{ $cert->certificate_type }} #{{ $cert->getKey() }}?" data-confirm-label="Delete certificate record">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="record-delete">
@@ -139,7 +133,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" style="text-align: center; padding: 40px; color: var(--muted-soft);">
+                        <td colspan="7" class="table-empty-cell">
                             No certificates issued yet.
                         </td>
                     </tr>
@@ -148,7 +142,7 @@
         </table>
     </x-workspace.table-scroll>
 
-    <div style="margin-top: 20px;">
+    <div class="table-pagination">
         {{ $certificates->links() }}
     </div>
     </div>

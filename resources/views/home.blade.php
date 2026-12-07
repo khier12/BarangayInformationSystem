@@ -27,19 +27,19 @@
     <a class="skip-link" href="#home-main">Skip to content</a>
 
     <!-- Utility Bar -->
-    <div class="bg-primary-active text-emerald-50 py-1.5 sm:py-2 border-b border-emerald-900/60 relative z-50">
+    <div class="bg-[#123c35] text-emerald-50 py-1.5 sm:py-2 border-b border-white/10 relative z-50">
         <div class="container mx-auto px-4 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-1 sm:gap-4 text-[0.7rem] sm:text-xs">
             <div class="flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 text-center sm:text-left">
-                <i data-lucide="flag" class="w-3.5 h-3.5 text-amber-400 flex-shrink-0"></i>
+                <i data-lucide="flag" class="w-3.5 h-3.5 text-emerald-300 flex-shrink-0"></i>
                 <span class="tracking-wide text-emerald-100">Republic of the Philippines &middot; Calamba City &middot; <strong class="font-semibold text-white whitespace-nowrap">Barangay Kay-Anlog</strong></span>
             </div>
-            <div class="flex items-center gap-3 sm:gap-4 font-medium text-emerald-200">
+            <div class="flex items-center gap-3 sm:gap-4 font-medium text-emerald-100/90">
                 <span class="flex items-center gap-1.5">
-                    <i data-lucide="clock" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400"></i>
+                    <i data-lucide="clock" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-300"></i>
                     Mon&ndash;Fri, 8:00 AM &ndash; 5:00 PM
                 </span>
-                <span class="inline-flex items-center gap-1.5 text-amber-300 font-semibold">
-                    <i data-lucide="phone" class="w-3 h-3"></i>
+                <span class="inline-flex items-center gap-1.5 text-white font-semibold">
+                    <i data-lucide="phone" class="w-3 h-3 text-emerald-300"></i>
                     Hotline: <a href="tel:911" class="hover:underline">911</a>
                 </span>
             </div>
@@ -133,11 +133,11 @@
 
     <main id="home-main" tabindex="-1">
     <!-- Hero Section -->
-    <section class="home-hero relative min-h-[85vh] flex items-center pt-10 pb-20 lg:pt-0 overflow-hidden bg-slate-900">
-        <!-- Background Image with tuned dark overlay -->
+    <section class="home-hero relative min-h-[82vh] flex items-center pt-10 pb-20 lg:pt-0 overflow-hidden bg-[#0c302a]">
+        <!-- Background Image with tuned Deep Forest overlay -->
         <div class="absolute inset-0 z-0">
-            <div class="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/30 to-slate-900/70 z-10"></div>
-            <img src="{{ asset('images/maxresdefault.jpg') }}" alt="Barangay Kay-Anlog Calamba Panoramic View" class="w-full h-full object-cover object-center opacity-55 mix-blend-overlay">
+            <div class="absolute inset-0 bg-gradient-to-r from-[#0c302a] via-[#123c35]/75 to-[#0c302a]/85 z-10"></div>
+            <img src="{{ asset('images/maxresdefault.jpg') }}" alt="Barangay Kay-Anlog Calamba Panoramic View" class="w-full h-full object-cover object-center opacity-50 mix-blend-overlay">
         </div>
         
         <div class="container mx-auto px-4 lg:px-8 relative z-20 flex flex-col lg:flex-row items-center gap-12 lg:gap-16 py-8">
@@ -199,98 +199,94 @@
                 </div>
 
                 <!-- Trust Micro-Badges -->
-                <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-slate-300 font-medium pt-4 border-t border-white/10">
-                    <span class="inline-flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Official LGU Records</span>
-                    <span class="inline-flex items-center gap-1.5"><i data-lucide="zap" class="w-4 h-4 text-teal-300"></i> 24-48h Processing</span>
-                    <span class="inline-flex items-center gap-1.5"><i data-lucide="badge-check" class="w-4 h-4 text-sky-400"></i> Verified Citizens</span>
+                <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-emerald-100/85 font-medium pt-4 border-t border-white/10">
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-300"></i> Official LGU Records</span>
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="zap" class="w-4 h-4 text-emerald-300"></i> 24-48h Processing</span>
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="badge-check" class="w-4 h-4 text-emerald-300"></i> Verified Citizens</span>
                 </div>
             </div>
 
             <!-- Right Glassmorphic Stats Panel -->
             <div class="w-full lg:w-1/2 relative lg:pl-6" id="demographics">
-                <div class="bg-slate-900/75 backdrop-blur-2xl border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-                    <!-- Ambient Glow -->
-                    <div class="absolute -top-32 -right-32 w-64 h-64 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
-                    
+                <div class="bg-[#123c35]/85 backdrop-blur-2xl border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
                     <!-- Card Topbar -->
                     <div class="flex items-center justify-between mb-7 border-b border-white/10 pb-5 relative z-10">
                         <div class="flex items-center gap-3">
-                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-lg shadow-emerald-900/40">
+                            <div class="w-11 h-11 rounded-2xl bg-white/12 border border-white/15 flex items-center justify-center text-emerald-200">
                                 <i data-lucide="trending-up" class="w-5 h-5"></i>
                             </div>
                             <div>
                                 <h3 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Community At A Glance</h3>
-                                <p class="text-xs text-slate-300 font-medium mt-0.5">Real-time local governance demographics</p>
+                                <p class="text-xs text-emerald-100/80 font-medium mt-0.5">Real-time local governance demographics</p>
                             </div>
                         </div>
-                        <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 whitespace-nowrap flex-shrink-0">
+                        <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 whitespace-nowrap flex-shrink-0">
                             <span class="relative flex h-2 w-2 flex-shrink-0">
-                                <span class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-300"></span>
                             </span>
-                            <span class="text-[0.7rem] font-bold text-emerald-300 uppercase tracking-wider whitespace-nowrap">Live System</span>
+                            <span class="text-[0.7rem] font-bold text-emerald-100 uppercase tracking-wider whitespace-nowrap">Live System</span>
                         </div>
                     </div>
 
                     <!-- Primary Stats Grid -->
                     <div class="grid grid-cols-2 gap-3.5 sm:gap-4 relative z-10 mb-6">
                         <!-- Residents -->
-                        <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.08] hover:border-emerald-500/30 transition-all duration-300 group">
+                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.1] hover:border-white/25 transition-all duration-300 group">
                             <div class="flex items-center justify-between mb-2">
-                                <span class="text-[0.7rem] font-bold text-slate-300 uppercase tracking-wider">Residents</span>
-                                <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <span class="text-[0.7rem] font-bold text-emerald-100/80 uppercase tracking-wider">Residents</span>
+                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center group-hover:scale-105 transition-transform">
                                     <i data-lucide="users-round" class="w-4 h-4"></i>
                                 </div>
                             </div>
                             <span class="block text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($stats['residents']) }}</span>
-                            <span class="text-[0.75rem] text-emerald-200/90 font-medium mt-0.5 block">Registered Population</span>
+                            <span class="text-[0.75rem] text-emerald-100/75 font-medium mt-0.5 block">Registered Population</span>
                         </div>
 
                         <!-- Households -->
-                        <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.08] hover:border-sky-500/30 transition-all duration-300 group">
+                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.1] hover:border-white/25 transition-all duration-300 group">
                             <div class="flex items-center justify-between mb-2">
-                                <span class="text-[0.7rem] font-bold text-slate-300 uppercase tracking-wider">Households</span>
-                                <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <span class="text-[0.7rem] font-bold text-emerald-100/80 uppercase tracking-wider">Households</span>
+                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center group-hover:scale-105 transition-transform">
                                     <i data-lucide="house" class="w-4 h-4"></i>
                                 </div>
                             </div>
                             <span class="block text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($stats['households']) }}</span>
-                            <span class="text-[0.75rem] text-sky-200/90 font-medium mt-0.5 block">Mapped Families</span>
+                            <span class="text-[0.75rem] text-emerald-100/75 font-medium mt-0.5 block">Mapped Families</span>
                         </div>
 
                         <!-- Certificates -->
-                        <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.08] hover:border-amber-500/30 transition-all duration-300 group">
+                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.1] hover:border-white/25 transition-all duration-300 group">
                             <div class="flex items-center justify-between mb-2">
-                                <span class="text-[0.7rem] font-bold text-slate-300 uppercase tracking-wider">Certificates</span>
-                                <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <span class="text-[0.7rem] font-bold text-emerald-100/80 uppercase tracking-wider">Certificates</span>
+                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center group-hover:scale-105 transition-transform">
                                     <i data-lucide="file-check-2" class="w-4 h-4"></i>
                                 </div>
                             </div>
                             <span class="block text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($stats['certificates']) }}</span>
-                            <span class="text-[0.75rem] text-amber-200/90 font-medium mt-0.5 block">Official Documents</span>
+                            <span class="text-[0.75rem] text-emerald-100/75 font-medium mt-0.5 block">Official Documents</span>
                         </div>
 
                         <!-- Turnaround -->
-                        <div class="bg-white/[0.04] border border-white/10 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.08] hover:border-teal-500/30 transition-all duration-300 group">
+                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.1] hover:border-white/25 transition-all duration-300 group">
                             <div class="flex items-center justify-between mb-2">
-                                <span class="text-[0.7rem] font-bold text-slate-300 uppercase tracking-wider">Turnaround</span>
-                                <div class="w-8 h-8 rounded-lg bg-teal-500/15 text-teal-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <span class="text-[0.7rem] font-bold text-emerald-100/80 uppercase tracking-wider">Turnaround</span>
+                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center group-hover:scale-105 transition-transform">
                                     <i data-lucide="zap" class="w-4 h-4"></i>
                                 </div>
                             </div>
                             <span class="block text-2xl sm:text-3xl font-black text-white tracking-tight">24h</span>
-                            <span class="text-[0.75rem] text-teal-200/90 font-medium mt-0.5 block">Fast Processing</span>
+                            <span class="text-[0.75rem] text-emerald-100/75 font-medium mt-0.5 block">Fast Processing</span>
                         </div>
                     </div>
 
                     <!-- Sub-Demographic Indicators -->
-                    <div class="pt-4 border-t border-white/10 grid grid-cols-2 gap-3 text-xs text-slate-300 relative z-10">
+                    <div class="pt-4 border-t border-white/10 grid grid-cols-2 gap-3 text-xs text-emerald-100/85 relative z-10">
                         <div class="flex items-center gap-2">
-                            <i data-lucide="badge-check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
+                            <i data-lucide="badge-check" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
                             <span>Voters: <strong class="text-white">{{ number_format($stats['voters']) }}</strong></span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <i data-lucide="heart-pulse" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
+                            <i data-lucide="heart-pulse" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
                             <span>Senior Citizens: <strong class="text-white">{{ number_format($stats['seniors']) }}</strong></span>
                         </div>
                     </div>
@@ -311,8 +307,8 @@
 
             <div class="grid md:grid-cols-3 gap-8 relative">
                 <!-- Step 1 -->
-                <div class="flex flex-col items-center text-center p-6 rounded-2xl bg-slate-50 border border-slate-200/80 hover:bg-emerald-50/40 hover:border-emerald-200 transition-all duration-300">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-extrabold flex items-center justify-center text-lg mb-5 shadow-md shadow-emerald-900/10">
+                <div class="flex flex-col items-center text-center p-6 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-all duration-300">
+                    <div class="w-12 h-12 rounded-2xl bg-[#123c35] text-white font-extrabold flex items-center justify-center text-lg mb-5">
                         1
                     </div>
                     <h3 class="text-lg font-bold text-slate-900 mb-2">Choose Service</h3>
@@ -320,8 +316,8 @@
                 </div>
 
                 <!-- Step 2 -->
-                <div class="flex flex-col items-center text-center p-6 rounded-2xl bg-slate-50 border border-slate-200/80 hover:bg-emerald-50/40 hover:border-emerald-200 transition-all duration-300">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-extrabold flex items-center justify-center text-lg mb-5 shadow-md shadow-emerald-900/10">
+                <div class="flex flex-col items-center text-center p-6 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-all duration-300">
+                    <div class="w-12 h-12 rounded-2xl bg-[#123c35] text-white font-extrabold flex items-center justify-center text-lg mb-5">
                         2
                     </div>
                     <h3 class="text-lg font-bold text-slate-900 mb-2">Submit Online</h3>
@@ -329,8 +325,8 @@
                 </div>
 
                 <!-- Step 3 -->
-                <div class="flex flex-col items-center text-center p-6 rounded-2xl bg-slate-50 border border-slate-200/80 hover:bg-emerald-50/40 hover:border-emerald-200 transition-all duration-300">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-extrabold flex items-center justify-center text-lg mb-5 shadow-md shadow-emerald-900/10">
+                <div class="flex flex-col items-center text-center p-6 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-all duration-300">
+                    <div class="w-12 h-12 rounded-2xl bg-[#123c35] text-white font-extrabold flex items-center justify-center text-lg mb-5">
                         3
                     </div>
                     <h3 class="text-lg font-bold text-slate-900 mb-2">Track your request</h3>
@@ -349,70 +345,70 @@
 
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
                 <!-- Barangay Clearance -->
-                <div class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-emerald-200 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between">
+                <div class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-200 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-6">
-                            <div class="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center border border-emerald-100 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-300 shadow-sm">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center border border-slate-200 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors duration-300">
                                 <i data-lucide="file-check-2" class="w-7 h-7"></i>
                             </div>
-                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-100">Official Clearance</span>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Official Clearance</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2.5 tracking-tight">Barangay Clearance</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-6">Certifies good standing and lack of derogatory record for local employment, business permits, and postal IDs.</p>
                     </div>
-                    <button class="inline-flex items-center justify-between text-emerald-700 font-bold hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 px-4 py-3 rounded-xl w-full text-sm transition-colors" onclick="showServiceModal('Barangay Clearance', 'Certifies that the resident has no pending derogatory record within Barangay Kay-Anlog.', ['Valid Government-issued ID (with address)', 'Proof of Billing or Barangay Residence Record', 'Cedula / Community Tax Certificate (CTC)'], '24 to 48 Hours', 'Standard LGU fee applies (free for first-time jobseekers under RA 11261)')">
+                    <button class="inline-flex items-center justify-between text-emerald-800 font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 px-4 py-3 rounded-xl w-full text-sm transition-colors" onclick="showServiceModal('Barangay Clearance', 'Certifies that the resident has no pending derogatory record within Barangay Kay-Anlog.', ['Valid Government-issued ID (with address)', 'Proof of Billing or Barangay Residence Record', 'Cedula / Community Tax Certificate (CTC)'], '24 to 48 Hours', 'Standard LGU fee applies (free for first-time jobseekers under RA 11261)')">
                         <span>View Requirements</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition-transform"></i>
                     </button>
                 </div>
 
                 <!-- Certificate of Residency -->
-                <div class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-emerald-200 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between">
+                <div class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-200 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-6">
-                            <div class="w-14 h-14 rounded-2xl bg-sky-50 flex items-center justify-center border border-sky-100 text-sky-700 group-hover:bg-sky-600 group-hover:text-white transition-colors duration-300 shadow-sm">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center border border-slate-200 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors duration-300">
                                 <i data-lucide="house" class="w-7 h-7"></i>
                             </div>
-                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-100">Proof of Address</span>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Proof of Address</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2.5 tracking-tight">Certificate of Residency</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-6">Validates bona fide residence for utility meter installation (Meralco/Water), bank account opening, and school enrollment.</p>
                     </div>
-                    <button class="inline-flex items-center justify-between text-emerald-700 font-bold hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 px-4 py-3 rounded-xl w-full text-sm transition-colors" onclick="showServiceModal('Certificate of Residency', 'Certifies bona fide living residence within the territory of Barangay Kay-Anlog.', ['1 Valid Government ID', 'Household Registration / Purok Leader Certification', 'Recent utility bill or lease agreement'], '24 Hours', 'Standard administrative document fee')">
+                    <button class="inline-flex items-center justify-between text-emerald-800 font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 px-4 py-3 rounded-xl w-full text-sm transition-colors" onclick="showServiceModal('Certificate of Residency', 'Certifies bona fide living residence within the territory of Barangay Kay-Anlog.', ['1 Valid Government ID', 'Household Registration / Purok Leader Certification', 'Recent utility bill or lease agreement'], '24 Hours', 'Standard administrative document fee')">
                         <span>View Requirements</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition-transform"></i>
                     </button>
                 </div>
 
                 <!-- Certificate of Indigency -->
-                <div class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-xl hover:border-amber-200 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between">
+                <div class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-200 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-6">
-                            <div class="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center border border-amber-100 text-amber-700 group-hover:bg-amber-600 group-hover:text-white transition-colors duration-300 shadow-sm">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center border border-slate-200 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors duration-300">
                                 <i data-lucide="hand-heart" class="w-7 h-7"></i>
                             </div>
-                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-100">Free / Subsidized</span>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Free / Subsidized</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2.5 tracking-tight">Certificate of Indigency</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-6">Supporting document for financial aid, educational scholarships, medical assistance (DSWD/Malasakit), and PAO legal aid.</p>
                     </div>
-                    <button class="inline-flex items-center justify-between text-emerald-700 font-bold hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 px-4 py-3 rounded-xl w-full text-sm transition-colors" onclick="showServiceModal('Certificate of Indigency', 'Special certification for low-income residents applying for government aid or legal assistance.', ['Valid ID of applicant or parent/guardian', 'Purok Chairman Endorsement or Case Assessment', 'Hospital bill, prescription, or school assessment (if medical/educational)'], 'Same Day to 24 Hours', 'FREE / 100% Fee-Exempt under National Guidelines')">
+                    <button class="inline-flex items-center justify-between text-emerald-800 font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 px-4 py-3 rounded-xl w-full text-sm transition-colors" onclick="showServiceModal('Certificate of Indigency', 'Special certification for low-income residents applying for government aid or legal assistance.', ['Valid ID of applicant or parent/guardian', 'Purok Chairman Endorsement or Case Assessment', 'Hospital bill, prescription, or school assessment (if medical/educational)'], 'Same Day to 24 Hours', 'FREE / 100% Fee-Exempt under National Guidelines')">
                         <span>View Requirements</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition-transform"></i>
                     </button>
                 </div>
 
-                <!-- Peace & Order / Blotter Conciliation Banner -->
-                <div class="md:col-span-2 lg:col-span-3 bg-slate-900 rounded-3xl p-7 sm:p-10 border border-slate-800 shadow-xl relative overflow-hidden flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                <!-- Peace & Order / Blotter Conciliation Card -->
+                <div class="md:col-span-2 lg:col-span-3 bg-white rounded-3xl p-7 sm:p-9 border border-slate-200 shadow-sm relative overflow-hidden flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                     <div class="relative z-10 max-w-2xl">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
-                            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Lupon Tagapamayapa &middot; RA 7160
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider mb-3">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-700"></i> Lupon Tagapamayapa &middot; RA 7160
                         </div>
-                        <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">Blotter &amp; Incident Reporting</h3>
-                        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">Confidential documentation and mediation of neighborhood disputes, property matters, and peace and order concerns handled through community conciliation.</p>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">Blotter &amp; Incident Reporting</h3>
+                        <p class="text-slate-600 text-sm sm:text-base leading-relaxed">Confidential documentation and mediation of neighborhood disputes, property matters, and peace and order concerns handled through community conciliation.</p>
                     </div>
                     <div class="relative z-10 flex-shrink-0">
-                        <button class="inline-flex justify-center items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-md shadow-emerald-900/40 w-full sm:w-auto" onclick="showServiceModal('Blotter &amp; Incident Reporting', 'Formal documentation of incident reports and mediation under the Katarungang Pambarangay.', ['Personal appearance of Complainant/Incident Reporter', 'Valid Government ID', 'Narrative description of incident and involved parties'], 'Formal Hearing Schedule Assigned', 'Strictly confidential and handled by the Barangay Lupon', @js(route('account.requests.blotter.create')))">
+                        <button class="inline-flex justify-center items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-sm w-full sm:w-auto" onclick="showServiceModal('Blotter &amp; Incident Reporting', 'Formal documentation of incident reports and mediation under the Katarungang Pambarangay.', ['Personal appearance of Complainant/Incident Reporter', 'Valid Government ID', 'Narrative description of incident and involved parties'], 'Formal Hearing Schedule Assigned', 'Strictly confidential and handled by the Barangay Lupon', @js(route('account.requests.blotter.create')))">
                             <span>View Mediation Guidelines</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
@@ -425,61 +421,60 @@
     <!-- Mobile App Download Section -->
     <section id="mobile-app" class="py-16 bg-slate-50 border-t border-slate-200/80">
         <div class="container mx-auto px-4 lg:px-8">
-            <div class="bg-primary-active text-white rounded-3xl p-7 sm:p-10 lg:p-12 shadow-xl relative overflow-hidden border border-emerald-900/60">
-                <div class="absolute -top-28 -right-28 w-80 h-80 bg-emerald-400/15 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="bg-white text-slate-900 rounded-3xl p-7 sm:p-10 lg:p-12 shadow-sm relative overflow-hidden border border-slate-200">
                 <div class="relative z-10 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
                     <div class="lg:col-span-7">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-xs font-bold uppercase tracking-wider mb-4">
-                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider mb-4">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-700"></i>
                             <span>Kay-Anlog Connect · Android App</span>
                         </div>
-                        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-3">
+                        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 mb-3">
                             Download the Official Android App
                         </h2>
-                        <p class="text-sm sm:text-base text-emerald-100/90 leading-relaxed mb-6 max-w-2xl">
+                        <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-6 max-w-2xl">
                             Carry your Digital Resident ID, request barangay clearances and blotter mediation, send Online Sumbong with photo evidence, and receive real-time status updates right on your Android phone.
                         </p>
-                        <div class="grid sm:grid-cols-3 gap-3 mb-7 text-xs sm:text-sm text-emerald-50">
-                            <div class="flex items-center gap-2 bg-white/10 border border-white/10 rounded-xl px-3.5 py-2.5">
-                                <i data-lucide="qr-code" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
+                        <div class="grid sm:grid-cols-3 gap-3 mb-7 text-xs sm:text-sm text-slate-800 font-medium">
+                            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                                <i data-lucide="qr-code" class="w-4 h-4 text-emerald-700 flex-shrink-0"></i>
                                 <span>Digital Resident ID</span>
                             </div>
-                            <div class="flex items-center gap-2 bg-white/10 border border-white/10 rounded-xl px-3.5 py-2.5">
-                                <i data-lucide="bell" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
+                            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                                <i data-lucide="bell" class="w-4 h-4 text-emerald-700 flex-shrink-0"></i>
                                 <span>Live Request Tracking</span>
                             </div>
-                            <div class="flex items-center gap-2 bg-white/10 border border-white/10 rounded-xl px-3.5 py-2.5">
-                                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
+                            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-700 flex-shrink-0"></i>
                                 <span>In-App Auto Updates</span>
                             </div>
                         </div>
                         <div class="flex flex-col sm:flex-row sm:items-center gap-3.5">
-                            <a href="{{ route('download.android') }}" download class="inline-flex justify-center items-center gap-2 sm:gap-2.5 px-5 sm:px-7 py-3.5 bg-white hover:bg-emerald-50 text-emerald-950 font-extrabold rounded-xl transition-all shadow-lg hover:-translate-y-0.5 whitespace-nowrap text-sm sm:text-base">
-                                <i data-lucide="download" class="w-5 h-5 text-emerald-700 flex-shrink-0"></i>
+                            <a href="{{ route('download.android') }}" download class="inline-flex justify-center items-center gap-2 sm:gap-2.5 px-5 sm:px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl transition-all shadow-sm hover:-translate-y-0.5 whitespace-nowrap text-sm sm:text-base">
+                                <i data-lucide="download" class="w-5 h-5 text-white flex-shrink-0"></i>
                                 <span>Download Android APK</span>
-                                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex-shrink-0">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
+                                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-white/15 text-white flex-shrink-0">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
                             </a>
-                            <span class="text-xs text-emerald-200/90">Direct official APK · Android 8.0+ · Free</span>
+                            <span class="text-xs text-slate-500">Direct official APK · Android 8.0+ · Free</span>
                         </div>
                     </div>
 
                     <div class="lg:col-span-5">
-                        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-6">
-                            <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-200 mb-4 flex items-center gap-2">
-                                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800 mb-4 flex items-center gap-2">
+                                <i data-lucide="clipboard-list" class="w-4 h-4 text-emerald-700"></i>
                                 <span>Quick Install Guide</span>
                             </h3>
-                            <ol class="space-y-3.5 text-sm text-emerald-50/95">
+                            <ol class="space-y-3.5 text-sm text-slate-600">
                                 <li class="flex items-start gap-3">
-                                    <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
-                                    <span>Tap <strong>Download Android APK</strong> to save <code>kaconnect-v{{ config('mobile_app.latest_version', '1.0.0') }}.apk</code> directly to your phone.</span>
+                                    <span class="w-6 h-6 rounded-full bg-[#123c35] text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                                    <span>Tap <strong class="text-slate-900">Download Android APK</strong> to save <code>kaconnect-v{{ config('mobile_app.latest_version', '1.0.0') }}.apk</code> directly to your phone.</span>
                                 </li>
                                 <li class="flex items-start gap-3">
-                                    <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
-                                    <span>Open the downloaded file and allow <strong>Install unknown apps</strong> for your browser if prompted.</span>
+                                    <span class="w-6 h-6 rounded-full bg-[#123c35] text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                                    <span>Open the downloaded file and allow <strong class="text-slate-900">Install unknown apps</strong> for your browser if prompted.</span>
                                 </li>
                                 <li class="flex items-start gap-3">
-                                    <span class="w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                                    <span class="w-6 h-6 rounded-full bg-[#123c35] text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
                                     <span>Sign in with your verified Barangay Kay-Anlog resident account — future updates will notify you automatically.</span>
                                 </li>
                             </ol>
@@ -552,14 +547,10 @@
     </section>
 
     <!-- Emergency Hotlines Section -->
-    <section id="emergency" class="py-20 bg-primary-active text-white relative overflow-hidden">
-        <!-- Abstract subtle red/amber glow for emergency feel -->
-        <div class="absolute -top-40 -right-40 w-96 h-96 bg-red-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-        <div class="absolute -bottom-40 -left-40 w-96 h-96 bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-        
+    <section id="emergency" class="py-20 bg-gradient-to-br from-[#0c302a] to-[#123c35] text-white relative overflow-hidden">
         <div class="container mx-auto px-4 lg:px-8 relative z-10">
             <div class="max-w-2xl mb-12">
-                <span class="text-xs font-bold tracking-widest text-amber-400 uppercase mb-2.5 flex items-center gap-2">
+                <span class="text-xs font-bold tracking-widest text-amber-300 uppercase mb-2.5 flex items-center gap-2">
                     <i data-lucide="megaphone" class="w-3.5 h-3.5"></i> 24/7 First Responders &amp; Dispatch
                 </span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">Emergency Hotlines</h2>
@@ -568,9 +559,9 @@
 
             <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 <!-- Barangay Hall -->
-                <div class="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-md hover:bg-white/10 transition-all duration-300 flex flex-col justify-between">
+                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 backdrop-blur-md hover:bg-white/[0.11] transition-all duration-300 flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mb-5 text-amber-400">
+                        <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mb-5 text-emerald-200">
                             <i data-lucide="building-2" class="w-6 h-6"></i>
                         </div>
                         <h3 class="text-lg font-bold mb-1">Barangay Hall</h3>
@@ -578,16 +569,16 @@
                     </div>
                     <div>
                         <p class="text-2xl font-black text-white tracking-tight mb-3">(02) 8123-4567</p>
-                        <a href="tel:0281234567" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white/10 hover:bg-amber-500 hover:text-slate-900 text-xs font-bold rounded-xl transition-all">
+                        <a href="tel:0281234567" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl transition-all">
                             <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call Action Desk
                         </a>
                     </div>
                 </div>
-                
+
                 <!-- Police Station -->
-                <div class="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-md hover:bg-white/10 transition-all duration-300 flex flex-col justify-between">
+                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 backdrop-blur-md hover:bg-white/[0.11] transition-all duration-300 flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center mb-5 text-blue-400">
+                        <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mb-5 text-emerald-200">
                             <i data-lucide="badge-check" class="w-6 h-6"></i>
                         </div>
                         <h3 class="text-lg font-bold mb-1">Police Station</h3>
@@ -595,16 +586,16 @@
                     </div>
                     <div>
                         <p class="text-2xl font-black text-white tracking-tight mb-3">911</p>
-                        <a href="tel:911" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-blue-500/20 hover:bg-blue-500 hover:text-white text-xs font-bold rounded-xl transition-all">
+                        <a href="tel:911" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl transition-all">
                             <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call Emergency 911
                         </a>
                     </div>
                 </div>
-                
+
                 <!-- Bureau of Fire -->
-                <div class="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-md hover:bg-white/10 transition-all duration-300 flex flex-col justify-between">
+                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 backdrop-blur-md hover:bg-white/[0.11] transition-all duration-300 flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 rounded-2xl bg-red-500/20 flex items-center justify-center mb-5 text-red-400">
+                        <div class="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center mb-5 text-red-200">
                             <i data-lucide="bell" class="w-6 h-6"></i>
                         </div>
                         <h3 class="text-lg font-bold mb-1">Bureau of Fire (BFP)</h3>
@@ -612,16 +603,16 @@
                     </div>
                     <div>
                         <p class="text-2xl font-black text-white tracking-tight mb-3">160</p>
-                        <a href="tel:160" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-red-500/20 hover:bg-red-500 hover:text-white text-xs font-bold rounded-xl transition-all">
+                        <a href="tel:160" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl transition-all">
                             <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call BFP Fire Desk
                         </a>
                     </div>
                 </div>
-                
+
                 <!-- Health Center -->
-                <div class="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-md hover:bg-white/10 transition-all duration-300 flex flex-col justify-between">
+                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 backdrop-blur-md hover:bg-white/[0.11] transition-all duration-300 flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center mb-5 text-emerald-400">
+                        <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mb-5 text-emerald-200">
                             <i data-lucide="heart-pulse" class="w-6 h-6"></i>
                         </div>
                         <h3 class="text-lg font-bold mb-1">Health Center</h3>
@@ -629,7 +620,7 @@
                     </div>
                     <div>
                         <p class="text-2xl font-black text-white tracking-tight mb-3">0917-123-4567</p>
-                        <a href="tel:09171234567" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-emerald-500/20 hover:bg-emerald-500 hover:text-white text-xs font-bold rounded-xl transition-all">
+                        <a href="tel:09171234567" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl transition-all">
                             <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call Health Rescue
                         </a>
                     </div>

@@ -175,7 +175,7 @@
 .resident-request-status > a { flex: none; color: inherit; }
 .resident-request-status-completed { border-color: var(--success-line); background: var(--success-soft); color: var(--success); }
 .resident-request-status-awaiting-payment { border-color: var(--info-line); background: var(--info-soft); color: var(--info); }
-.resident-request-status-awaiting-payment .resident-request-status-icon { background: #dceaf5; }
+.resident-request-status-awaiting-payment .resident-request-status-icon { background: var(--info-soft); }
 .resident-request-status-awaiting-payment p { color: var(--muted); }
 .resident-request-status-completed .resident-request-status-icon { background: var(--accent-soft); }
 .resident-request-status-completed p { color: var(--muted); }

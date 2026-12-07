@@ -12,22 +12,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $confirmed ? 'Payment Confirmed' : ($cancelled ? 'Payment Cancelled' : 'Payment Processing') }} | Kay-Anlog Connect</title>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F5F8F5; color: #15291E; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
-        .card { background: #FFFFFF; border: 1px solid #DDE6DF; border-radius: 20px; max-width: 420px; width: 100%; padding: 28px 24px; text-align: center; box-shadow: 0 10px 28px rgba(15, 47, 40, 0.08); }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8faf7; color: #1e3a29; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+        .card { background: #ffffff; border: 1px solid #e1e7de; border-radius: 20px; max-width: 420px; width: 100%; padding: 28px 24px; text-align: center; box-shadow: 0 10px 28px rgba(12, 48, 42, 0.08); }
         .badge { width: 64px; height: 64px; border-radius: 999px; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; }
-        .ok { background: #E8F5ED; color: #1F6E4A; }
-        .warn { background: #FFF4E0; color: #B4620A; }
-        h1 { font-size: 22px; margin: 0 0 8px; color: #15291E; }
-        p { font-size: 14px; line-height: 1.5; color: #52665A; margin: 0 0 18px; }
-        .meta { background: #F5F8F5; border: 1px solid #DDE6DF; border-radius: 12px; padding: 12px 14px; font-size: 13px; text-align: left; margin-bottom: 20px; }
+        .ok { background: #eaf5eb; color: #236539; }
+        .warn { background: #fff2d5; color: #74500b; }
+        h1 { font-size: 22px; margin: 0 0 8px; color: #1e3a29; }
+        p { font-size: 14px; line-height: 1.5; color: #556658; margin: 0 0 18px; }
+        .meta { background: #f8faf7; border: 1px solid #e1e7de; border-radius: 12px; padding: 12px 14px; font-size: 13px; text-align: left; margin-bottom: 20px; }
         .meta div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
-        .meta span { color: #52665A; }
-        .meta strong { color: #15291E; text-align: right; }
-        .btn { display: inline-block; width: 100%; box-sizing: border-box; background: #1F6E4A; color: #FFFFFF; border: none; cursor: pointer; text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 18px; border-radius: 12px; }
-        .btn:hover { background: #165538; }
-        .secondary-link { display: inline-block; margin-top: 14px; font-size: 13px; font-weight: 600; color: #1F6E4A; text-decoration: none; }
+        .meta span { color: #556658; }
+        .meta strong { color: #1e3a29; text-align: right; }
+        .btn { display: inline-block; width: 100%; box-sizing: border-box; background: #276747; color: #ffffff; border: none; cursor: pointer; text-decoration: none; font-weight: 700; font-size: 15px; padding: 14px 18px; border-radius: 12px; }
+        .btn:hover { background: #1e5238; }
+        .secondary-link { display: inline-block; margin-top: 14px; font-size: 13px; font-weight: 600; color: #276747; text-decoration: none; }
         .secondary-link:hover { text-decoration: underline; }
-        .hint { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #E8F5ED; color: #1F6E4A; font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+        .hint { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #eaf5eb; color: #236539; font-size: 12.5px; font-weight: 600; line-height: 1.45; }
     </style>
 </head>
 <body>

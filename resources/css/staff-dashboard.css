@@ -18,13 +18,13 @@
 .overview-search button:hover { background: var(--line); }
 .overview-search button svg { width: .85rem; height: .85rem; }
 .overview-shortcuts { display: flex; flex-wrap: wrap; gap: .55rem; }
-.overview-shortcuts a { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.95rem; padding: 0 .95rem; border: 1px solid var(--success-line); border-radius: .7rem; background: var(--accent-soft); color: var(--accent-hover); font-size: .78rem; font-weight: 700; white-space: nowrap; transition: border-color .15s, background-color .15s, color .15s, box-shadow .15s; }
+.overview-shortcuts a { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.95rem; padding: 0 .95rem; border: 1px solid var(--line-strong); border-radius: .7rem; background: var(--surface-soft); color: var(--ink); font-size: .78rem; font-weight: 660; white-space: nowrap; transition: border-color .15s, background-color .15s, color .15s, box-shadow .15s; }
 .overview-shortcuts a:hover { border-color: var(--accent); background: var(--accent); color: var(--surface); box-shadow: 0 4px 12px rgb(30 82 56 / 18%); text-decoration: none; }
 .overview-shortcuts a:active { border-color: var(--accent-hover); background: var(--accent-hover); color: var(--surface); }
 .overview-shortcuts svg { width: 1rem; height: 1rem; color: var(--accent); transition: color .15s; }
 .overview-shortcuts a:hover svg, .overview-shortcuts a:active svg { color: var(--surface); }
 
-.overview-attention { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.25rem 1.5rem; color: var(--surface); background: linear-gradient(110deg, var(--accent-hover), var(--accent)); border-radius: .95rem; }
+.overview-attention { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.25rem 1.5rem; color: var(--surface); background: linear-gradient(115deg, var(--sidebar-deep), var(--sidebar)); border-radius: .95rem; }
 .overview-attention :focus-visible { outline-color: var(--sidebar-active); }
 .overview-attention-intro { display: flex; align-items: center; gap: .9rem; }
 .overview-attention-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex: none; border: 1px solid #ffffff24; border-radius: .75rem; background: #ffffff12; color: var(--line-strong); }
@@ -40,11 +40,11 @@
 .overview-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-block: 1.35rem; }
 .overview-stat { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 1.2rem; border: 1px solid var(--overview-line); border-radius: .9rem; background: var(--surface); transition: border-color .15s, box-shadow .15s; }
 .overview-stat:hover { border-color: var(--success-line); box-shadow: 0 7px 22px #224e3210; }
-.overview-stat-icon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; margin-bottom: 1rem; border-radius: .65rem; color: var(--accent); background: var(--accent-soft); }
+.overview-stat-icon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: .65rem; color: var(--accent); background: var(--surface-soft); }
 .overview-stat-icon svg { width: 1.2rem; height: 1.2rem; }
-.overview-stat-blue .overview-stat-icon { color: var(--info); background: var(--info-soft); }
-.overview-stat-violet .overview-stat-icon { color: var(--info); background: var(--info-soft); }
-.overview-stat-amber .overview-stat-icon { color: var(--warning); background: var(--warning-soft); }
+.overview-stat-blue .overview-stat-icon { border-color: var(--info-line); color: var(--info); background: var(--info-soft); }
+.overview-stat-violet .overview-stat-icon { border-color: var(--line); color: var(--accent); background: var(--surface-soft); }
+.overview-stat-amber .overview-stat-icon { border-color: var(--warning-line); color: var(--warning); background: var(--warning-soft); }
 .overview-stat-label { color: var(--muted-soft); font-size: .77rem; font-weight: 600; }
 .overview-stat > strong { margin-top: .2rem; color: var(--ink); font-size: 2rem; line-height: 1.2; font-weight: 730; letter-spacing: -.04em; }
 

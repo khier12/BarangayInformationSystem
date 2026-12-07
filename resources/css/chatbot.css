@@ -75,7 +75,7 @@
     gap: .75rem;
     flex: none;
     padding: 1rem;
-    background: linear-gradient(115deg, var(--accent-active), var(--accent));
+    background: linear-gradient(115deg, var(--sidebar-deep), var(--sidebar));
     color: var(--surface);
 }
 
