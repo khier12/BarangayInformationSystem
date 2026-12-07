@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ReviewServiceRequest;
+use App\Jobs\SendServiceRequestReviewNotification;
 use App\Models\Blotter;
 use App\Models\Certificate;
 use App\Models\Payment;
@@ -321,18 +322,33 @@ class StaffServiceRequestController extends Controller
                 ->with('warning', 'This request has already been reviewed.');
         }
 
-        $serviceRequest->refresh();
+        $serviceRequest->refresh()->loadMissing('resident.user');
+        $hasResidentEmail = filled($serviceRequest->resident?->user?->email);
+
+        if ($hasResidentEmail) {
+            SendServiceRequestReviewNotification::dispatch($serviceRequest->id, $outcome)
+                ->onConnection('deferred')
+                ->afterCommit();
+        }
 
         if ($outcome === 'completed' && $serviceRequest->type === ServiceRequest::TYPE_BLOTTER && $serviceRequest->blotter_id !== null) {
             return redirect()->route('blotters.show', $serviceRequest->blotter_id)
-                ->with('success', 'Blotter accepted and recorded. You can schedule mediation or close the case below.');
+                ->with('success', $hasResidentEmail
+                    ? 'Blotter accepted, recorded, and the resident was notified by email. You can schedule mediation or close the case below.'
+                    : 'Blotter accepted and recorded. You can schedule mediation or close the case below.');
         }
 
         return redirect()->route('service-requests.show', $serviceRequest)
             ->with('success', match ($outcome) {
-                'awaiting-payment' => 'Request approved. The resident can now settle the fee via PayPal or cash.',
-                'completed' => 'Request completed and the official record was created.',
-                default => 'Request declined. The resident can see your response.',
+                'awaiting-payment' => $hasResidentEmail
+                    ? 'Request approved and the resident was notified by email to proceed with PayPal or cash payment.'
+                    : 'Request approved. The resident can now settle the fee via PayPal or cash.',
+                'completed' => $hasResidentEmail
+                    ? 'Request approved, official record created, and the resident was notified by email.'
+                    : 'Request completed and the official record was created.',
+                default => $hasResidentEmail
+                    ? 'Request declined and the resident was notified by email.'
+                    : 'Request declined. The resident can see your response.',
             });
     }
 }

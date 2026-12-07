@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ServiceRequestReviewedMail;
 use App\Models\Blotter;
 use App\Models\Certificate;
 use App\Models\Resident;
@@ -9,6 +10,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class StaffServiceRequestTest extends TestCase
@@ -295,5 +297,108 @@ class StaffServiceRequestTest extends TestCase
             ->assertSee($duplicate->referenceCode())
             ->assertSee('Frequent free requests')
             ->assertSee('One or more items need attention in the automated eligibility checks.');
+    }
+
+    public function test_approving_a_paid_certificate_emails_the_resident_to_proceed_to_payment(): void
+    {
+        Mail::fake();
+
+        $resident = Resident::factory()->create([
+            'first_name' => 'Kiervin',
+            'last_name' => 'Dixon',
+        ]);
+        $residentUser = User::factory()->resident()->for($resident)->create([
+            'email' => 'kiervin.resident@example.test',
+        ]);
+        $serviceRequest = ServiceRequest::factory()->for($resident)->create([
+            'certificate_type' => 'Barangay Clearance',
+            'purpose' => 'Local employment',
+            'fee_amount' => 50,
+            'status' => ServiceRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('service-requests.review', $serviceRequest), [
+                'decision' => 'complete',
+                'response_note' => 'Verified. Please settle via PayPal or at Window 2.',
+            ])
+            ->assertRedirect(route('service-requests.show', $serviceRequest));
+
+        Mail::assertSent(ServiceRequestReviewedMail::class, 1);
+        Mail::assertSent(ServiceRequestReviewedMail::class, function (ServiceRequestReviewedMail $mail) use ($residentUser, $serviceRequest): bool {
+            return $mail->hasTo($residentUser->email)
+                && $mail->outcome === 'awaiting-payment'
+                && $mail->referenceNumber === $serviceRequest->referenceCode()
+                && $mail->documentTitle === 'Barangay Clearance'
+                && $mail->feeLabel === '₱50.00'
+                && $mail->responseNote === 'Verified. Please settle via PayPal or at Window 2.'
+                && $mail->actionUrl === route('account.requests.show', $serviceRequest);
+        });
+    }
+
+    public function test_declining_a_request_emails_the_resident_with_the_decline_reason(): void
+    {
+        Mail::fake();
+
+        $resident = Resident::factory()->create([
+            'first_name' => 'Maria',
+            'last_name' => 'Santos',
+        ]);
+        $residentUser = User::factory()->resident()->for($resident)->create([
+            'email' => 'maria.resident@example.test',
+        ]);
+        $serviceRequest = ServiceRequest::factory()->for($resident)->create([
+            'certificate_type' => 'Barangay Clearance',
+            'purpose' => 'Employment',
+            'fee_amount' => 50,
+            'status' => ServiceRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('service-requests.review', $serviceRequest), [
+                'decision' => 'decline',
+                'response_note' => 'Pending Lupon mediation case must be settled first.',
+            ])
+            ->assertRedirect(route('service-requests.show', $serviceRequest));
+
+        Mail::assertSent(ServiceRequestReviewedMail::class, 1);
+        Mail::assertSent(ServiceRequestReviewedMail::class, function (ServiceRequestReviewedMail $mail) use ($residentUser, $serviceRequest): bool {
+            return $mail->hasTo($residentUser->email)
+                && $mail->outcome === 'declined'
+                && $mail->referenceNumber === $serviceRequest->referenceCode()
+                && $mail->responseNote === 'Pending Lupon mediation case must be settled first.';
+        });
+    }
+
+    public function test_approving_a_free_certificate_emails_the_resident_with_pickup_and_control_number(): void
+    {
+        Mail::fake();
+
+        $resident = Resident::factory()->create();
+        $residentUser = User::factory()->resident()->for($resident)->create([
+            'email' => 'indigency.resident@example.test',
+        ]);
+        $serviceRequest = ServiceRequest::factory()->for($resident)->create([
+            'certificate_type' => 'Certificate of Indigency',
+            'purpose' => 'Medical assistance',
+            'fee_amount' => 0,
+            'status' => ServiceRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('service-requests.review', $serviceRequest), [
+                'decision' => 'complete',
+            ])
+            ->assertRedirect(route('service-requests.show', $serviceRequest));
+
+        $serviceRequest->refresh();
+
+        Mail::assertSent(ServiceRequestReviewedMail::class, 1);
+        Mail::assertSent(ServiceRequestReviewedMail::class, function (ServiceRequestReviewedMail $mail) use ($residentUser, $serviceRequest): bool {
+            return $mail->hasTo($residentUser->email)
+                && $mail->outcome === 'completed'
+                && $mail->feeLabel === 'Free'
+                && $mail->certificateControlNumber === $serviceRequest->certificate?->controlNumber();
+        });
     }
 }

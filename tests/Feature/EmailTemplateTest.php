@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\IncidentReportAlert;
+use App\Mail\ServiceRequestReviewedMail;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -104,5 +105,44 @@ class EmailTemplateTest extends TestCase
         $mail->assertDontSeeInHtml($description, false);
         $mail->assertSeeInText($location);
         $mail->assertSeeInText($description);
+    }
+
+    public function test_service_request_reviewed_email_renders_branded_html_and_plain_text_and_escapes_staff_notes(): void
+    {
+        config()->set('mail.default', 'array');
+        $staffNote = '<script>alert("xss")</script> Bring valid ID & receipt.';
+        $actionUrl = 'https://ka-connect.onrender.com/account/requests/42';
+
+        $mail = new ServiceRequestReviewedMail(
+            residentName: 'Kiervin P. Dixon',
+            referenceNumber: 'REQ-2026-0042',
+            requestType: 'certificate',
+            documentTitle: 'Barangay Clearance',
+            outcome: 'awaiting-payment',
+            statusLabel: 'Approved — Awaiting Payment',
+            feeLabel: '₱50.00',
+            certificateControlNumber: null,
+            blotterCaseId: null,
+            responseNote: $staffNote,
+            reviewedAt: 'Dec 7, 2026 · 8:15 AM',
+            actionUrl: $actionUrl,
+        );
+
+        Mail::to('resident@example.test')->send($mail);
+
+        $email = Mail::mailer('array')->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
+        $this->assertSame('Request approved — proceed to payment (REQ-2026-0042) | Barangay Kay-Anlog', $email->getSubject());
+        $this->assertStringContainsString('#123c35', $email->getHtmlBody());
+        $this->assertStringContainsString('#276747', $email->getHtmlBody());
+        $this->assertStringContainsString('src="cid:', $email->getHtmlBody());
+        $this->assertCount(1, $email->getAttachments());
+        $this->assertSame('inline', $email->getAttachments()[0]->getDisposition());
+        $this->assertStringContainsString('Proceed to payment', $email->getHtmlBody());
+        $this->assertStringContainsString('₱50.00', $email->getHtmlBody());
+        $this->assertStringContainsString(e($staffNote), $email->getHtmlBody());
+        $this->assertStringNotContainsString('<script>alert("xss")</script>', $email->getHtmlBody());
+        $this->assertStringContainsString($actionUrl, $email->getTextBody());
+        $this->assertStringContainsString($staffNote, $email->getTextBody());
+        $this->assertStringNotContainsString('<table', $email->getTextBody());
     }
 }
