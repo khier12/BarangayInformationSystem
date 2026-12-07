@@ -406,4 +406,34 @@ class ApiClient {
       throw const ApiException('A network error occurred while uploading. Please try again.');
     }
   }
+
+  Future<void> registerPushToken({
+    required String token,
+    String platform = 'android',
+    String? deviceName,
+  }) async {
+    await _wrapRequest(
+      () => _client.post(
+        _uri('/devices/push-token'),
+        headers: _headers(),
+        body: jsonEncode({
+          'token': token,
+          'platform': platform,
+          if (deviceName != null && deviceName.isNotEmpty) 'device_name': deviceName,
+        }),
+      ),
+      timeout: const Duration(seconds: 15),
+    );
+  }
+
+  Future<void> removePushToken(String token) async {
+    await _wrapRequest(
+      () => _client.delete(
+        _uri('/devices/push-token'),
+        headers: _headers(),
+        body: jsonEncode({'token': token}),
+      ),
+      timeout: const Duration(seconds: 10),
+    );
+  }
 }

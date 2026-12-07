@@ -8,5 +8,7 @@
 -keep class com.example.kaconnect.** { *; }
 -keep class androidx.core.content.FileProvider { *; }
 -keep class dev.shorebird.** { *; }
+-keep class com.google.firebase.** { *; }
 -dontwarn io.flutter.embedding.**
 -dontwarn dev.shorebird.**
+-dontwarn com.google.firebase.**

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\IncidentReportController;
 use App\Http\Controllers\Api\ServiceRequestController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::middleware('auth.mobile')->group(function (): void {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::post('/devices/push-token', [DeviceTokenController::class, 'store'])
+            ->middleware('throttle:30,1,api-push-token-store')
+            ->name('devices.push-token.store');
+        Route::delete('/devices/push-token', [DeviceTokenController::class, 'destroy'])
+            ->middleware('throttle:30,1,api-push-token-destroy')
+            ->name('devices.push-token.destroy');
         Route::post('/account/verify', [AuthController::class, 'verify'])
             ->middleware('throttle:10,1,api-account-verify')
             ->name('account.verify');

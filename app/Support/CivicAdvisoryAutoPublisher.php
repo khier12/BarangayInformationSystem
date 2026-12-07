@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Jobs\SendBarangayAdvisoryEmailBlast;
+use App\Jobs\SendCivicAdvisoryPushBlast;
 use App\Models\BarangayAdvisory;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -88,9 +89,15 @@ class CivicAdvisoryAutoPublisher
                         'expires_at' => now()->addHours($durationHours),
                     ]);
 
+                    $queueConnection = app()->runningInConsole() ? 'sync' : 'deferred';
+
+                    SendCivicAdvisoryPushBlast::dispatch($advisory->id)
+                        ->onConnection($queueConnection)
+                        ->afterCommit();
+
                     if ($shouldEmail) {
                         SendBarangayAdvisoryEmailBlast::dispatch($advisory->id)
-                            ->onConnection(app()->runningInConsole() ? 'sync' : 'deferred')
+                            ->onConnection($queueConnection)
                             ->afterCommit();
                     }
                 });

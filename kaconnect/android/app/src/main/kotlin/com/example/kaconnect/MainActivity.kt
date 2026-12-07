@@ -1,10 +1,18 @@
 package com.example.kaconnect
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -13,6 +21,7 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private val updaterChannel = "com.example.kaconnect/updater"
+    private val notificationsChannel = "com.example.kaconnect/notifications"
 
     override fun getInitialRoute(): String? {
         if (intent?.data?.scheme == "kaconnect") {
@@ -29,8 +38,95 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
     }
 
+    private fun ensureNotificationChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        val urgent = NotificationChannel(
+            "kaconnect_urgent_alerts",
+            "Emergency & Walang Pasok Alerts",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Automatic Barangay Kay-Anlog class suspension, PAGASA heat, Taal Vog, and earthquake alerts."
+            enableVibration(true)
+            enableLights(true)
+            lightColor = Color.parseColor("#A32828")
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+
+        val updates = NotificationChannel(
+            "kaconnect_updates",
+            "Barangay Request & Report Updates",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Status updates for certificates, Maya / PayPal payments, blotters, and Online Sumbong reports."
+            enableVibration(true)
+            enableLights(true)
+            lightColor = Color.parseColor("#276747")
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+
+        manager.createNotificationChannel(urgent)
+        manager.createNotificationChannel(updates)
+    }
+
+    private fun showForegroundNotification(title: String, body: String, channelId: String, urgent: Boolean) {
+        ensureNotificationChannels()
+
+        val launchIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+        val pendingIntent = PendingIntent.getActivity(this, 0, launchIntent, pendingFlags)
+
+        val resolvedChannel = if (channelId.isNotBlank()) channelId else if (urgent) "kaconnect_urgent_alerts" else "kaconnect_updates"
+        val accentColor = Color.parseColor(if (urgent) "#A32828" else "#276747")
+
+        val notification = NotificationCompat.Builder(this, resolvedChannel)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setColor(accentColor)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(if (urgent) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
+            .setCategory(if (urgent) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(this).notify((System.currentTimeMillis() % 100000).toInt(), notification)
+        } catch (_: SecurityException) {
+            // POST_NOTIFICATIONS not granted yet on Android 13+; ignore safely.
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        ensureNotificationChannels()
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, notificationsChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "ensureChannels" -> {
+                        ensureNotificationChannels()
+                        result.success(true)
+                    }
+
+                    "showLocalNotification" -> {
+                        val title = call.argument<String>("title") ?: "Kay-Anlog Connect"
+                        val body = call.argument<String>("body") ?: ""
+                        val channelId = call.argument<String>("channelId") ?: "kaconnect_updates"
+                        val urgent = call.argument<Boolean>("urgent") ?: false
+                        showForegroundNotification(title, body, channelId, urgent)
+                        result.success(true)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, updaterChannel)
             .setMethodCallHandler { call, result ->

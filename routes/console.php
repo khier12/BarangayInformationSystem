@@ -3,8 +3,10 @@
 use App\Http\PayPal;
 use App\Http\PayPalPayments;
 use App\Models\Payment;
+use App\Models\User;
 use App\Support\CivicAdvisoryAutoPublisher;
 use App\Support\CivicSafetyMonitor;
+use App\Support\FirebaseCloudMessaging;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Inspiring;
@@ -80,3 +82,40 @@ Artisan::command('civic-safety:simulate {scenario=social_suspension : social_sus
 
 Schedule::command('civic-safety:sync')->everyTenMinutes()->withoutOverlapping(15)
     ->when(fn (): bool => (bool) config('civic_safety.live_fetch', true));
+
+Artisan::command('push:test {email : Resident account email} {--urgent : Send as an urgent Walang Pasok alert}', function (FirebaseCloudMessaging $fcm): int {
+    if (! $fcm->isConfigured()) {
+        $this->error('Firebase Cloud Messaging is not configured. Set FIREBASE_CREDENTIALS_JSON (or FIREBASE_CREDENTIALS_PATH) first.');
+
+        return Command::FAILURE;
+    }
+
+    $email = trim((string) $this->argument('email'));
+    $user = User::query()->where('email', $email)->first();
+    if ($user === null) {
+        $this->error("No user found for {$email}.");
+
+        return Command::FAILURE;
+    }
+
+    $urgent = (bool) $this->option('urgent');
+    $sent = $fcm->sendToUser(
+        user: $user,
+        title: $urgent ? 'URGENT: WALANG PASOK Test Alert' : 'Kay-Anlog Connect Test Push',
+        body: $urgent
+            ? 'Live lock-screen push test: automatic Calamba / Laguna class suspension alert is working.'
+            : 'Real-time mobile push notifications are connected to your Kay-Anlog Connect account.',
+        data: ['type' => $urgent ? 'civic_advisory' : 'test'],
+        urgent: $urgent,
+    );
+
+    if ($sent === 0) {
+        $this->warn("No registered mobile devices found for {$email} (sign in on Android v1.0.9+ first).");
+
+        return Command::SUCCESS;
+    }
+
+    $this->info("Sent test push to {$sent} device(s) for {$email}.");
+
+    return Command::SUCCESS;
+})->purpose('Send a live FCM test push notification to a resident email');

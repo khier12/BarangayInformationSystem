@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../models/models.dart';
 import '../services/api_client.dart';
 import '../services/app_version.dart';
+import '../services/push_notification_service.dart';
 import '../services/session_storage.dart';
 
 class AppController extends ChangeNotifier {
@@ -63,6 +64,13 @@ class AppController extends ChangeNotifier {
     _initializing = true;
     notifyListeners();
 
+    unawaited(
+      PushNotificationService.instance.initialize(
+        onTokenRefreshed: (_) => unawaited(PushNotificationService.instance.syncToken(_api)),
+        onPushReceived: () => unawaited(refreshAll(silent: true)),
+      ),
+    );
+
     final savedToken = await _storage.readToken();
     if (savedToken != null && savedToken.isNotEmpty) {
       _api.updateToken(savedToken);
@@ -75,12 +83,14 @@ class AppController extends ChangeNotifier {
         _initializing = false;
         notifyListeners();
         unawaited(_verifySessionInBackground());
+        unawaited(PushNotificationService.instance.syncToken(_api));
         return;
       }
 
       try {
         _user = await _api.fetchMe();
         await _persistUser(_user!);
+        unawaited(PushNotificationService.instance.syncToken(_api));
         if (_user!.isVerifiedResident) {
           await refreshAll(silent: true);
         }
@@ -164,6 +174,7 @@ class AppController extends ChangeNotifier {
     if (_user!.isVerifiedResident) {
       await refreshAll(silent: true);
     }
+    unawaited(PushNotificationService.instance.syncToken(_api));
   }
 
   Future<void> register({
@@ -189,6 +200,7 @@ class AppController extends ChangeNotifier {
     if (_user!.isVerifiedResident) {
       await refreshAll(silent: true);
     }
+    unawaited(PushNotificationService.instance.syncToken(_api));
   }
 
   Future<void> verifyResident(String registrationCode) async {
@@ -452,6 +464,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await PushNotificationService.instance.unregisterToken(_api);
     await _api.logout();
     await _clearLocalSession();
     notifyListeners();

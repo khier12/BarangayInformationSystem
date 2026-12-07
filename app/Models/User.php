@@ -29,6 +29,11 @@ class User extends Authenticatable
         return $this->hasMany(MobileApiToken::class);
     }
 
+    public function mobileDeviceTokens(): HasMany
+    {
+        return $this->hasMany(MobileDeviceToken::class);
+    }
+
     /**
      * Get the attributes that should be cast.
      *

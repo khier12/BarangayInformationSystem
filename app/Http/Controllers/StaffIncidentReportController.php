@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateIncidentReportRequest;
+use App\Jobs\SendResidentPushNotification;
 use App\Models\IncidentReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -151,6 +152,20 @@ class StaffIncidentReportController extends Controller
                 'status' => $report->status,
                 'message' => $message,
             ]);
+
+            $residentUserId = $report->resident()->with('user:id,resident_id')->first()?->user?->id;
+            if ($residentUserId !== null) {
+                SendResidentPushNotification::dispatch(
+                    userId: $residentUserId,
+                    title: "Online Sumbong: {$report->status}",
+                    body: $message,
+                    data: [
+                        'type' => 'incident_report',
+                        'incident_id' => $report->id,
+                        'status' => $report->status,
+                    ],
+                )->onConnection(app()->runningInConsole() ? 'sync' : 'deferred')->afterCommit();
+            }
 
             return true;
         });

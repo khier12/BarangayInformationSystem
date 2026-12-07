@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ReviewServiceRequest;
+use App\Jobs\SendResidentPushNotification;
 use App\Jobs\SendServiceRequestReviewNotification;
 use App\Models\Blotter;
 use App\Models\Certificate;
@@ -323,12 +324,49 @@ class StaffServiceRequestController extends Controller
         }
 
         $serviceRequest->refresh()->loadMissing('resident.user');
-        $hasResidentEmail = filled($serviceRequest->resident?->user?->email);
+        $residentUser = $serviceRequest->resident?->user;
+        $hasResidentEmail = filled($residentUser?->email);
 
         if ($hasResidentEmail) {
             SendServiceRequestReviewNotification::dispatch($serviceRequest->id, $outcome)
                 ->onConnection('deferred')
                 ->afterCommit();
+        }
+
+        if ($residentUser !== null) {
+            $docTitle = $serviceRequest->type === ServiceRequest::TYPE_CERTIFICATE
+                ? ($serviceRequest->certificate_type ?: 'Barangay Certificate')
+                : 'Blotter Report';
+            [$pushTitle, $pushBody] = match ($outcome) {
+                'awaiting-payment' => [
+                    'Request Approved — Ready for Payment',
+                    "{$docTitle} (#{$serviceRequest->referenceCode()}) was approved. Settle the fee via Maya / QRPh, PayPal, or Cash.",
+                ],
+                'completed' => $serviceRequest->type === ServiceRequest::TYPE_CERTIFICATE
+                    ? [
+                        'Certificate Ready for Pickup',
+                        "Your {$docTitle} (#{$serviceRequest->referenceCode()}) has been issued. Present your QR Pass at Window 2.",
+                    ]
+                    : [
+                        'Blotter Request Accepted',
+                        "Your blotter report (#{$serviceRequest->referenceCode()}) has been logged for barangay mediation.",
+                    ],
+                default => [
+                    'Request Status Updated',
+                    "Your {$docTitle} request (#{$serviceRequest->referenceCode()}) was declined. Open Kay-Anlog Connect to view staff notes.",
+                ],
+            };
+
+            SendResidentPushNotification::dispatch(
+                userId: $residentUser->id,
+                title: $pushTitle,
+                body: $pushBody,
+                data: [
+                    'type' => 'service_request',
+                    'request_id' => $serviceRequest->id,
+                    'status' => $serviceRequest->status,
+                ],
+            )->onConnection(app()->runningInConsole() ? 'sync' : 'deferred')->afterCommit();
         }
 
         if ($outcome === 'completed' && $serviceRequest->type === ServiceRequest::TYPE_BLOTTER && $serviceRequest->blotter_id !== null) {
