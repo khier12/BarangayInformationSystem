@@ -112,6 +112,13 @@ XML;
             ->get(route('advisories.index'))
             ->assertRedirect(route('account'));
 
+        // Staff can load the Safety & Advisories workspace page cleanly
+        $this->actingAs($staff)
+            ->get(route('advisories.index'))
+            ->assertOk()
+            ->assertSeeText('Civic Safety & Advisories')
+            ->assertSeeText('Publish Official Barangay Advisory');
+
         // Staff publishes Walang Pasok advisory with email blast
         $this->actingAs($staff)
             ->post(route('advisories.store'), [

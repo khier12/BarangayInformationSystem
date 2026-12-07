@@ -4,7 +4,7 @@
 
 @section('content')
     <x-workspace.page-header
-        title="Civic Safety &amp; Advisories"
+        title="Civic Safety & Advisories"
         description="Live weather, PAGASA heat index, Taal Vog air quality, USGS earthquakes, and official Walang Pasok broadcasts for Barangay Kay-Anlog."
         icon="megaphone"
     >
@@ -157,7 +157,7 @@
                 </div>
             </div>
 
-            <x-workspace.table-scroll>
+            <x-workspace.table-scroll label="Published barangay advisories" :surface="false">
                 <table>
                     <thead>
                         <tr>
