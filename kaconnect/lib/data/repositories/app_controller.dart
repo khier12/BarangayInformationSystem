@@ -294,7 +294,26 @@ class AppController extends ChangeNotifier {
       ..write(dashboard.activeRequest?.status ?? '')
       ..write(':')
       ..write(dashboard.activeRequest?.displayStatus ?? '')
+      ..write('|')
+      ..write(dashboard.civicSafety?.overallLevel ?? '')
+      ..write(':')
+      ..write(dashboard.civicSafety?.heatIndexC?.toStringAsFixed(1) ?? '')
+      ..write(':')
+      ..write(dashboard.civicSafety?.usAqi ?? '')
+      ..write(':')
+      ..write(dashboard.civicSafety?.suspensionDetected ?? false)
       ..write('|');
+
+    for (final adv in dashboard.advisories) {
+      buf
+        ..write(adv.id)
+        ..write(':')
+        ..write(adv.severity)
+        ..write(':')
+        ..write(adv.title)
+        ..write(',');
+    }
+    buf.write('|');
 
     for (final r in requests) {
       buf

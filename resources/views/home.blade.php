@@ -298,6 +298,14 @@
         <div class="absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-slate-50 to-transparent z-10"></div>
     </section>
 
+    @if (($activeAdvisories ?? collect())->isNotEmpty() || ($civicSafety['live'] ?? false))
+        <section id="advisories" class="civic-safety-section">
+            <div class="civic-safety-container">
+                <x-civic-safety-banner :safety="$civicSafety ?? []" :advisories="$activeAdvisories ?? collect()" />
+            </div>
+        </section>
+    @endif
+
     <!-- How It Works Section -->
     <section id="how-it-works" class="py-16 bg-white border-b border-slate-200">
         <div class="container mx-auto px-4 lg:px-8">

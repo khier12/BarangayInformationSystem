@@ -35,5 +35,6 @@
         <env name="MAYA_MODE" value="sandbox" force="true"/>
         <env name="MAYA_PUBLIC_KEY" value="" force="true"/>
         <env name="MAYA_SECRET_KEY" value="" force="true"/>
+        <env name="CIVIC_SAFETY_LIVE_FETCH" value="false" force="true"/>
     </php>
 </phpunit>

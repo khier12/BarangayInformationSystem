@@ -1,0 +1,95 @@
+.civic-safety-section { background: var(--canvas); border-bottom: 1px solid var(--line); padding: 2rem 0; }
+.civic-safety-container { max-width: 80rem; margin: 0 auto; padding: 0 1.25rem; }
+.civic-safety-stack { display: grid; gap: 1rem; }
+.civic-safety-compact { margin-bottom: 1.35rem; }
+
+.advisory-alert-list { display: grid; gap: .75rem; }
+.advisory-alert-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .95rem; align-items: start; padding: 1.1rem 1.25rem; border-radius: .95rem; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; box-shadow: 0 2px 10px rgb(12 48 42 / 4%); }
+.advisory-alert-card--danger { border-color: var(--danger-line); border-left-color: var(--danger); background: var(--danger-soft); }
+.advisory-alert-card--warning { border-color: var(--warning-line); border-left-color: var(--warning); background: var(--warning-soft); }
+.advisory-alert-card--info { border-color: var(--info-line); border-left-color: var(--info); background: var(--info-soft); }
+
+.advisory-alert-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .75rem; background: var(--surface); flex-shrink: 0; }
+.advisory-alert-card--danger .advisory-alert-icon { color: var(--danger); border: 1px solid var(--danger-line); }
+.advisory-alert-card--warning .advisory-alert-icon { color: var(--warning); border: 1px solid var(--warning-line); }
+.advisory-alert-card--info .advisory-alert-icon { color: var(--info); border: 1px solid var(--info-line); }
+.advisory-alert-icon svg { width: 1.25rem; height: 1.25rem; }
+
+.advisory-alert-body { min-width: 0; }
+.advisory-alert-badges { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: .4rem; }
+.advisory-pill { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.advisory-pill--danger { background: var(--danger); color: var(--surface); }
+.advisory-pill--warning { background: var(--warning); color: var(--surface); }
+.advisory-pill--info { background: var(--info); color: var(--surface); }
+.advisory-pill--ok { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--success-line); }
+.advisory-pill--neutral { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+
+.advisory-alert-body h3 { margin: 0; font-size: 1rem; font-weight: 750; color: var(--ink); line-height: 1.35; }
+.advisory-alert-body p { margin: .35rem 0 0; font-size: .86rem; color: var(--ink); line-height: 1.6; opacity: .9; }
+.advisory-alert-meta { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .55rem; font-size: .76rem; color: var(--muted); }
+.advisory-alert-meta strong { color: var(--ink); font-weight: 650; }
+.advisory-alert-meta a { color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+
+.civic-monitor-card { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.15rem 1.25rem; box-shadow: 0 2px 10px rgb(12 48 42 / 3%); }
+.civic-monitor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+.civic-monitor-title { display: flex; align-items: center; gap: .65rem; }
+.civic-monitor-title-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .65rem; background: var(--surface-soft); border: 1px solid var(--line); color: var(--accent); flex-shrink: 0; }
+.civic-monitor-title-icon svg { width: 1.1rem; height: 1.1rem; }
+.civic-monitor-title h2 { margin: 0; font-size: .96rem; font-weight: 750; color: var(--ink); line-height: 1.25; }
+.civic-monitor-title p { margin: .15rem 0 0; font-size: .76rem; color: var(--muted); }
+.civic-monitor-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+.civic-sensor-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-top: .95rem; }
+.civic-sensor-tile { display: flex; flex-direction: column; gap: .3rem; padding: .85rem .95rem; border-radius: .75rem; background: var(--canvas); border: 1px solid var(--line); min-width: 0; }
+.civic-sensor-tile--warning { border-color: var(--warning-line); background: var(--warning-soft); }
+.civic-sensor-tile--danger { border-color: var(--danger-line); background: var(--danger-soft); }
+.civic-sensor-label { display: flex; align-items: center; justify-content: space-between; gap: .4rem; font-size: .7rem; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.civic-sensor-label svg { width: .9rem; height: .9rem; color: var(--accent); flex-shrink: 0; }
+.civic-sensor-tile--warning .civic-sensor-label svg { color: var(--warning); }
+.civic-sensor-tile--danger .civic-sensor-label svg { color: var(--danger); }
+.civic-sensor-value { font-size: 1.05rem; font-weight: 780; color: var(--ink); line-height: 1.25; }
+.civic-sensor-sub { font-size: .76rem; color: var(--muted); line-height: 1.45; }
+.civic-sensor-sub a { color: var(--accent); font-weight: 650; text-decoration: underline; }
+
+/* Staff Advisories Workspace */
+.advisory-workspace-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr); gap: 1.25rem; align-items: start; margin-top: 1.25rem; }
+.advisory-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.35rem; }
+.advisory-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding-bottom: .9rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.advisory-panel-head h2 { margin: 0; font-size: 1.08rem; font-weight: 700; color: var(--ink); }
+.advisory-panel-head p { margin: .25rem 0 0; font-size: .82rem; color: var(--muted); }
+
+.advisory-preset-row { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1rem; }
+.advisory-preset-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .42rem .75rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-soft); color: var(--ink); font-size: .76rem; font-weight: 650; cursor: pointer; transition: all .15s ease; }
+.advisory-preset-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.advisory-preset-btn svg { width: .85rem; height: .85rem; color: var(--accent); }
+.advisory-preset-btn:hover svg { color: var(--surface); }
+
+.advisory-suggestion-list { display: grid; gap: .7rem; margin-top: 1rem; }
+.advisory-suggestion-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .9rem 1rem; border-radius: .8rem; background: var(--warning-soft); border: 1px solid var(--warning-line); }
+.advisory-suggestion-item--danger { background: var(--danger-soft); border-color: var(--danger-line); }
+.advisory-suggestion-copy { flex: 1 1 16rem; min-width: 0; }
+.advisory-suggestion-copy strong { display: block; font-size: .88rem; color: var(--ink); }
+.advisory-suggestion-copy small { display: block; margin-top: .2rem; font-size: .78rem; color: var(--muted); }
+
+.advisory-form-grid { display: grid; gap: .95rem; }
+.advisory-form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+.advisory-checkbox-card { display: flex; align-items: flex-start; gap: .65rem; padding: .85rem .95rem; border-radius: .75rem; background: var(--canvas); border: 1px solid var(--line); cursor: pointer; }
+.advisory-checkbox-card input { margin-top: .2rem; width: 1rem; height: 1rem; accent-color: var(--accent); }
+.advisory-checkbox-card strong { display: block; font-size: .85rem; color: var(--ink); }
+.advisory-checkbox-card small { display: block; margin-top: .15rem; font-size: .76rem; color: var(--muted); }
+
+.staff-safety-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.25rem; padding: .95rem 1.2rem; margin-top: 1.15rem; border-radius: .9rem; background: var(--surface); border: 1px solid var(--line); }
+.staff-safety-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.1rem; font-size: .82rem; color: var(--muted); }
+.staff-safety-metrics strong { color: var(--ink); }
+.staff-safety-chip { display: inline-flex; align-items: center; gap: .35rem; }
+.staff-safety-chip svg { width: .95rem; height: .95rem; color: var(--accent); }
+
+@media (max-width: 1080px) {
+    .civic-sensor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .advisory-workspace-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+    .civic-sensor-grid { grid-template-columns: 1fr; }
+    .advisory-form-row-2 { grid-template-columns: 1fr; }
+    .advisory-alert-card { grid-template-columns: 1fr; }
+}

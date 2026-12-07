@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BarangayAdvisory;
 use App\Models\Blotter;
 use App\Models\Certificate;
 use App\Models\Household;
@@ -9,11 +10,12 @@ use App\Models\IncidentReport;
 use App\Models\Official;
 use App\Models\Resident;
 use App\Models\ServiceRequest;
+use App\Support\CivicSafetyMonitor;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(CivicSafetyMonitor $civicSafetyMonitor): View
     {
         $residentCount = Resident::count();
         $householdCount = Household::count();
@@ -48,6 +50,8 @@ class DashboardController extends Controller
             ->latest('date_issued')->latest('id')->limit(3)->get();
         $recentBlotters = Blotter::latest()->limit(3)->get();
         $recentResidents = Resident::with('household')->latest()->limit(3)->get();
+        $civicSafety = $civicSafetyMonitor->snapshot();
+        $activeAdvisoryCount = BarangayAdvisory::query()->active()->count();
 
         return view('dashboard', compact(
             'residentCount',
@@ -66,7 +70,9 @@ class DashboardController extends Controller
             'certificateActivity',
             'recentCertificates',
             'recentBlotters',
-            'recentResidents'
+            'recentResidents',
+            'civicSafety',
+            'activeAdvisoryCount',
         ));
     }
 

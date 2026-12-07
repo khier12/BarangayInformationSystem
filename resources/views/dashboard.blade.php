@@ -28,6 +28,7 @@
                 <x-pickup-pass-trigger as="link" />
                 <a href="{{ route('certificates.create') }}"><i data-lucide="file-check-2" aria-hidden="true"></i> Issue certificate</a>
                 <a href="{{ route('blotters.create') }}"><i data-lucide="notebook-pen" aria-hidden="true"></i> Record blotter</a>
+                <a href="{{ route('advisories.index') }}"><i data-lucide="megaphone" aria-hidden="true"></i> Publish advisory</a>
             </div>
         </div>
 
@@ -49,6 +50,33 @@
             <x-dashboard-stat label="Certificates" :value="$certificateCount" icon="files" :href="route('certificates.index')" />
             <x-dashboard-stat label="Barangay officials" :value="$officialCount" icon="badge-check" :href="route('officials.index')" />
         </section>
+
+        @if (($civicSafety['live'] ?? false) || ($activeAdvisoryCount ?? 0) > 0)
+            <section class="staff-safety-strip" aria-label="Live civic safety summary">
+                <div class="staff-safety-metrics">
+                    <span class="advisory-pill advisory-pill--{{ ($civicSafety['overall_level'] ?? 'ok') === 'danger' ? 'danger' : (($civicSafety['overall_level'] ?? 'ok') === 'warning' ? 'warning' : 'ok') }}">
+                        {{ $civicSafety['overall_label'] ?? 'Civic Safety Monitor' }}
+                    </span>
+                    @if ($civicSafety['weather']['available'] ?? false)
+                        <span class="staff-safety-chip">
+                            <i data-lucide="thermometer" aria-hidden="true"></i>
+                            <span>Heat Index: <strong>{{ number_format((float) $civicSafety['weather']['heat_index_c'], 1) }}°C</strong> ({{ $civicSafety['weather']['heat_category'] }})</span>
+                        </span>
+                    @endif
+                    @if ($civicSafety['air_quality']['available'] ?? false)
+                        <span class="staff-safety-chip">
+                            <i data-lucide="wind" aria-hidden="true"></i>
+                            <span>Taal Vog / Air: <strong>AQI {{ (int) $civicSafety['air_quality']['us_aqi'] }}</strong> ({{ $civicSafety['air_quality']['category'] }})</span>
+                        </span>
+                    @endif
+                    <span class="staff-safety-chip">
+                        <i data-lucide="megaphone" aria-hidden="true"></i>
+                        <span><strong>{{ number_format($activeAdvisoryCount ?? 0) }}</strong> active {{ ($activeAdvisoryCount ?? 0) === 1 ? 'advisory' : 'advisories' }}</span>
+                    </span>
+                </div>
+                <a href="{{ route('advisories.index') }}" class="button button-outline table-btn">Manage advisories <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+            </section>
+        @endif
 
         <div class="overview-main-grid">
             <section class="overview-panel overview-chart-panel" aria-labelledby="certificate-activity-title">

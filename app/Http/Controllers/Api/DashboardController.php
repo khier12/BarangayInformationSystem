@@ -7,6 +7,7 @@ use App\Http\OnlinePayments;
 use App\Http\Resources\IncidentReportResource;
 use App\Http\Resources\ServiceRequestResource;
 use App\Http\Resources\UserResource;
+use App\Models\BarangayAdvisory;
 use App\Models\Certificate;
 use App\Models\Household;
 use App\Models\IncidentAlertContact;
@@ -15,6 +16,7 @@ use App\Models\Official;
 use App\Models\Resident;
 use App\Models\ServiceRequest;
 use App\Support\CertificateFees;
+use App\Support\CivicSafetyMonitor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -52,7 +54,24 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function index(Request $request, OnlinePayments $payments): JsonResponse
+    public function civicSafety(CivicSafetyMonitor $monitor): JsonResponse
+    {
+        $advisories = BarangayAdvisory::query()
+            ->active()
+            ->latest('published_at')
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(static fn (BarangayAdvisory $advisory): array => $advisory->toApiArray())
+            ->values();
+
+        return response()->json([
+            'civic_safety' => $monitor->snapshot(),
+            'advisories' => $advisories,
+        ]);
+    }
+
+    public function index(Request $request, OnlinePayments $payments, CivicSafetyMonitor $civicSafetyMonitor): JsonResponse
     {
         $user = $request->user();
         $user->load([
@@ -154,6 +173,15 @@ class DashboardController extends Controller
             ])
             ->values();
 
+        $activeAdvisories = BarangayAdvisory::query()
+            ->active()
+            ->latest('published_at')
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(static fn (BarangayAdvisory $advisory): array => $advisory->toApiArray())
+            ->values();
+
         return response()->json([
             'user' => new UserResource($user),
             'request_counts' => $requestCounts,
@@ -174,6 +202,8 @@ class DashboardController extends Controller
             ],
             'officials' => $officials,
             'payment_providers' => $payments->availableProviders(),
+            'civic_safety' => $civicSafetyMonitor->snapshot(),
+            'advisories' => $activeAdvisories,
         ]);
     }
 

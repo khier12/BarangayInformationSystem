@@ -10,6 +10,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('/health', [DashboardController::class, 'health'])->name('health');
     Route::get('/app-version', [DashboardController::class, 'appVersion'])->name('app-version');
     Route::get('/services', [DashboardController::class, 'services'])->name('services');
+    Route::get('/civic-safety', [DashboardController::class, 'civicSafety'])->name('civic-safety');
 
     Route::post('/auth/login', [AuthController::class, 'login'])
         ->middleware('throttle:10,1,api-login')

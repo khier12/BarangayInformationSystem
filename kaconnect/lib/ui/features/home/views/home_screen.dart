@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../data/models/models.dart';
 import '../../../../data/repositories/app_controller.dart';
@@ -384,6 +385,14 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if ((dash?.advisories.isNotEmpty ?? false) || (dash?.civicSafety?.suspensionDetected ?? false)) ...[
+                  _CivicAlertHighlightCard(
+                    advisories: dash?.advisories ?? const [],
+                    safety: dash?.civicSafety,
+                    onTap: () => _showCivicSafetySheet(context, dash),
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 const Text('Quick Barangay Services', style: AppText.section),
                 const SizedBox(height: 12),
 
@@ -516,71 +525,502 @@ class HomeScreen extends StatelessWidget {
 
                 const SizedBox(height: 14),
 
-                // Barangay Advisory Bulletin Card (60% clean neutral surface)
-                FigmaCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 30,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            child: const Icon(
-                              Icons.verified_rounded,
-                              color: AppColors.primary,
-                              size: 16,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          const Expanded(
-                            child: Text(
-                              'BARANGAY KAY-ANLOG ADVISORY',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.overline,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'Barangay Kay-Anlog Online E-Services Active',
-                        style: AppText.cardTitle,
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Present your Digital Resident ID QR at Window 2 for priority certificate claiming.',
-                        style: AppText.caption,
-                      ),
-                      if ((dash?.totalResidents ?? 0) > 0 || (dash?.totalHouseholds ?? 0) > 0) ...[
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _StatPill(
-                              icon: Icons.person_outline_rounded,
-                              label: '${dash?.totalResidents ?? 0} Residents',
-                            ),
-                            _StatPill(
-                              icon: Icons.home_work_outlined,
-                              label: '${dash?.totalHouseholds ?? 0} Households',
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
+                // Live Civic Safety & Barangay Advisory Card (60% clean neutral surface)
+                _CivicSafetySummaryCard(
+                  safety: dash?.civicSafety,
+                  advisories: dash?.advisories ?? const [],
+                  totalResidents: dash?.totalResidents ?? 0,
+                  totalHouseholds: dash?.totalHouseholds ?? 0,
+                  onTap: () => _showCivicSafetySheet(context, dash),
                 ),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  void _showCivicSafetySheet(BuildContext context, DashboardData? dash) {
+    final safety = dash?.civicSafety;
+    final advisories = dash?.advisories ?? const <BarangayAdvisoryModel>[];
+    final tanodPhone = dash?.tanodPhone ?? '(049) 545-8120';
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.78,
+        maxChildSize: 0.94,
+        builder: (_, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Civic Safety & Advisories', style: AppText.appBar),
+                      const SizedBox(height: 2),
+                      Text(
+                        safety?.location ?? 'Barangay Kay-Anlog, Calamba City',
+                        style: AppText.caption,
+                      ),
+                    ],
+                  ),
+                ),
+                StatusBadge(
+                  label: safety?.overallLabel ?? 'Live Monitor',
+                  tone: _toneForSafetyLevel(safety?.overallLevel ?? 'ok'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            if (advisories.isNotEmpty) ...[
+              const Text('Official Barangay Advisories', style: AppText.section),
+              const SizedBox(height: 10),
+              ...advisories.map(
+                (adv) {
+                  final (bg, border, fg) = _colorsForSeverity(adv.severity);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: bg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              StatusBadge(
+                                label: adv.severityLabel,
+                                tone: _toneForSafetyLevel(adv.severity),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  adv.categoryLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.badge.copyWith(color: fg),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(adv.title, style: AppText.cardTitle),
+                          const SizedBox(height: 4),
+                          Text(adv.message, style: AppText.body),
+                          if ((adv.affectedScope ?? '').isNotEmpty || (adv.sourceLabel ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              [
+                                if ((adv.affectedScope ?? '').isNotEmpty) 'Scope: ${adv.affectedScope}',
+                                if ((adv.sourceLabel ?? '').isNotEmpty) 'Source: ${adv.sourceLabel}',
+                              ].join(' · '),
+                              style: AppText.caption,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 6),
+            ],
+
+            if (safety != null && safety.live) ...[
+              const Text('Live Environmental Sensors', style: AppText.section),
+              const SizedBox(height: 10),
+              FigmaCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.thermostat_rounded, color: AppColors.primary, size: 20),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text('Weather & PAGASA Heat Index', style: AppText.cardTitle),
+                        ),
+                        StatusBadge(
+                          label: safety.heatCategory,
+                          tone: _toneForSafetyLevel(safety.weatherLevel),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (safety.weatherAvailable) ...[
+                      Text(
+                        '${safety.conditionLabel} · ${safety.temperatureC?.toStringAsFixed(1) ?? '-'}°C (Feels like ${safety.heatIndexC?.toStringAsFixed(1) ?? '-'}°C, Peak ${safety.peakHeatIndexC?.toStringAsFixed(1) ?? '-'}°C)',
+                        style: AppText.body,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Rain chance: ${safety.rainProbabilityPct}% · Rainfall: ${safety.rainMm.toStringAsFixed(1)} mm · Wind gusts: ${safety.windGustsKmh.toStringAsFixed(1)} km/h',
+                        style: AppText.caption,
+                      ),
+                      if (safety.heatGuidance.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(safety.heatGuidance, style: AppText.caption),
+                      ],
+                    ] else
+                      const Text('Weather sensor temporarily unavailable.', style: AppText.caption),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              FigmaCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.air_rounded, color: AppColors.primary, size: 20),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text('Taal Vog & Air Quality', style: AppText.cardTitle),
+                        ),
+                        StatusBadge(
+                          label: safety.airCategory,
+                          tone: _toneForSafetyLevel(safety.airLevel),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (safety.airAvailable) ...[
+                      Text(
+                        'US AQI ${safety.usAqi ?? 0} · PM2.5 ${safety.pm25?.toStringAsFixed(1) ?? '-'} · PM10 ${safety.pm10?.toStringAsFixed(1) ?? '-'} · SO₂ ${safety.so2?.toStringAsFixed(1) ?? '-'} µg/m³',
+                        style: AppText.body,
+                      ),
+                      if (safety.airGuidance.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(safety.airGuidance, style: AppText.caption),
+                      ],
+                    ] else
+                      const Text('Air quality feed temporarily unavailable.', style: AppText.caption),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              FigmaCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.sensors_rounded, color: AppColors.primary, size: 20),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text('Nearby Seismic Monitor (USGS)', style: AppText.cardTitle),
+                        ),
+                        StatusBadge(
+                          label: safety.earthquakes.isEmpty ? 'Quiet' : '${safety.earthquakes.length} logged',
+                          tone: _toneForSafetyLevel(safety.quakesLevel),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (safety.earthquakes.isEmpty)
+                      const Text('No M2.5+ earthquakes detected within 180 km in the past 14 days.', style: AppText.caption)
+                    else
+                      ...safety.earthquakes.map(
+                        (eq) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            'M${eq.magnitude.toStringAsFixed(1)} · ${eq.place}${eq.distanceKm != null ? ' (${eq.distanceKm} km away)' : ''} · ${eq.occurredHuman}',
+                            style: AppText.caption,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (safety.suspensionNews.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                FigmaCard(
+                  borderColor: AppColors.amber,
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.campaign_rounded, color: AppColors.amberDark, size: 20),
+                          SizedBox(width: 8),
+                          Expanded(child: Text('Detected Walang Pasok News', style: AppText.cardTitle)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ...safety.suspensionNews.map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            '• ${item.title} (${item.source} · ${item.publishedHuman})',
+                            style: AppText.caption,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+            ],
+
+            OutlinedButton.icon(
+              onPressed: () {
+                final digits = tanodPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+                launchUrl(Uri.parse('tel:$digits'));
+              },
+              icon: const Icon(Icons.phone_in_talk_outlined, color: AppColors.primary),
+              label: Text('Call 24/7 Barangay Tanod ($tanodPhone)'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+StatusTone _toneForSafetyLevel(String level) {
+  return switch (level.toLowerCase()) {
+    'danger' => StatusTone.danger,
+    'warning' => StatusTone.warning,
+    'info' => StatusTone.info,
+    _ => StatusTone.success,
+  };
+}
+
+(Color, Color, Color) _colorsForSeverity(String severity) {
+  return switch (severity.toLowerCase()) {
+    'danger' => (AppColors.dangerSoft, AppColors.dangerBorder, AppColors.danger),
+    'warning' => (AppColors.amberSoft, AppColors.amber, AppColors.amberDark),
+    _ => (AppColors.infoSoft, AppColors.border, AppColors.info),
+  };
+}
+
+class _CivicAlertHighlightCard extends StatelessWidget {
+  const _CivicAlertHighlightCard({
+    required this.advisories,
+    required this.safety,
+    required this.onTap,
+  });
+
+  final List<BarangayAdvisoryModel> advisories;
+  final CivicSafetyModel? safety;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = advisories.isNotEmpty ? advisories.first : null;
+    final severity = top?.severity ?? 'warning';
+    final (bg, border, fg) = _colorsForSeverity(severity);
+    final title = top?.title ??
+        (safety?.suspensionNews.isNotEmpty == true
+            ? safety!.suspensionNews.first.title
+            : 'Calamba / Laguna Suspension Watch');
+    final subtitle = top?.message ?? 'Possible local class suspension report detected. Tap to inspect details.';
+    final badgeText = top?.severityLabel ?? 'Walang Pasok Watch';
+
+    return FigmaCard(
+      color: bg,
+      borderColor: border,
+      borderWidth: 1.3,
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: border),
+            ),
+            child: Icon(Icons.campaign_rounded, color: fg, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    StatusBadge(label: badgeText, tone: _toneForSafetyLevel(severity)),
+                    if (advisories.length > 1) ...[
+                      const SizedBox(width: 6),
+                      Text('+${advisories.length - 1} more', style: AppText.badge.copyWith(color: fg)),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.cardTitle,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.caption.copyWith(color: AppColors.ink),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right_rounded, color: fg, size: 20),
+        ],
+      ),
+    );
+  }
+}
+
+class _CivicSafetySummaryCard extends StatelessWidget {
+  const _CivicSafetySummaryCard({
+    required this.safety,
+    required this.advisories,
+    required this.totalResidents,
+    required this.totalHouseholds,
+    required this.onTap,
+  });
+
+  final CivicSafetyModel? safety;
+  final List<BarangayAdvisoryModel> advisories;
+  final int totalResidents;
+  final int totalHouseholds;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasLive = safety != null && safety!.live;
+
+    return FigmaCard(
+      padding: const EdgeInsets.all(16),
+      onTap: hasLive || advisories.isNotEmpty ? onTap : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(
+                  hasLive ? Icons.shield_outlined : Icons.verified_rounded,
+                  color: AppColors.primary,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  hasLive ? 'KAY-ANLOG LIVE SAFETY MONITOR' : 'BARANGAY KAY-ANLOG ADVISORY',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.overline,
+                ),
+              ),
+              if (hasLive)
+                const Icon(Icons.chevron_right_rounded, color: AppColors.hint, size: 19),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (hasLive) ...[
+            Text(safety!.overallLabel, style: AppText.cardTitle),
+            const SizedBox(height: 4),
+            Text(
+              'Tap for live PAGASA heat index, Taal Vog air quality, USGS quakes & official advisories.',
+              style: AppText.caption,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (safety!.weatherAvailable && safety!.heatIndexC != null)
+                  _StatPill(
+                    icon: Icons.thermostat_rounded,
+                    label: '${safety!.heatIndexC!.toStringAsFixed(0)}°C · ${safety!.heatCategory}',
+                  ),
+                if (safety!.airAvailable && safety!.usAqi != null)
+                  _StatPill(
+                    icon: Icons.air_rounded,
+                    label: 'AQI ${safety!.usAqi} · ${safety!.airCategory.split('·').first.trim()}',
+                  ),
+                if (safety!.quakesAvailable)
+                  _StatPill(
+                    icon: Icons.sensors_rounded,
+                    label: safety!.latestQuake != null
+                        ? 'M${safety!.latestQuake!.magnitude.toStringAsFixed(1)} nearby'
+                        : 'No recent quakes',
+                  ),
+              ],
+            ),
+          ] else ...[
+            const Text(
+              'Barangay Kay-Anlog Online E-Services Active',
+              style: AppText.cardTitle,
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Present your Digital Resident ID QR at Window 2 for priority certificate claiming.',
+              style: AppText.caption,
+            ),
+            if (totalResidents > 0 || totalHouseholds > 0) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _StatPill(
+                    icon: Icons.person_outline_rounded,
+                    label: '$totalResidents Residents',
+                  ),
+                  _StatPill(
+                    icon: Icons.home_work_outlined,
+                    label: '$totalHouseholds Households',
+                  ),
+                ],
+              ),
+            ],
+          ],
         ],
       ),
     );

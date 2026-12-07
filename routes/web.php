@@ -24,6 +24,7 @@ use App\Http\Controllers\ResidentIncidentReportController;
 use App\Http\Controllers\ResidentProfileController;
 use App\Http\Controllers\ResidentRegistrationCodeController;
 use App\Http\Controllers\ResidentServiceRequestController;
+use App\Http\Controllers\StaffAdvisoryController;
 use App\Http\Controllers\StaffIncidentReportController;
 use App\Http\Controllers\StaffProfileController;
 use App\Http\Controllers\StaffServiceRequestController;
@@ -126,6 +127,13 @@ Route::middleware('staff.session')->group(function (): void {
     Route::post('/residents/{resident}/registration-code', [ResidentRegistrationCodeController::class, 'store'])
         ->name('residents.registration-code.store');
     Route::get('/service-requests', [StaffServiceRequestController::class, 'index'])->name('service-requests.index');
+    Route::get('/advisories', [StaffAdvisoryController::class, 'index'])->name('advisories.index');
+    Route::post('/advisories', [StaffAdvisoryController::class, 'store'])
+        ->middleware('throttle:15,1,staff-advisory-store')->name('advisories.store');
+    Route::post('/advisories/refresh', [StaffAdvisoryController::class, 'refresh'])
+        ->middleware('throttle:10,1,staff-advisory-refresh')->name('advisories.refresh');
+    Route::patch('/advisories/{advisory}/toggle', [StaffAdvisoryController::class, 'toggle'])->name('advisories.toggle');
+    Route::delete('/advisories/{advisory}', [StaffAdvisoryController::class, 'destroy'])->name('advisories.destroy');
     Route::get('/pickup-pass/lookup', [StaffServiceRequestController::class, 'verifyPickupPass'])
         ->middleware('throttle:60,1,staff-pickup-pass-lookup')->name('pickup-pass.lookup');
     Route::get('/service-requests/live-status', [StaffServiceRequestController::class, 'indexLiveStatus'])

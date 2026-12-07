@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Live auto-refresh now updates Pending requests to Awaiting Payment automatically within seconds once staff approves — no manual reload needed.',
-    'Pay certificate fees with Maya / QRPh (GCash, Maya, BPI, BDO, or cards), PayPal, or Cash right inside Kay-Anlog Connect.',
-    'Synced mobile app colors with the web portal 60-30-10 design system.',
+    'Live Kay-Anlog Safety Monitor: real-time PAGASA Heat Index, Taal Vog air quality (PM2.5 & SO₂), USGS earthquakes, and official Walang Pasok advisories on Home.',
+    'Instant in-app alerts when Barangay Staff publishes urgent Walang Pasok or weather advisories — plus 5-second live status sync.',
+    'Pay certificate fees via Maya / QRPh, PayPal, or Cash right inside Kay-Anlog Connect.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

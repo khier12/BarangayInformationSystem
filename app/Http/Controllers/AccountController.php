@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\VerifyResidentRequest;
+use App\Models\BarangayAdvisory;
 use App\Models\IncidentReport;
 use App\Models\Resident;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\CivicSafetyMonitor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,7 @@ use Illuminate\View\View;
 
 class AccountController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, CivicSafetyMonitor $civicSafetyMonitor): View
     {
         $user = $request->user();
         $recentRequests = collect();
@@ -58,7 +60,24 @@ class AccountController extends Controller
                 ->limit($latestReviewedRequest === null ? 4 : 3)->get();
         }
 
-        return view('account', compact('user', 'recentRequests', 'latestReviewedRequest', 'latestIncidentReport', 'requestCounts', 'incidentCounts'));
+        $civicSafety = $civicSafetyMonitor->snapshot();
+        $activeAdvisories = BarangayAdvisory::query()
+            ->active()
+            ->latest('published_at')
+            ->latest('id')
+            ->limit(3)
+            ->get();
+
+        return view('account', compact(
+            'user',
+            'recentRequests',
+            'latestReviewedRequest',
+            'latestIncidentReport',
+            'requestCounts',
+            'incidentCounts',
+            'civicSafety',
+            'activeAdvisories',
+        ));
     }
 
     public function verify(VerifyResidentRequest $request): RedirectResponse

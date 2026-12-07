@@ -608,6 +608,215 @@ class OfficialSummary {
   }
 }
 
+class BarangayAdvisoryModel {
+  const BarangayAdvisoryModel({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.categoryLabel,
+    required this.severity,
+    required this.severityLabel,
+    required this.message,
+    this.affectedScope,
+    this.sourceLabel,
+    this.sourceUrl,
+    this.publishedAt,
+    this.expiresAt,
+  });
+
+  final int id;
+  final String title;
+  final String category;
+  final String categoryLabel;
+  final String severity;
+  final String severityLabel;
+  final String message;
+  final String? affectedScope;
+  final String? sourceLabel;
+  final String? sourceUrl;
+  final DateTime? publishedAt;
+  final DateTime? expiresAt;
+
+  bool get isUrgent => severity == 'danger';
+
+  factory BarangayAdvisoryModel.fromJson(Map<String, dynamic> json) {
+    return BarangayAdvisoryModel(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      title: (json['title'] as String?) ?? '',
+      category: (json['category'] as String?) ?? 'general',
+      categoryLabel: (json['category_label'] as String?) ?? 'Barangay Advisory',
+      severity: (json['severity'] as String?) ?? 'info',
+      severityLabel: (json['severity_label'] as String?) ?? 'Advisory',
+      message: (json['message'] as String?) ?? '',
+      affectedScope: json['affected_scope'] as String?,
+      sourceLabel: json['source_label'] as String?,
+      sourceUrl: json['source_url'] as String?,
+      publishedAt: json['published_at'] is String ? DateTime.tryParse(json['published_at'] as String) : null,
+      expiresAt: json['expires_at'] is String ? DateTime.tryParse(json['expires_at'] as String) : null,
+    );
+  }
+}
+
+class EarthquakeAlertModel {
+  const EarthquakeAlertModel({
+    required this.magnitude,
+    required this.place,
+    required this.occurredHuman,
+    this.distanceKm,
+    this.url,
+  });
+
+  final double magnitude;
+  final String place;
+  final String occurredHuman;
+  final int? distanceKm;
+  final String? url;
+
+  factory EarthquakeAlertModel.fromJson(Map<String, dynamic> json) {
+    return EarthquakeAlertModel(
+      magnitude: (json['magnitude'] as num?)?.toDouble() ?? 0,
+      place: (json['place'] as String?) ?? 'Nearby Luzon',
+      occurredHuman: (json['occurred_human'] as String?) ?? 'Recently',
+      distanceKm: (json['distance_km'] as num?)?.toInt(),
+      url: json['url'] as String?,
+    );
+  }
+}
+
+class SuspensionNewsModel {
+  const SuspensionNewsModel({
+    required this.title,
+    required this.source,
+    required this.publishedHuman,
+    this.url,
+  });
+
+  final String title;
+  final String source;
+  final String publishedHuman;
+  final String? url;
+
+  factory SuspensionNewsModel.fromJson(Map<String, dynamic> json) {
+    return SuspensionNewsModel(
+      title: (json['title'] as String?) ?? '',
+      source: (json['source'] as String?) ?? 'Local News',
+      publishedHuman: (json['published_human'] as String?) ?? 'Recent',
+      url: json['url'] as String?,
+    );
+  }
+}
+
+class CivicSafetyModel {
+  const CivicSafetyModel({
+    required this.live,
+    required this.location,
+    required this.overallLevel,
+    required this.overallLabel,
+    this.updatedAt,
+    this.weatherAvailable = false,
+    this.weatherLevel = 'ok',
+    this.temperatureC,
+    this.heatIndexC,
+    this.peakHeatIndexC,
+    this.heatCategory = 'Normal',
+    this.heatGuidance = '',
+    this.conditionLabel = '',
+    this.rainProbabilityPct = 0,
+    this.rainMm = 0,
+    this.windGustsKmh = 0,
+    this.airAvailable = false,
+    this.airLevel = 'ok',
+    this.usAqi,
+    this.pm25,
+    this.pm10,
+    this.so2,
+    this.airCategory = 'Good',
+    this.airGuidance = '',
+    this.quakesAvailable = false,
+    this.quakesLevel = 'ok',
+    this.earthquakes = const [],
+    this.suspensionDetected = false,
+    this.suspensionNews = const [],
+  });
+
+  final bool live;
+  final String location;
+  final String overallLevel;
+  final String overallLabel;
+  final DateTime? updatedAt;
+  final bool weatherAvailable;
+  final String weatherLevel;
+  final double? temperatureC;
+  final double? heatIndexC;
+  final double? peakHeatIndexC;
+  final String heatCategory;
+  final String heatGuidance;
+  final String conditionLabel;
+  final int rainProbabilityPct;
+  final double rainMm;
+  final double windGustsKmh;
+  final bool airAvailable;
+  final String airLevel;
+  final int? usAqi;
+  final double? pm25;
+  final double? pm10;
+  final double? so2;
+  final String airCategory;
+  final String airGuidance;
+  final bool quakesAvailable;
+  final String quakesLevel;
+  final List<EarthquakeAlertModel> earthquakes;
+  final bool suspensionDetected;
+  final List<SuspensionNewsModel> suspensionNews;
+
+  EarthquakeAlertModel? get latestQuake => earthquakes.isNotEmpty ? earthquakes.first : null;
+
+  factory CivicSafetyModel.fromJson(Map<String, dynamic> json) {
+    final weather = json['weather'] as Map<String, dynamic>? ?? const {};
+    final air = json['air_quality'] as Map<String, dynamic>? ?? const {};
+    final quakes = json['earthquakes'] as Map<String, dynamic>? ?? const {};
+    final news = json['suspension_news'] as Map<String, dynamic>? ?? const {};
+
+    return CivicSafetyModel(
+      live: (json['live'] as bool?) ?? false,
+      location: (json['location'] as String?) ?? 'Barangay Kay-Anlog, Calamba City',
+      overallLevel: (json['overall_level'] as String?) ?? 'ok',
+      overallLabel: (json['overall_label'] as String?) ?? 'Normal Civic Conditions',
+      updatedAt: json['updated_at'] is String ? DateTime.tryParse(json['updated_at'] as String) : null,
+      weatherAvailable: (weather['available'] as bool?) ?? false,
+      weatherLevel: (weather['level'] as String?) ?? 'ok',
+      temperatureC: (weather['temperature_c'] as num?)?.toDouble(),
+      heatIndexC: (weather['heat_index_c'] as num?)?.toDouble(),
+      peakHeatIndexC: (weather['peak_heat_index_c'] as num?)?.toDouble(),
+      heatCategory: (weather['heat_category'] as String?) ?? 'Normal',
+      heatGuidance: (weather['heat_guidance'] as String?) ?? '',
+      conditionLabel: (weather['condition_label'] as String?) ?? '',
+      rainProbabilityPct: (weather['rain_probability_pct'] as num?)?.toInt() ?? 0,
+      rainMm: (weather['rain_mm'] as num?)?.toDouble() ?? 0,
+      windGustsKmh: (weather['wind_gusts_kmh'] as num?)?.toDouble() ?? 0,
+      airAvailable: (air['available'] as bool?) ?? false,
+      airLevel: (air['level'] as String?) ?? 'ok',
+      usAqi: (air['us_aqi'] as num?)?.toInt(),
+      pm25: (air['pm2_5'] as num?)?.toDouble(),
+      pm10: (air['pm10'] as num?)?.toDouble(),
+      so2: (air['so2'] as num?)?.toDouble(),
+      airCategory: (air['category'] as String?) ?? 'Good',
+      airGuidance: (air['guidance'] as String?) ?? '',
+      quakesAvailable: (quakes['available'] as bool?) ?? false,
+      quakesLevel: (quakes['level'] as String?) ?? 'ok',
+      earthquakes: (quakes['items'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(EarthquakeAlertModel.fromJson)
+          .toList(),
+      suspensionDetected: (news['detected'] as bool?) ?? false,
+      suspensionNews: (news['items'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(SuspensionNewsModel.fromJson)
+          .toList(),
+    );
+  }
+}
+
 class DashboardData {
   const DashboardData({
     required this.user,
@@ -626,6 +835,8 @@ class DashboardData {
     required this.officials,
     this.mayaPaymentEnabled = true,
     this.paypalPaymentEnabled = true,
+    this.advisories = const [],
+    this.civicSafety,
   });
 
   final UserModel user;
@@ -644,6 +855,8 @@ class DashboardData {
   final List<OfficialSummary> officials;
   final bool mayaPaymentEnabled;
   final bool paypalPaymentEnabled;
+  final List<BarangayAdvisoryModel> advisories;
+  final CivicSafetyModel? civicSafety;
 
   factory DashboardData.fromJson(Map<String, dynamic> json) {
     final reqCountsRaw = json['request_counts'] as Map<String, dynamic>? ?? const {};
@@ -686,6 +899,13 @@ class DashboardData {
           .toList(),
       mayaPaymentEnabled: (providersRaw?['maya'] as bool?) ?? true,
       paypalPaymentEnabled: (providersRaw?['paypal'] as bool?) ?? true,
+      advisories: (json['advisories'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(BarangayAdvisoryModel.fromJson)
+          .toList(),
+      civicSafety: json['civic_safety'] is Map<String, dynamic>
+          ? CivicSafetyModel.fromJson(json['civic_safety'] as Map<String, dynamic>)
+          : null,
     );
   }
 }

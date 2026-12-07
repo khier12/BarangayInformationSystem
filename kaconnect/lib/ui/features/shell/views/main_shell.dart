@@ -28,6 +28,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Timer? _syncTimer;
   Duration? _currentPollInterval;
   Map<int, String> _knownRequestStatuses = const {};
+  Set<int> _knownAdvisoryIds = const {};
+  bool _hasSeededAdvisories = false;
 
   static const _activePollInterval = Duration(seconds: 5);
   static const _idlePollInterval = Duration(seconds: 25);
@@ -54,6 +56,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _knownRequestStatuses = {
       for (final r in widget.controller.requests) r.id: r.status,
     };
+    if (widget.controller.dashboard != null) {
+      _knownAdvisoryIds = {
+        for (final a in widget.controller.dashboard!.advisories) a.id,
+      };
+      _hasSeededAdvisories = true;
+    }
     widget.controller.addListener(_onControllerUpdated);
     _configurePollTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -118,6 +126,29 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
 
     _knownRequestStatuses = nextStatuses;
+
+    final currentAdvisories = widget.controller.dashboard?.advisories ?? const [];
+    if (!_hasSeededAdvisories && widget.controller.dashboard != null) {
+      _knownAdvisoryIds = {for (final a in currentAdvisories) a.id};
+      _hasSeededAdvisories = true;
+    } else if (_hasSeededAdvisories) {
+      for (final adv in currentAdvisories) {
+        if (!_knownAdvisoryIds.contains(adv.id)) {
+          if (ModalRoute.of(context)?.isCurrent ?? true) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text('${adv.severityLabel}: ${adv.title}'),
+                  backgroundColor: adv.isUrgent ? AppColors.danger : AppColors.deepForest,
+                ),
+              );
+          }
+          break;
+        }
+      }
+      _knownAdvisoryIds = {for (final a in currentAdvisories) a.id};
+    }
   }
 
   @override

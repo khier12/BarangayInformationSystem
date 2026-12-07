@@ -38,6 +38,7 @@
             </aside>
         </div>
     @else
+        <x-civic-safety-banner :safety="$civicSafety ?? []" :advisories="$activeAdvisories ?? collect()" :compact="true" />
         <div data-live-target="resident-dashboard"
             data-live-refresh="{{ route('account.live-status', ['scope' => 'dashboard']) }}"
             data-live-signature="{{ \App\Support\LiveSignatures::residentDashboard($user->resident_id) }}">

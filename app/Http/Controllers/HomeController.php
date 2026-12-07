@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BarangayAdvisory;
 use App\Models\Certificate;
 use App\Models\Household;
 use App\Models\Official;
 use App\Models\Resident;
+use App\Support\CivicSafetyMonitor;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -13,7 +15,7 @@ class HomeController extends Controller
     /**
      * Display the public barangay homepage and e-services portal.
      */
-    public function index(): View
+    public function index(CivicSafetyMonitor $civicSafetyMonitor): View
     {
         $officials = Official::query()
             ->orderByRaw("CASE 
@@ -37,6 +39,14 @@ class HomeController extends Controller
             'voters' => Resident::where('is_voter', true)->count(),
         ];
 
-        return view('home', compact('officials', 'stats'));
+        $civicSafety = $civicSafetyMonitor->snapshot();
+        $activeAdvisories = BarangayAdvisory::query()
+            ->active()
+            ->latest('published_at')
+            ->latest('id')
+            ->limit(3)
+            ->get();
+
+        return view('home', compact('officials', 'stats', 'civicSafety', 'activeAdvisories'));
     }
 }

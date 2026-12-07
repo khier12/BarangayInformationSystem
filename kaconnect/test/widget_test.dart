@@ -1011,4 +1011,73 @@ void main() {
     expect(cash.isOnline, isFalse);
     expect(cash.providerLabel, 'Cash at Barangay Hall');
   });
+
+  test('CivicSafetyModel and BarangayAdvisoryModel parse live safety API payloads', () {
+    final safety = CivicSafetyModel.fromJson({
+      'live': true,
+      'location': 'Barangay Kay-Anlog, Calamba City',
+      'overall_level': 'danger',
+      'overall_label': 'High Alert — Action Recommended',
+      'weather': {
+        'available': true,
+        'level': 'danger',
+        'temperature_c': 36.2,
+        'heat_index_c': 43.1,
+        'peak_heat_index_c': 44.2,
+        'heat_category': 'Danger',
+        'condition_label': 'Partly Cloudy',
+        'rain_probability_pct': 15,
+      },
+      'air_quality': {
+        'available': true,
+        'level': 'warning',
+        'us_aqi': 120,
+        'pm2_5': 42.0,
+        'pm10': 64.0,
+        'so2': 180.0,
+        'category': 'Sensitive Groups',
+      },
+      'earthquakes': {
+        'available': true,
+        'level': 'ok',
+        'items': [
+          {
+            'magnitude': 4.2,
+            'place': '2 km W of Wawa, Philippines',
+            'distance_km': 32,
+            'occurred_human': '2 hours ago',
+          },
+        ],
+      },
+      'suspension_news': {
+        'detected': true,
+        'items': [
+          {
+            'title': 'WALANG PASOK: Calamba shifts to modular due to heat',
+            'source': 'GMA News',
+            'published_human': '1 hour ago',
+          },
+        ],
+      },
+    });
+
+    final advisory = BarangayAdvisoryModel.fromJson({
+      'id': 1,
+      'title': 'WALANG PASOK: Extreme Heat Index',
+      'category': 'class_suspension',
+      'category_label': 'Walang Pasok / Class Suspension',
+      'severity': 'danger',
+      'severity_label': 'Urgent Alert',
+      'message': 'Shift to modular learning across all levels.',
+      'affected_scope': 'All Levels · Brgy. Kay-Anlog',
+    });
+
+    expect(safety.live, isTrue);
+    expect(safety.heatCategory, 'Danger');
+    expect(safety.usAqi, 120);
+    expect(safety.latestQuake?.magnitude, 4.2);
+    expect(safety.suspensionDetected, isTrue);
+    expect(advisory.isUrgent, isTrue);
+    expect(advisory.title, contains('WALANG PASOK'));
+  });
 }

@@ -9,6 +9,7 @@
 @import './motion.css';
 @import './dialogs.css';
 @import './pickup-pass.css';
+@import './civic-safety.css';
 
 @source "../**/*.blade.php";
 @source "../**/*.js";
