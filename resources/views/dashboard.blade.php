@@ -25,7 +25,7 @@
                 <button type="submit">Search <i data-lucide="arrow-right" aria-hidden="true"></i></button>
             </form>
             <div class="overview-shortcuts">
-                <a href="#pickup-pass-dialog" data-pickup-pass-trigger aria-haspopup="dialog" aria-controls="pickup-pass-dialog"><i data-lucide="qr-code" aria-hidden="true"></i> Verify pickup pass</a>
+                <x-pickup-pass-trigger as="link" />
                 <a href="{{ route('certificates.create') }}"><i data-lucide="file-check-2" aria-hidden="true"></i> Issue certificate</a>
                 <a href="{{ route('blotters.create') }}"><i data-lucide="notebook-pen" aria-hidden="true"></i> Record blotter</a>
             </div>

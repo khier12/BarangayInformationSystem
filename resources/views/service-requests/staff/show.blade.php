@@ -76,50 +76,7 @@
                 </dl>
             </section>
 
-                <section class="staff-request-detail-card staff-eligibility-card" aria-labelledby="staff-eligibility-title">
-                    <div class="staff-request-card-heading staff-eligibility-heading">
-                        <div class="staff-eligibility-heading-main">
-                            <span class="staff-request-card-icon staff-eligibility-icon--{{ $eligibility['overall_status'] }}"><i data-lucide="shield-check" aria-hidden="true"></i></span>
-                            <div>
-                                <h2 id="staff-eligibility-title">Automated eligibility checks</h2>
-                                <p>Real-time resident, blotter, and duplicate record cross-checks</p>
-                            </div>
-                        </div>
-                        <span class="eligibility-pill eligibility-pill--{{ $eligibility['overall_status'] }}">{{ $eligibility['overall_label'] }}</span>
-                    </div>
-
-                    <ul class="staff-eligibility-list">
-                        @foreach ($eligibility['checks'] as $check)
-                            @php
-                                $checkIcon = match ($check['status']) {
-                                    'danger' => 'circle-x',
-                                    'warning' => 'flag',
-                                    'info' => 'info',
-                                    default => 'badge-check',
-                                };
-                            @endphp
-                            <li class="staff-eligibility-item staff-eligibility-item--{{ $check['status'] }}">
-                                <span class="staff-eligibility-item-icon staff-eligibility-item-icon--{{ $check['status'] }}" aria-hidden="true">
-                                    <i data-lucide="{{ $checkIcon }}"></i>
-                                </span>
-                                <div class="staff-eligibility-item-body">
-                                    <div class="staff-eligibility-item-top">
-                                        <h3>{{ $check['title'] }}</h3>
-                                        <span class="eligibility-badge eligibility-badge--{{ $check['status'] }}">{{ $check['badge'] }}</span>
-                                    </div>
-                                    <p>{{ $check['detail'] }}</p>
-                                    @if (! empty($check['links']))
-                                        <div class="staff-eligibility-links">
-                                            @foreach ($check['links'] as $link)
-                                                <a href="{{ $link['url'] }}" class="staff-eligibility-link">{{ $link['label'] }} <i data-lucide="arrow-right" aria-hidden="true"></i></a>
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
-                </section>
+                <x-service-requests.eligibility-panel :eligibility="$eligibility" />
             </div>
 
             <section class="staff-request-detail-card staff-request-review-card" aria-labelledby="staff-request-review-title">
@@ -136,16 +93,7 @@
                 </div>
 
                 @if ($serviceRequest->status === 'Pending')
-                    @if ($eligibility['overall_status'] !== 'clear')
-                        <div class="staff-eligibility-callout staff-eligibility-callout--{{ $eligibility['overall_status'] }}" role="status">
-                            <i data-lucide="{{ $eligibility['overall_status'] === 'danger' ? 'circle-x' : 'flag' }}" aria-hidden="true"></i>
-                            <p>
-                                {{ $eligibility['overall_status'] === 'danger'
-                                    ? 'Flagged record detected in automated eligibility checks. Review the derogatory or missing record notice before approving.'
-                                    : 'One or more items need attention in the automated eligibility checks. Verify before approving.' }}
-                            </p>
-                        </div>
-                    @endif
+                    <x-service-requests.eligibility-callout :status="$eligibility['overall_status']" />
                     <p class="staff-request-review-help">{{ $serviceRequest->type === 'certificate' ? 'Verify the request details. The fixed fee is applied automatically; free documents are issued immediately after approval.' : 'Accepting logs an official blotter case assigned to you and opens it so you can schedule mediation right away.' }} If you decline it, explain why in the message below.</p>
                     <form method="POST" action="{{ route('service-requests.review', $serviceRequest) }}" class="staff-request-review-form">
                         @csrf
