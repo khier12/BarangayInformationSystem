@@ -1049,6 +1049,13 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
     WidgetsBinding.instance.addObserver(this);
     widget.controller.addListener(_onControllerUpdated);
     _syncPollingTimer();
+    if (_needsLiveSync) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_pollLiveUpdate());
+        }
+      });
+    }
   }
 
   @override

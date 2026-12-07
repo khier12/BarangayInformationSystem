@@ -26,25 +26,39 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   bool _syncing = false;
   DateTime? _lastSyncAt;
   Timer? _syncTimer;
+  Duration? _currentPollInterval;
+  Map<int, String> _knownRequestStatuses = const {};
 
-  static const _backgroundPollInterval = Duration(seconds: 25);
-  static const _tabSwitchCooldown = Duration(seconds: 4);
+  static const _activePollInterval = Duration(seconds: 5);
+  static const _idlePollInterval = Duration(seconds: 25);
+  static const _tabSwitchCooldown = Duration(seconds: 2);
+
+  bool get _hasActiveTrackedItems {
+    final hasActiveRequest = widget.controller.requests.any(
+      (r) =>
+          r.status == 'Pending' ||
+          r.status == 'Awaiting Payment' ||
+          r.isForPickup ||
+          r.hasActiveBlotter,
+    );
+    final hasActiveIncident = widget.controller.incidents.any(
+      (i) => i.status != 'Resolved' && i.status != 'Closed',
+    );
+    return hasActiveRequest || hasActiveIncident;
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _syncTimer = Timer.periodic(
-      _backgroundPollInterval,
-      (_) {
-        // Poll only while viewing live-status tabs (Home or Requests) to save battery & data.
-        if (_tabIndex == 0 || _tabIndex == 2) {
-          _syncIfActive();
-        }
-      },
-    );
+    _knownRequestStatuses = {
+      for (final r in widget.controller.requests) r.id: r.status,
+    };
+    widget.controller.addListener(_onControllerUpdated);
+    _configurePollTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _syncIfActive(force: true);
       checkAndPromptAppUpdate(context, widget.controller);
     });
   }
@@ -52,8 +66,58 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     _syncTimer?.cancel();
+    widget.controller.removeListener(_onControllerUpdated);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _configurePollTimer() {
+    final desiredInterval = _hasActiveTrackedItems ? _activePollInterval : _idlePollInterval;
+    if (_currentPollInterval == desiredInterval && _syncTimer != null) return;
+    _syncTimer?.cancel();
+    _currentPollInterval = desiredInterval;
+    _syncTimer = Timer.periodic(
+      desiredInterval,
+      (_) {
+        // Poll while viewing live-status tabs (Home or Requests) so approvals appear immediately.
+        if (_tabIndex == 0 || _tabIndex == 2) {
+          _syncIfActive(force: true);
+        }
+      },
+    );
+  }
+
+  void _onControllerUpdated() {
+    if (!mounted) return;
+    _configurePollTimer();
+
+    final nextStatuses = {
+      for (final r in widget.controller.requests) r.id: r.status,
+    };
+
+    if (_knownRequestStatuses.isNotEmpty) {
+      for (final req in widget.controller.requests) {
+        final prev = _knownRequestStatuses[req.id];
+        if (prev != null && prev != req.status) {
+          final msg = switch (req.status) {
+            'Awaiting Payment' => '${req.title} approved! You can now settle the fee.',
+            'Completed' => req.isCertificate
+                ? '${req.title} is ready! Your certificate has been issued.'
+                : 'Your blotter request has been recorded.',
+            'Declined' => '${req.title} was declined by barangay staff.',
+            _ => null,
+          };
+          if (msg != null && (ModalRoute.of(context)?.isCurrent ?? true)) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(msg)));
+          }
+          break;
+        }
+      }
+    }
+
+    _knownRequestStatuses = nextStatuses;
   }
 
   @override
@@ -83,12 +147,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   void _selectTab(int index) {
-    if (index != _tabIndex) {
+    final switched = index != _tabIndex;
+    if (switched) {
       HapticFeedback.selectionClick();
     }
     setState(() => _tabIndex = index);
     if (index == 0 || index == 2) {
-      _syncIfActive();
+      _syncIfActive(force: switched);
     }
   }
 

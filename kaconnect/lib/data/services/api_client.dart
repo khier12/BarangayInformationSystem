@@ -60,6 +60,7 @@ class ApiClient {
   Map<String, String> _headers({bool jsonBody = true}) {
     final map = <String, String>{
       'Accept': 'application/json',
+      'Cache-Control': 'no-cache',
     };
     if (jsonBody) {
       map['Content-Type'] = 'application/json; charset=UTF-8';

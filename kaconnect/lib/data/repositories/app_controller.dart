@@ -22,6 +22,7 @@ class AppController extends ChangeNotifier {
   bool _initializing = true;
   bool _loadingDashboard = false;
   bool _refreshing = false;
+  bool _pendingSilentRefresh = false;
   bool _hasPromptedUpdate = false;
   bool _hasCheckedWhatsNew = false;
   String? _lastSyncFingerprint;
@@ -201,8 +202,14 @@ class AppController extends ChangeNotifier {
 
   Future<void> refreshAll({bool silent = false}) async {
     if (!isVerifiedResident) return;
-    if (_refreshing && silent) return;
+    if (_refreshing) {
+      if (silent) {
+        _pendingSilentRefresh = true;
+      }
+      return;
+    }
     _refreshing = true;
+    _pendingSilentRefresh = false;
     if (!silent) {
       _loadingDashboard = true;
       _error = null;
@@ -257,6 +264,10 @@ class AppController extends ChangeNotifier {
       if (shouldNotify) {
         notifyListeners();
       }
+      if (_pendingSilentRefresh && isVerifiedResident) {
+        _pendingSilentRefresh = false;
+        unawaited(refreshAll(silent: true));
+      }
     }
   }
 
@@ -273,15 +284,37 @@ class AppController extends ChangeNotifier {
       ..write(dashboard.totalCertificates)
       ..write('|')
       ..write(dashboard.services.length)
+      ..write('|')
+      ..write(dashboard.mayaPaymentEnabled)
+      ..write(':')
+      ..write(dashboard.paypalPaymentEnabled)
+      ..write('|')
+      ..write(dashboard.activeRequest?.id ?? 0)
+      ..write(':')
+      ..write(dashboard.activeRequest?.status ?? '')
+      ..write(':')
+      ..write(dashboard.activeRequest?.displayStatus ?? '')
       ..write('|');
 
     for (final r in requests) {
       buf
         ..write(r.id)
         ..write(':')
+        ..write(r.status)
+        ..write(':')
         ..write(r.displayStatus)
         ..write(':')
+        ..write(r.responseNote ?? '')
+        ..write(':')
         ..write(r.updatedAt?.millisecondsSinceEpoch ?? 0)
+        ..write(':')
+        ..write(r.latestPayment?.provider ?? '')
+        ..write(':')
+        ..write(r.latestPayment?.status ?? '')
+        ..write(':')
+        ..write(r.latestPayment?.receiptNumber ?? '')
+        ..write(':')
+        ..write(r.blotter?.status ?? '')
         ..write(':')
         ..write(r.blotter?.updates.length ?? 0)
         ..write(':')

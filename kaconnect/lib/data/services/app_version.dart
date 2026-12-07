@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'You can now pay certificate fees with Maya / QRPh (GCash, Maya, BPI, BDO, or cards) right inside Kay-Anlog Connect.',
-    'Synced mobile app colors with the updated web portal palette for cleaner 60-30-10 visual balance.',
-    'Automatic return to the app after Maya / QRPh or PayPal checkout with instant certificate issuance.',
+    'Live auto-refresh now updates Pending requests to Awaiting Payment automatically within seconds once staff approves — no manual reload needed.',
+    'Pay certificate fees with Maya / QRPh (GCash, Maya, BPI, BDO, or cards), PayPal, or Cash right inside Kay-Anlog Connect.',
+    'Synced mobile app colors with the web portal 60-30-10 design system.',
   ];
 
   static String get displayLabel => 'v$currentVersion';
