@@ -51,8 +51,8 @@
                         </details>
                         <div class="staff-request-review-actions">
                             <button type="submit" name="action" value="respond" class="button button-primary"><i data-lucide="arrow-right" aria-hidden="true"></i> Accept &amp; respond</button>
-                            <button type="submit" name="action" value="close" class="button-outline"><i data-lucide="check" aria-hidden="true"></i> Resolve &amp; close</button>
-                            <button type="submit" name="action" value="accept" class="button-outline">Assign only</button>
+                            <button type="submit" name="action" value="close" class="button button-outline"><i data-lucide="check" aria-hidden="true"></i> Resolve &amp; close</button>
+                            <button type="submit" name="action" value="accept" class="button button-outline">Assign only</button>
                         </div>
                     </form>
                 @elseif ($incidentReport->assigned_to === auth()->id() && $incidentReport->nextStatus())
@@ -74,10 +74,10 @@
                         <div class="staff-request-review-actions">
                             @if ($incidentReport->status === \App\Models\IncidentReport::STATUS_RESPONDING)
                                 <button type="submit" name="action" value="close" class="button button-primary"><i data-lucide="check" aria-hidden="true"></i> Resolve &amp; close</button>
-                                <button type="submit" name="action" value="advance" class="button-outline">Mark Resolved only</button>
+                                <button type="submit" name="action" value="advance" class="button button-outline">Mark Resolved only</button>
                             @elseif ($incidentReport->status === \App\Models\IncidentReport::STATUS_ASSIGNED)
                                 <button type="submit" name="action" value="advance" class="button button-primary">Mark Responding <i data-lucide="arrow-right" aria-hidden="true"></i></button>
-                                <button type="submit" name="action" value="close" class="button-outline"><i data-lucide="check" aria-hidden="true"></i> Resolve &amp; close</button>
+                                <button type="submit" name="action" value="close" class="button button-outline"><i data-lucide="check" aria-hidden="true"></i> Resolve &amp; close</button>
                             @else
                                 <button type="submit" name="action" value="advance" class="button button-primary"><i data-lucide="check" aria-hidden="true"></i> Mark Closed</button>
                             @endif

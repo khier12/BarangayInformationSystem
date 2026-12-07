@@ -73,12 +73,12 @@
                         <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" style="margin: 0;">
                             @csrf
                             <input type="hidden" name="action" value="accept">
-                            <button type="submit" class="button-outline">Accept case</button>
+                            <button type="submit" class="button button-outline">Accept case</button>
                         </form>
                         <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" style="margin: 0;">
                             @csrf
                             <input type="hidden" name="action" value="settle">
-                            <button type="submit" class="button-outline"><i data-lucide="check" aria-hidden="true"></i> Mark settled</button>
+                            <button type="submit" class="button button-outline"><i data-lucide="check" aria-hidden="true"></i> Mark settled</button>
                         </form>
                         <form method="POST" action="{{ route('blotters.status.update', $blotter) }}" style="margin: 0;">
                             @csrf
@@ -124,7 +124,7 @@
                         <div class="resident-field"><x-form.label for="message">Outcome or update notes</x-form.label><x-form.textarea name="message" rows="3" maxlength="2000" placeholder="Summarize the settlement, dismissal reason, or mediation update." :aria-invalid="$errors->has('message') ? 'true' : 'false'" :aria-describedby="$errors->has('message') ? 'message-error' : null">{{ old('message') }}</x-form.textarea><x-form.error :message="$errors->first('message')" :id="'message-error'" /></div>
                         <div class="staff-request-review-actions">
                             <button type="submit" name="action" value="settle" class="button button-primary"><i data-lucide="check" aria-hidden="true"></i> Mark settled</button>
-                            <button type="submit" name="action" value="start" class="button-outline">Start mediation</button>
+                            <button type="submit" name="action" value="start" class="button button-outline">Start mediation</button>
                             <button type="submit" name="action" value="dismiss" class="button button-danger-outline">Dismiss case</button>
                         </div>
                     </form>
@@ -140,7 +140,7 @@
                                     <x-form.input type="datetime-local" id="reschedule_hearing_at" name="hearing_at" :value="old('hearing_at', $blotter->hearing_at?->timezone('Asia/Manila')->format('Y-m-d\TH:i'))" :min="now('Asia/Manila')->format('Y-m-d\TH:i')" required />
                                     <x-form.error id="hearing-at-error" :message="$errors->first('hearing_at')" />
                                 </div>
-                                <button type="submit" class="button-outline"><i data-lucide="calendar-clock" aria-hidden="true"></i> Update schedule</button>
+                                <button type="submit" class="button button-outline"><i data-lucide="calendar-clock" aria-hidden="true"></i> Update schedule</button>
                             </form>
                         </div>
                     </details>

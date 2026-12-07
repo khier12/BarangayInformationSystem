@@ -13,7 +13,7 @@
         data-live-signature="{{ $liveSignature }}">
         <x-workspace.page-header title="Resident requests" description="Review document requests and blotter reports submitted by residents." icon="inbox">
             <x-slot:actions>
-                <button type="button" class="button-outline" data-pickup-pass-trigger aria-haspopup="dialog" aria-controls="pickup-pass-dialog">
+                <button type="button" class="button button-outline" data-pickup-pass-trigger aria-haspopup="dialog" aria-controls="pickup-pass-dialog">
                     <i data-lucide="qr-code" aria-hidden="true"></i> Verify pickup pass
                 </button>
             </x-slot:actions>
