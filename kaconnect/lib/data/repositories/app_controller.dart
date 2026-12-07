@@ -113,6 +113,9 @@ class AppController extends ChangeNotifier {
       final freshUser = await _api.fetchMe();
       _user = freshUser;
       await _persistUser(freshUser);
+      if (!PushNotificationService.instance.hasSyncedToken) {
+        unawaited(PushNotificationService.instance.syncToken(_api));
+      }
       if (freshUser.isVerifiedResident) {
         await refreshAll(silent: true);
       } else {
@@ -214,6 +217,9 @@ class AppController extends ChangeNotifier {
 
   Future<void> refreshAll({bool silent = false}) async {
     if (!isVerifiedResident) return;
+    if (!PushNotificationService.instance.hasSyncedToken) {
+      unawaited(PushNotificationService.instance.syncToken(_api));
+    }
     if (_refreshing) {
       if (silent) {
         _pendingSilentRefresh = true;

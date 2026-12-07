@@ -29,8 +29,10 @@ class PushNotificationService {
 
   static const _nativeChannel = MethodChannel('com.example.kaconnect/notifications');
 
-  bool _initialized = false;
+  Future<void>? _initFuture;
   bool _firebaseReady = false;
+  bool _hasSyncedToken = false;
+  bool _syncingToken = false;
   String? _lastKnownToken;
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _foregroundMessageSub;
@@ -39,6 +41,7 @@ class PushNotificationService {
   VoidCallback? _onPushReceivedCallback;
 
   bool get isReady => _firebaseReady;
+  bool get hasSyncedToken => _hasSyncedToken;
 
   bool get _isMobilePlatform => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -49,11 +52,15 @@ class PushNotificationService {
     _onTokenRefreshCallback = onTokenRefreshed ?? _onTokenRefreshCallback;
     _onPushReceivedCallback = onPushReceived ?? _onPushReceivedCallback;
 
-    if (_initialized || !_isMobilePlatform) {
+    if (!_isMobilePlatform) {
       return;
     }
-    _initialized = true;
 
+    _initFuture ??= _doInitialize();
+    return _initFuture!;
+  }
+
+  Future<void> _doInitialize() async {
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
@@ -73,21 +80,6 @@ class PushNotificationService {
       }
     } catch (_) {
       // Non-fatal on emulators/test environments without MethodChannel.
-    }
-
-    try {
-      await FirebaseMessaging.instance.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-      await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-    } catch (_) {
-      // Ignore permission prompt errors on unsupported platforms.
     }
 
     _foregroundMessageSub ??= FirebaseMessaging.onMessage.listen((message) {
@@ -118,8 +110,12 @@ class PushNotificationService {
     // ignore: deprecated_member_use
     _tokenRefreshSub ??= FirebaseMessaging.instance.onTokenRefresh.listen((newToken) {
       _lastKnownToken = newToken;
+      _hasSyncedToken = false;
       _onTokenRefreshCallback?.call(newToken);
     });
+
+    // Request notification permission asynchronously so it never blocks FCM token sync.
+    unawaited(_requestNotificationPermission());
 
     try {
       final initial = await FirebaseMessaging.instance.getInitialMessage();
@@ -131,22 +127,52 @@ class PushNotificationService {
     }
   }
 
+  Future<void> _requestNotificationPermission() async {
+    try {
+      await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    } catch (_) {
+      // Ignore permission prompt errors on unsupported platforms.
+    }
+  }
+
   /// Registers the current device's FCM token with the authenticated resident session.
   Future<void> syncToken(ApiClient api) async {
-    if (!_isMobilePlatform || api.token == null || api.token!.isEmpty) {
+    if (!_isMobilePlatform || api.token == null || api.token!.isEmpty || _syncingToken) {
       return;
     }
 
-    if (!_initialized) {
-      await initialize();
-    }
-    if (!_firebaseReady) {
-      return;
-    }
-
+    _syncingToken = true;
     try {
-      // ignore: deprecated_member_use
-      final fcmToken = await FirebaseMessaging.instance.getToken();
+      await initialize();
+      if (!_firebaseReady) {
+        return;
+      }
+
+      String? fcmToken;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          // ignore: deprecated_member_use
+          fcmToken = await FirebaseMessaging.instance.getToken();
+          if (fcmToken != null && fcmToken.trim().isNotEmpty) {
+            break;
+          }
+        } catch (_) {
+          // Retry briefly if Google Play Services is still initializing.
+        }
+        if (attempt == 0) {
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
+      }
+
       if (fcmToken == null || fcmToken.trim().isEmpty) {
         return;
       }
@@ -156,17 +182,22 @@ class PushNotificationService {
         platform: Platform.isIOS ? 'ios' : 'android',
         deviceName: Platform.isIOS ? 'iOS Device' : 'Android Device',
       );
+      _hasSyncedToken = true;
     } catch (_) {
       // Never block sign-in or startup if push token registration fails offline.
+    } finally {
+      _syncingToken = false;
     }
   }
 
   /// Unregisters the current device token before logging out so this phone stops receiving personal pushes.
   Future<void> unregisterToken(ApiClient api) async {
+    _hasSyncedToken = false;
     if (!_isMobilePlatform || api.token == null || api.token!.isEmpty) {
       return;
     }
     try {
+      await initialize();
       final tokenToRemove = _lastKnownToken ??
           // ignore: deprecated_member_use
           (_firebaseReady ? await FirebaseMessaging.instance.getToken() : null);
