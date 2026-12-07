@@ -26,8 +26,16 @@ class CivicSafetyMonitor
         }
 
         $ttl = max(60, (int) config('civic_safety.cache_ttl_seconds', 600));
+        $cached = Cache::get(self::CACHE_KEY);
+        if (is_array($cached)) {
+            return $cached;
+        }
 
-        return Cache::remember(self::CACHE_KEY, $ttl, fn (): array => $this->fetchLiveSnapshot());
+        $snapshot = $this->fetchLiveSnapshot();
+        $isComplete = ($snapshot['weather']['available'] ?? false) && ($snapshot['air_quality']['available'] ?? false);
+        Cache::put(self::CACHE_KEY, $snapshot, $isComplete ? $ttl : 45);
+
+        return $snapshot;
     }
 
     /** @return array<string, mixed> */
@@ -60,11 +68,12 @@ class CivicSafetyMonitor
         $newsUrl = 'https://news.google.com/rss/search?q=(%22walang+pasok%22+OR+%22class+suspension%22)+(Calamba+OR+Laguna)+when:3d&hl=en-PH&gl=PH&ceid=PH:en';
 
         try {
+            $headers = ['User-Agent' => 'KayAnlogConnect/1.0 (+https://ka-connect.onrender.com)'];
             $responses = Http::pool(fn (Pool $pool): array => [
-                $pool->as('weather')->acceptJson()->connectTimeout(3)->timeout(6)->get($weatherUrl),
-                $pool->as('air')->acceptJson()->connectTimeout(3)->timeout(6)->get($airUrl),
-                $pool->as('quakes')->acceptJson()->connectTimeout(3)->timeout(6)->get($quakeUrl),
-                $pool->as('news')->withHeaders(['Accept' => 'application/rss+xml, application/xml, text/xml'])->connectTimeout(3)->timeout(6)->get($newsUrl),
+                $pool->as('weather')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->retry(2, 250, throw: false)->get($weatherUrl),
+                $pool->as('air')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->retry(2, 250, throw: false)->get($airUrl),
+                $pool->as('quakes')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->get($quakeUrl),
+                $pool->as('news')->withHeaders($headers + ['Accept' => 'application/rss+xml, application/xml, text/xml'])->connectTimeout(5)->timeout(10)->get($newsUrl),
             ]);
         } catch (Throwable $exception) {
             Log::warning('Civic safety API pool failed.', ['exception' => $exception::class]);
@@ -73,6 +82,9 @@ class CivicSafetyMonitor
         }
 
         $weather = $this->parseWeather($responses['weather'] ?? null);
+        if (! ($weather['available'] ?? false)) {
+            $weather = $this->fetchFallbackWeather($lat, $lon);
+        }
         $airQuality = $this->parseAirQuality($responses['air'] ?? null);
         $earthquakes = $this->parseEarthquakes($responses['quakes'] ?? null, $lat, $lon);
         $suspensionNews = $this->parseSuspensionNews($responses['news'] ?? null);
@@ -155,6 +167,66 @@ class CivicSafetyMonitor
             'summary' => sprintf(
                 '%s · %.1f°C (feels like %.1f°C, peak %.1f°C · %s)',
                 $conditionLabel,
+                $tempC,
+                $heatIndexC,
+                $peakHeatIndexC,
+                $heatCategory,
+            ),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function fetchFallbackWeather(float $lat, float $lon): array
+    {
+        try {
+            $response = Http::withHeaders(['User-Agent' => 'KayAnlogConnect/1.0'])
+                ->acceptJson()
+                ->connectTimeout(4)
+                ->timeout(8)
+                ->get(sprintf('https://wttr.in/%s,%s?format=j1', $lat, $lon));
+        } catch (Throwable) {
+            return ['available' => false, 'level' => 'ok', 'summary' => 'Weather feed temporarily unavailable.'];
+        }
+
+        if (! $response->successful()) {
+            return ['available' => false, 'level' => 'ok', 'summary' => 'Weather feed temporarily unavailable.'];
+        }
+
+        $current = data_get($response->json(), 'current_condition.0');
+        if (! is_array($current)) {
+            return ['available' => false, 'level' => 'ok', 'summary' => 'Weather feed temporarily unavailable.'];
+        }
+
+        $tempC = round((float) ($current['temp_C'] ?? 0), 1);
+        $humidity = (int) round((float) ($current['humidity'] ?? 0));
+        $heatIndexC = round((float) ($current['FeelsLikeC'] ?? $tempC), 1);
+        $peakHeatIndexC = max($heatIndexC, round((float) (data_get($response->json(), 'weather.0.maxtempC') ?? $heatIndexC), 1));
+        $rainMm = round((float) ($current['precipMM'] ?? 0), 1);
+        $rainProbPct = (int) round((float) (data_get($response->json(), 'weather.0.hourly.4.chanceofrain') ?? 0));
+        $windKmh = round((float) ($current['windspeedKmph'] ?? 0), 1);
+        $conditionLabel = trim((string) (data_get($current, 'weatherDesc.0.value') ?? 'Fair Weather'));
+
+        [$heatLevel, $heatCategory, $heatGuidance] = $this->classifyPagasaHeatIndex(max($heatIndexC, $peakHeatIndexC));
+        $rainLevel = $rainMm >= 15.0 ? 'danger' : ($rainMm >= 5.0 || $rainProbPct >= 75 ? 'warning' : 'ok');
+
+        return [
+            'available' => true,
+            'level' => $this->maxLevel($heatLevel, $rainLevel),
+            'temperature_c' => $tempC,
+            'humidity_pct' => $humidity,
+            'heat_index_c' => $heatIndexC,
+            'peak_heat_index_c' => $peakHeatIndexC,
+            'heat_category' => $heatCategory,
+            'heat_guidance' => $heatGuidance,
+            'rain_mm' => $rainMm,
+            'rain_probability_pct' => $rainProbPct,
+            'wind_kmh' => $windKmh,
+            'wind_gusts_kmh' => $windKmh,
+            'weather_code' => 0,
+            'condition_label' => $conditionLabel !== '' ? $conditionLabel : 'Fair Weather',
+            'summary' => sprintf(
+                '%s · %.1f°C (feels like %.1f°C, peak %.1f°C · %s)',
+                $conditionLabel !== '' ? $conditionLabel : 'Fair Weather',
                 $tempC,
                 $heatIndexC,
                 $peakHeatIndexC,

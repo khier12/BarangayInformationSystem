@@ -663,7 +663,7 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.thermostat_rounded, color: AppColors.primary, size: 20),
+                        const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 20),
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text('Weather & PAGASA Heat Index', style: AppText.cardTitle),
@@ -702,7 +702,7 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.air_rounded, color: AppColors.primary, size: 20),
+                        const Icon(Icons.shield_outlined, color: AppColors.primary, size: 20),
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text('Taal Vog & Air Quality', style: AppText.cardTitle),
@@ -736,7 +736,7 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.sensors_rounded, color: AppColors.primary, size: 20),
+                        const Icon(Icons.gpp_maybe_outlined, color: AppColors.primary, size: 20),
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text('Nearby Seismic Monitor (USGS)', style: AppText.cardTitle),
@@ -773,7 +773,7 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.campaign_rounded, color: AppColors.amberDark, size: 20),
+                          Icon(Icons.volume_up_outlined, color: AppColors.amberDark, size: 20),
                           SizedBox(width: 8),
                           Expanded(child: Text('Detected Walang Pasok News', style: AppText.cardTitle)),
                         ],
@@ -800,7 +800,7 @@ class HomeScreen extends StatelessWidget {
                 final digits = tanodPhone.replaceAll(RegExp(r'[^0-9+]'), '');
                 launchUrl(Uri.parse('tel:$digits'));
               },
-              icon: const Icon(Icons.phone_in_talk_outlined, color: AppColors.primary),
+              icon: const Icon(Icons.phone_in_talk_rounded, color: AppColors.primary),
               label: Text('Call 24/7 Barangay Tanod ($tanodPhone)'),
             ),
           ],
@@ -867,7 +867,7 @@ class _CivicAlertHighlightCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(11),
               border: Border.all(color: border),
             ),
-            child: Icon(Icons.campaign_rounded, color: fg, size: 20),
+            child: Icon(Icons.volume_up_outlined, color: fg, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -976,17 +976,17 @@ class _CivicSafetySummaryCard extends StatelessWidget {
               children: [
                 if (safety!.weatherAvailable && safety!.heatIndexC != null)
                   _StatPill(
-                    icon: Icons.thermostat_rounded,
+                    icon: Icons.info_outline_rounded,
                     label: '${safety!.heatIndexC!.toStringAsFixed(0)}°C · ${safety!.heatCategory}',
                   ),
                 if (safety!.airAvailable && safety!.usAqi != null)
                   _StatPill(
-                    icon: Icons.air_rounded,
+                    icon: Icons.shield_outlined,
                     label: 'AQI ${safety!.usAqi} · ${safety!.airCategory.split('·').first.trim()}',
                   ),
                 if (safety!.quakesAvailable)
                   _StatPill(
-                    icon: Icons.sensors_rounded,
+                    icon: Icons.gpp_maybe_outlined,
                     label: safety!.latestQuake != null
                         ? 'M${safety!.latestQuake!.magnitude.toStringAsFixed(1)} nearby'
                         : 'No recent quakes',
