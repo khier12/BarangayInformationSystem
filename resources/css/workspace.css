@@ -258,9 +258,6 @@
 .workspace-page-header-actions .button-primary { border-color: var(--surface); background: var(--surface); color: var(--accent-hover); }
 .workspace-page-header-actions .button-primary:hover:not(:disabled) { border-color: var(--accent-soft); background: var(--accent-soft); color: var(--accent-hover); }
 .workspace-page-header-actions .button-primary:active:not(:disabled) { border-color: var(--line-strong); background: var(--line-strong); }
-.workspace-page-header-actions .button-outline { border-color: rgb(255 255 255 / 45%); background: rgb(255 255 255 / 12%); color: var(--surface); }
-.workspace-page-header-actions .button-outline:hover:not(:disabled) { border-color: var(--surface); background: rgb(255 255 255 / 22%); color: var(--surface); }
-.workspace-page-header-actions .button-outline:active:not(:disabled) { border-color: var(--surface); background: rgb(255 255 255 / 30%); color: var(--surface); }
 .workspace-page-header-actions .resident-button-primary { border-color: var(--surface); background: var(--surface); color: var(--accent-hover); box-shadow: 0 4px 12px rgb(12 48 42 / 14%); }
 .workspace-page-header-actions .resident-button-primary:hover { border-color: var(--accent-soft); background: var(--accent-soft); color: var(--accent-hover); box-shadow: 0 6px 16px rgb(12 48 42 / 18%); }
 .workspace-page-header-actions .resident-button-primary:active { border-color: var(--line-strong); background: var(--line-strong); }

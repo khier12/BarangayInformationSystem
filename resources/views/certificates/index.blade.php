@@ -14,7 +14,7 @@
     <x-workspace.page-header title="Certificates" description="Issue and print official barangay documents for registered residents." icon="files">
         <x-slot:actions>
             <div class="staff-header-actions">
-                <button type="button" class="button button-outline" data-pickup-pass-trigger aria-haspopup="dialog" aria-controls="pickup-pass-dialog">
+                <button type="button" class="button button-primary" data-pickup-pass-trigger aria-haspopup="dialog" aria-controls="pickup-pass-dialog">
                     <i data-lucide="qr-code" aria-hidden="true"></i> Verify pickup pass
                 </button>
                 <a href="{{ route('certificates.create') }}" class="button button-primary" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="certificate-create-dialog"><i data-lucide="file-plus" aria-hidden="true"></i> Issue certificate</a>
