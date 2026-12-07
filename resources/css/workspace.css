@@ -263,7 +263,47 @@
 .workspace-page-header-actions .resident-button-primary:active { border-color: var(--line-strong); background: var(--line-strong); }
 .workspace-page-header :focus-visible { outline-color: var(--sidebar-active); }
 .staff-request-detail-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(19rem, 1fr); align-items: start; gap: 1rem; }
+.staff-request-detail-main { display: grid; gap: 1rem; min-width: 0; }
 .staff-request-detail-card { min-width: 0; padding: 1.4rem; border: 1px solid var(--line); border-radius: .95rem; background: var(--surface); }
+.staff-eligibility-heading { justify-content: space-between; flex-wrap: wrap; gap: .75rem 1rem; }
+.staff-eligibility-heading-main { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+.staff-eligibility-icon--clear { background: var(--success-soft); color: var(--success); }
+.staff-eligibility-icon--warning { background: var(--warning-soft); color: var(--warning); }
+.staff-eligibility-icon--danger { background: var(--danger-soft); color: var(--danger); }
+.eligibility-pill { display: inline-flex; align-items: center; padding: .3rem .7rem; border: 1px solid transparent; border-radius: 999px; font-size: .72rem; font-weight: 720; line-height: 1.2; white-space: nowrap; }
+.eligibility-pill--clear { border-color: var(--success-line); background: var(--success-soft); color: var(--success); }
+.eligibility-pill--warning { border-color: var(--warning-line); background: var(--warning-soft); color: var(--warning); }
+.eligibility-pill--danger { border-color: var(--danger-line); background: var(--danger-soft); color: var(--danger); }
+.staff-eligibility-list { display: grid; gap: .75rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.staff-eligibility-item { display: flex; align-items: flex-start; gap: .8rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--canvas); }
+.staff-eligibility-item--warning { border-color: var(--warning-line); background: var(--warning-soft); }
+.staff-eligibility-item--danger { border-color: var(--danger-line); background: var(--danger-soft); }
+.staff-eligibility-item-icon { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: .55rem; margin-top: .05rem; }
+.staff-eligibility-item-icon svg { width: 1rem; height: 1rem; }
+.staff-eligibility-item-icon--clear { background: var(--success-soft); color: var(--success); }
+.staff-eligibility-item-icon--info { background: var(--info-soft); color: var(--info); }
+.staff-eligibility-item-icon--warning { background: var(--surface); color: var(--warning); border: 1px solid var(--warning-line); }
+.staff-eligibility-item-icon--danger { background: var(--surface); color: var(--danger); border: 1px solid var(--danger-line); }
+.staff-eligibility-item-body { min-width: 0; flex: 1; }
+.staff-eligibility-item-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem .65rem; }
+.staff-eligibility-item-top h3 { margin: 0; color: var(--ink); font-size: .85rem; font-weight: 700; line-height: 1.35; }
+.eligibility-badge { display: inline-flex; align-items: center; padding: .16rem .55rem; border: 1px solid transparent; border-radius: 999px; font-size: .68rem; font-weight: 720; line-height: 1.3; }
+.eligibility-badge--clear { border-color: var(--success-line); background: var(--success-soft); color: var(--success); }
+.eligibility-badge--info { border-color: var(--info-line); background: var(--info-soft); color: var(--info); }
+.eligibility-badge--warning { border-color: var(--warning-line); background: var(--surface); color: var(--warning); }
+.eligibility-badge--danger { border-color: var(--danger-line); background: var(--surface); color: var(--danger); }
+.staff-eligibility-item-body p { margin: .35rem 0 0; color: var(--muted); font-size: .78rem; line-height: 1.55; }
+.staff-eligibility-item--warning .staff-eligibility-item-body p { color: var(--warning); }
+.staff-eligibility-item--danger .staff-eligibility-item-body p { color: var(--danger); }
+.staff-eligibility-links { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .6rem; }
+.staff-eligibility-link { display: inline-flex; align-items: center; gap: .3rem; padding: .28rem .6rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--surface); color: var(--accent); font-size: .72rem; font-weight: 680; line-height: 1.25; }
+.staff-eligibility-link:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); }
+.staff-eligibility-link svg { width: .8rem; height: .8rem; }
+.staff-eligibility-callout { display: flex; align-items: flex-start; gap: .65rem; margin-top: 1.15rem; padding: .8rem .9rem; border: 1px solid transparent; border-radius: .7rem; font-size: .78rem; font-weight: 600; line-height: 1.5; }
+.staff-eligibility-callout svg { width: 1rem; height: 1rem; flex: none; margin-top: .15rem; }
+.staff-eligibility-callout p { margin: 0; }
+.staff-eligibility-callout--warning { border-color: var(--warning-line); background: var(--warning-soft); color: var(--warning); }
+.staff-eligibility-callout--danger { border-color: var(--danger-line); background: var(--danger-soft); color: var(--danger); }
 .staff-request-card-heading { display: flex; align-items: center; gap: .8rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--line); }
 .staff-request-card-icon { display: grid; place-items: center; width: 2.45rem; height: 2.45rem; flex: none; border-radius: .65rem; background: var(--accent-soft); color: var(--accent); }
 .staff-request-card-icon svg { width: 1.15rem; height: 1.15rem; }

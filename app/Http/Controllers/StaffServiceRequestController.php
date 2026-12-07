@@ -10,6 +10,7 @@ use App\Models\ServiceRequest;
 use App\Support\CertificateFees;
 use App\Support\LiveSignatures;
 use App\Support\PickupPassParser;
+use App\Support\ServiceRequestEligibilityChecker;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -223,14 +224,15 @@ class StaffServiceRequestController extends Controller
         ]);
     }
 
-    public function show(ServiceRequest $serviceRequest): View
+    public function show(ServiceRequest $serviceRequest, ServiceRequestEligibilityChecker $eligibilityChecker): View
     {
-        $serviceRequest->load(['resident', 'reviewer', 'certificate', 'blotter', 'latestPayment.recorder']);
+        $serviceRequest->load(['resident.household', 'resident.user', 'reviewer', 'certificate', 'blotter', 'latestPayment.recorder']);
         $certificateFee = $serviceRequest->type === ServiceRequest::TYPE_CERTIFICATE
             ? CertificateFees::amountFor($serviceRequest->certificate_type)
             : null;
+        $eligibility = $eligibilityChecker->evaluate($serviceRequest);
 
-        return view('service-requests.staff.show', compact('serviceRequest', 'certificateFee'));
+        return view('service-requests.staff.show', compact('serviceRequest', 'certificateFee', 'eligibility'));
     }
 
     public function liveStatus(ServiceRequest $serviceRequest): JsonResponse

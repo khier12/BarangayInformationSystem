@@ -164,4 +164,136 @@ class StaffServiceRequestTest extends TestCase
         $this->assertSame(ServiceRequest::STATUS_PENDING, $serviceRequest->fresh()->status);
         $this->assertSame(0, Certificate::query()->count());
     }
+
+    public function test_staff_review_shows_clear_automated_eligibility_checks_when_no_flags_exist(): void
+    {
+        $resident = Resident::factory()->create([
+            'first_name' => 'Elena',
+            'middle_name' => 'Reyes',
+            'last_name' => 'Mendoza',
+            'address' => 'Purok 2, Barangay Kay-Anlog',
+            'is_voter' => true,
+        ]);
+        User::factory()->resident()->for($resident)->create();
+
+        $serviceRequest = ServiceRequest::factory()->for($resident)->create([
+            'certificate_type' => 'Barangay Clearance',
+            'purpose' => 'Local employment requirement',
+            'fee_amount' => 50,
+            'status' => ServiceRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('service-requests.show', $serviceRequest))
+            ->assertOk()
+            ->assertSee('Automated eligibility checks')
+            ->assertSee('All automated checks clear')
+            ->assertSee('Verified profile')
+            ->assertSee('No active cases')
+            ->assertSee('No duplicates')
+            ->assertSee('Payment-protected');
+    }
+
+    public function test_staff_review_flags_active_respondent_blotter_for_barangay_clearance(): void
+    {
+        $resident = Resident::factory()->create([
+            'first_name' => 'Juan',
+            'middle_name' => 'Santos',
+            'last_name' => 'Dela Cruz',
+            'address' => 'Purok 4, Barangay Kay-Anlog',
+        ]);
+        User::factory()->resident()->for($resident)->create();
+
+        $blotter = Blotter::factory()->create([
+            'complainant' => 'Pedro Bautista',
+            'respondent' => 'Juan Dela Cruz',
+            'status' => Blotter::STATUS_MEDIATION,
+        ]);
+
+        $serviceRequest = ServiceRequest::factory()->for($resident)->create([
+            'certificate_type' => 'Barangay Clearance',
+            'purpose' => 'Employment clearance',
+            'fee_amount' => 50,
+            'status' => ServiceRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('service-requests.show', $serviceRequest))
+            ->assertOk()
+            ->assertSee('Hold — 1 flagged record')
+            ->assertSee('Derogatory record found')
+            ->assertSee('Case #'.$blotter->id.' · Under Mediation')
+            ->assertSee(route('blotters.show', $blotter), false)
+            ->assertSee('Flagged record detected in automated eligibility checks.');
+    }
+
+    public function test_settled_respondent_blotter_does_not_flag_a_derogatory_hold(): void
+    {
+        $resident = Resident::factory()->create([
+            'first_name' => 'Carlo',
+            'middle_name' => null,
+            'last_name' => 'Navarro',
+            'address' => 'Purok 1, Barangay Kay-Anlog',
+        ]);
+        User::factory()->resident()->for($resident)->create();
+
+        Blotter::factory()->create([
+            'complainant' => 'Rosa Lim',
+            'respondent' => 'Carlo Navarro',
+            'status' => Blotter::STATUS_SETTLED,
+        ]);
+
+        $serviceRequest = ServiceRequest::factory()->for($resident)->create([
+            'certificate_type' => 'Barangay Clearance',
+            'purpose' => 'Bank account opening',
+            'fee_amount' => 50,
+            'status' => ServiceRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('service-requests.show', $serviceRequest))
+            ->assertOk()
+            ->assertSee('All automated checks clear')
+            ->assertSee('Past case closed')
+            ->assertDontSee('Derogatory record found');
+    }
+
+    public function test_staff_review_flags_duplicate_open_requests_and_frequent_indigency_requests(): void
+    {
+        $resident = Resident::factory()->create([
+            'first_name' => 'Liza',
+            'last_name' => 'Villanueva',
+            'address' => 'Purok 3, Barangay Kay-Anlog',
+        ]);
+        User::factory()->resident()->for($resident)->create();
+
+        $duplicate = ServiceRequest::factory()->for($resident)->create([
+            'certificate_type' => 'Certificate of Indigency',
+            'purpose' => 'Medical assistance',
+            'fee_amount' => 0,
+            'status' => ServiceRequest::STATUS_PENDING,
+        ]);
+
+        Certificate::factory()->count(2)->create([
+            'resident_id' => $resident->id,
+            'certificate_type' => 'Certificate of Indigency',
+            'date_issued' => today('Asia/Manila')->subDays(10),
+        ]);
+
+        $serviceRequest = ServiceRequest::factory()->for($resident)->create([
+            'certificate_type' => 'Certificate of Indigency',
+            'purpose' => 'Scholarship application',
+            'fee_amount' => 0,
+            'status' => ServiceRequest::STATUS_PENDING,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('service-requests.show', $serviceRequest))
+            ->assertOk()
+            ->assertSee('2 items need attention')
+            ->assertSee('Duplicate open request')
+            ->assertSee($duplicate->referenceCode())
+            ->assertSee('Frequent free requests')
+            ->assertSee('One or more items need attention in the automated eligibility checks.');
+    }
 }
