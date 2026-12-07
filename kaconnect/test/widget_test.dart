@@ -7,6 +7,7 @@ import 'package:kaconnect/data/models/models.dart';
 import 'package:kaconnect/data/repositories/app_controller.dart';
 import 'package:kaconnect/data/services/app_version.dart';
 import 'package:kaconnect/data/services/in_app_updater.dart';
+import 'package:kaconnect/data/services/push_notification_service.dart';
 import 'package:kaconnect/main.dart';
 import 'package:kaconnect/ui/core/theme/app_theme.dart';
 import 'package:kaconnect/ui/core/widgets/common_widgets.dart';
@@ -18,6 +19,7 @@ import 'package:kaconnect/ui/features/requests/views/requests_screen.dart';
 import 'package:kaconnect/ui/features/services/views/request_blotter_screen.dart';
 import 'package:kaconnect/ui/features/services/views/request_certificate_screen.dart';
 import 'package:kaconnect/ui/features/services/views/services_screen.dart';
+import 'package:kaconnect/ui/features/shell/views/main_shell.dart';
 
 class _TestProfileController extends AppController {
   _TestProfileController(
@@ -1092,5 +1094,80 @@ void main() {
     expect(advisory.isAutoSuggested, isTrue);
     expect(advisory.title, contains('WALANG PASOK'));
     expect(staffAdvisory.isAutoSuggested, isFalse);
+  });
+
+  testWidgets('Tapping a #WalangPasok push notification opens the Civic Safety & Advisories sheet',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(PushNotificationService.instance.clearPendingTapForTest);
+
+    const user = UserModel(
+      id: 3,
+      name: 'Kiervin Dixon',
+      email: 'syntaxx.error404@gmail.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+      resident: ResidentModel(
+        id: 43,
+        residentCode: 'KA-2026-0043',
+        firstName: 'Kiervin',
+        lastName: 'Dixon',
+        fullName: 'Kiervin P. Dixon',
+        address: 'Purok 4, Barangay Kay-Anlog',
+        contactNumber: '09912197679',
+        isVoter: true,
+      ),
+    );
+
+    final controller = _TestProfileController(
+      user,
+      fakeDashboard: DashboardData(
+        user: user,
+        totalResidents: 1200,
+        totalHouseholds: 350,
+        totalCertificates: 45,
+        requestCounts: const {'total': 0, 'pending': 0, 'awaiting_payment': 0, 'completed': 0, 'declined': 0},
+        incidentCounts: const {'total': 0, 'open': 0},
+        services: const [],
+        incidentCategories: const [],
+        recentRequests: const [],
+        recentIncidents: const [],
+        officials: const [],
+        tanodName: 'Barangay Tanod Outpost',
+        tanodPhone: '(049) 545-8120',
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: MainShell(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    PushNotificationService.instance.emitTapEventForTest(
+      const PushTapEvent(
+        type: 'civic_advisory',
+        title: 'URGENT: #WalangPasok Alert — Brgy. Kay-Anlog',
+        body: 'Classes suspended across all levels in Calamba City due to inclement weather.',
+        urgent: true,
+        category: 'class_suspension',
+        severity: 'danger',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Civic Safety & Advisories'), findsOneWidget);
+    expect(find.text('URGENT: #WalangPasok Alert — Brgy. Kay-Anlog'), findsOneWidget);
+    expect(
+      find.text('Classes suspended across all levels in Calamba City due to inclement weather.'),
+      findsOneWidget,
+    );
+    expect(find.text('Call 24/7 Barangay Tanod ((049) 545-8120)'), findsOneWidget);
   });
 }

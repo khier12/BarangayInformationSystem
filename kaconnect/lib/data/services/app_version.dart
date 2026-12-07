@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Real-Time Lock-Screen Push Notifications (FCM): receive instant phone alerts for auto-detected #WalangPasok, extreme heat, Taal Vog, earthquakes, certificate approvals, Maya/PayPal payment confirmations, and Online Sumbong updates.',
-    'Refined UI/UX polish across every screen: tactile card feedback, crisp status dots, tabular numerals, 48dp touch targets, and password-manager autofill.',
-    'Pay certificate fees via Maya / QRPh, PayPal, or Cash with 5-second live status sync.',
+    'Tap-to-Open Push Notifications: tapping a #WalangPasok or emergency alert now opens the full Civic Safety & Advisories modal with live weather/Taal Vog sensors and 1-tap Barangay Tanod hotline; request and Sumbong pushes open the exact item directly.',
+    'Real-Time Lock-Screen Push Notifications (FCM): automatic phone alerts for #WalangPasok, extreme heat, Taal Vog, earthquakes, certificate approvals, Maya/PayPal payment confirmations, and Online Sumbong updates.',
+    'Refined UI/UX polish across every screen: tactile card feedback, crisp status dots, tabular numerals, and 48dp touch targets.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

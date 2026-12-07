@@ -20,8 +20,68 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   }
 }
 
+/// Parsed payload for a tapped or received FCM notification used to route the user
+/// to the relevant tab and detail modal.
+class PushTapEvent {
+  const PushTapEvent({
+    required this.type,
+    required this.title,
+    required this.body,
+    required this.urgent,
+    this.advisoryId,
+    this.requestId,
+    this.incidentId,
+    this.category,
+    this.severity,
+  });
+
+  factory PushTapEvent.fromRemoteMessage(RemoteMessage message) {
+    final data = message.data;
+    int? parseInt(dynamic raw) {
+      if (raw == null) return null;
+      if (raw is int) return raw;
+      return int.tryParse(raw.toString().trim());
+    }
+
+    final rawType = (data['type']?.toString().trim().toLowerCase() ?? '');
+    final channelId = data['channel_id']?.toString().trim() ?? '';
+    final severity = data['severity']?.toString().trim().toLowerCase();
+    final category = data['category']?.toString().trim().toLowerCase();
+    final urgent = data['urgent']?.toString() == '1' ||
+        channelId == 'kaconnect_urgent_alerts' ||
+        severity == 'danger' ||
+        category == 'class_suspension';
+
+    return PushTapEvent(
+      type: rawType.isNotEmpty ? rawType : (urgent ? 'civic_advisory' : 'general'),
+      title: (message.notification?.title ?? data['title']?.toString() ?? 'Kay-Anlog Connect').trim(),
+      body: (message.notification?.body ?? data['body']?.toString() ?? '').trim(),
+      urgent: urgent,
+      advisoryId: parseInt(data['advisory_id']),
+      requestId: parseInt(data['request_id']),
+      incidentId: parseInt(data['incident_id']),
+      category: category?.isNotEmpty == true ? category : null,
+      severity: severity?.isNotEmpty == true ? severity : null,
+    );
+  }
+
+  final String type;
+  final String title;
+  final String body;
+  final bool urgent;
+  final int? advisoryId;
+  final int? requestId;
+  final int? incidentId;
+  final String? category;
+  final String? severity;
+
+  bool get isServiceRequest => type == 'service_request' || type == 'certificate_issued';
+  bool get isIncidentReport => type == 'incident_report';
+  bool get isCivicAdvisory => type == 'civic_advisory' || (!isServiceRequest && !isIncidentReport);
+}
+
 /// Manages Firebase Cloud Messaging (FCM) initialization, permission requests,
-/// foreground heads-up notifications, and device token sync with Laravel.
+/// foreground heads-up notifications, notification tap routing, and device token sync with Laravel.
 class PushNotificationService {
   PushNotificationService._();
 
@@ -34,6 +94,9 @@ class PushNotificationService {
   bool _hasSyncedToken = false;
   bool _syncingToken = false;
   String? _lastKnownToken;
+  PushTapEvent? _pendingTapEvent;
+  final StreamController<PushTapEvent> _tapController = StreamController<PushTapEvent>.broadcast();
+  final StreamController<PushTapEvent> _foregroundController = StreamController<PushTapEvent>.broadcast();
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _foregroundMessageSub;
   StreamSubscription<RemoteMessage>? _openedAppSub;
@@ -42,6 +105,34 @@ class PushNotificationService {
 
   bool get isReady => _firebaseReady;
   bool get hasSyncedToken => _hasSyncedToken;
+  Stream<PushTapEvent> get onNotificationTapped => _tapController.stream;
+  Stream<PushTapEvent> get onForegroundNotification => _foregroundController.stream;
+
+  /// Consumes any cold-start notification tap captured before the main shell mounted.
+  PushTapEvent? consumePendingTapEvent() {
+    final event = _pendingTapEvent;
+    _pendingTapEvent = null;
+    return event;
+  }
+
+  void _dispatchTapEvent(PushTapEvent event) {
+    if (_tapController.hasListener) {
+      _pendingTapEvent = null;
+      _tapController.add(event);
+    } else {
+      _pendingTapEvent = event;
+    }
+  }
+
+  @visibleForTesting
+  void emitTapEventForTest(PushTapEvent event) {
+    _dispatchTapEvent(event);
+  }
+
+  @visibleForTesting
+  void clearPendingTapForTest() {
+    _pendingTapEvent = null;
+  }
 
   bool get _isMobilePlatform => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -83,26 +174,30 @@ class PushNotificationService {
     }
 
     _foregroundMessageSub ??= FirebaseMessaging.onMessage.listen((message) {
-      final title = message.notification?.title ?? (message.data['title'] as String?) ?? 'Kay-Anlog Connect';
-      final body = message.notification?.body ?? (message.data['body'] as String?) ?? '';
-      final channelId = (message.data['channel_id'] as String?) ?? 'kaconnect_updates';
-      final urgent = (message.data['urgent'] as String?) == '1' || channelId == 'kaconnect_urgent_alerts';
+      final event = PushTapEvent.fromRemoteMessage(message);
+      final channelId = (message.data['channel_id'] as String?) ??
+          (event.urgent ? 'kaconnect_urgent_alerts' : 'kaconnect_updates');
 
-      if (Platform.isAndroid && body.isNotEmpty) {
+      if (Platform.isAndroid && event.body.isNotEmpty) {
         unawaited(
           _nativeChannel.invokeMethod<bool>('showLocalNotification', {
-            'title': title,
-            'body': body,
+            'title': event.title,
+            'body': event.body,
             'channelId': channelId,
-            'urgent': urgent,
+            'urgent': event.urgent,
           }).catchError((_) => false),
         );
       }
 
+      if (_foregroundController.hasListener) {
+        _foregroundController.add(event);
+      }
       _onPushReceivedCallback?.call();
     });
 
-    _openedAppSub ??= FirebaseMessaging.onMessageOpenedApp.listen((_) {
+    _openedAppSub ??= FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      final event = PushTapEvent.fromRemoteMessage(message);
+      _dispatchTapEvent(event);
       _onPushReceivedCallback?.call();
     });
 
@@ -120,6 +215,7 @@ class PushNotificationService {
     try {
       final initial = await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null) {
+        _dispatchTapEvent(PushTapEvent.fromRemoteMessage(initial));
         _onPushReceivedCallback?.call();
       }
     } catch (_) {

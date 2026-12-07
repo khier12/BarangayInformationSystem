@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../data/models/models.dart';
 import '../../../../data/repositories/app_controller.dart';
+import '../../../../data/services/push_notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../home/views/home_screen.dart';
@@ -24,9 +26,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
   bool _isForeground = true;
   bool _syncing = false;
+  bool _handlingNotificationTap = false;
   DateTime? _lastSyncAt;
   Timer? _syncTimer;
   Duration? _currentPollInterval;
+  StreamSubscription<PushTapEvent>? _pushTapSub;
+  StreamSubscription<PushTapEvent>? _foregroundPushSub;
   Map<int, String> _knownRequestStatuses = const {};
   Set<int> _knownAdvisoryIds = const {};
   bool _hasSeededAdvisories = false;
@@ -63,20 +68,114 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _hasSeededAdvisories = true;
     }
     widget.controller.addListener(_onControllerUpdated);
+    _pushTapSub = PushNotificationService.instance.onNotificationTapped.listen(
+      (event) => unawaited(_handleNotificationTap(event)),
+    );
+    _foregroundPushSub = PushNotificationService.instance.onForegroundNotification.listen(
+      _handleForegroundPush,
+    );
     _configurePollTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _syncIfActive(force: true);
-      checkAndPromptAppUpdate(context, widget.controller);
+      final pendingTap = PushNotificationService.instance.consumePendingTapEvent();
+      if (pendingTap != null) {
+        unawaited(_handleNotificationTap(pendingTap));
+      } else {
+        checkAndPromptAppUpdate(context, widget.controller);
+      }
     });
   }
 
   @override
   void dispose() {
     _syncTimer?.cancel();
+    _pushTapSub?.cancel();
+    _foregroundPushSub?.cancel();
     widget.controller.removeListener(_onControllerUpdated);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _handleForegroundPush(PushTapEvent event) {
+    if (!mounted) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 6),
+          backgroundColor: event.urgent ? AppColors.danger : AppColors.deepForest,
+          content: Text(
+            event.body.isNotEmpty ? '${event.title}\n${event.body}' : event.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+          action: SnackBarAction(
+            label: 'View',
+            textColor: AppColors.onDark,
+            onPressed: () => unawaited(_handleNotificationTap(event)),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _handleNotificationTap(PushTapEvent event) async {
+    if (!mounted || _handlingNotificationTap) return;
+    _handlingNotificationTap = true;
+
+    try {
+      if (event.urgent) {
+        HapticFeedback.mediumImpact();
+      } else {
+        HapticFeedback.selectionClick();
+      }
+
+      if (event.isServiceRequest) {
+        if (_tabIndex != 2) {
+          setState(() => _tabIndex = 2);
+        }
+        await widget.controller.refreshAll(silent: true);
+        if (!mounted) return;
+        final match = event.requestId != null
+            ? widget.controller.requests
+                .cast<ServiceRequestModel?>()
+                .firstWhere((r) => r?.id == event.requestId, orElse: () => null)
+            : null;
+        if (match != null) {
+          showRequestDetailSheet(context, widget.controller, match);
+        }
+        return;
+      }
+
+      if (event.isIncidentReport) {
+        if (_tabIndex != 2) {
+          setState(() => _tabIndex = 2);
+        }
+        await widget.controller.refreshAll(silent: true);
+        if (!mounted) return;
+        final match = event.incidentId != null
+            ? widget.controller.incidents
+                .cast<IncidentReportModel?>()
+                .firstWhere((i) => i?.id == event.incidentId, orElse: () => null)
+            : null;
+        if (match != null) {
+          showIncidentDetailSheet(context, widget.controller, match);
+        }
+        return;
+      }
+
+      // Civic advisory, #WalangPasok, or emergency alert -> jump to Home and open alert modal immediately.
+      if (_tabIndex != 0) {
+        setState(() => _tabIndex = 0);
+      }
+      unawaited(widget.controller.refreshAll(silent: true));
+      if (!mounted) return;
+      showCivicSafetyAlertSheet(context, widget.controller, incomingAlert: event);
+    } finally {
+      _handlingNotificationTap = false;
+    }
   }
 
   void _configurePollTimer() {

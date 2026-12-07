@@ -46,263 +46,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
     );
   }
 
-  IconData _incidentIcon(String category) {
-    final c = category.toLowerCase();
-    if (c.contains('noise')) return Icons.volume_up_outlined;
-    if (c.contains('peace') || c.contains('disturbance') || c.contains('safety')) {
-      return Icons.shield_outlined;
-    }
-    if (c.contains('road') || c.contains('light') || c.contains('infra') || c.contains('drain')) {
-      return Icons.construction_outlined;
-    }
-    if (c.contains('waste') || c.contains('garbage') || c.contains('sanit')) {
-      return Icons.delete_outline_rounded;
-    }
-    return Icons.report_problem_outlined;
-  }
+  IconData _incidentIcon(String category) => _incidentIconForCategory(category);
 
   void _openIncidentDetail(IncidentReportModel initialIncident) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (_) => ListenableBuilder(
-        listenable: widget.controller,
-        builder: (_, _) {
-          final incident = widget.controller.incidents
-              .cast<IncidentReportModel?>()
-              .firstWhere((item) => item?.id == initialIncident.id, orElse: () => initialIncident)!;
-
-          final statusTone = StatusBadge.toneForStatus(incident.status);
-          final (iconBg, iconFg) = switch (statusTone) {
-            StatusTone.success => (AppColors.primarySoft, AppColors.primary),
-            StatusTone.info => (AppColors.infoSoft, AppColors.info),
-            StatusTone.warning => (AppColors.amberSoft, AppColors.amberDark),
-            StatusTone.danger => (AppColors.dangerSoft, AppColors.danger),
-            StatusTone.neutral => (AppColors.surfaceMuted, AppColors.muted),
-          };
-          final timeline = incident.updates.reversed.toList();
-
-          return DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.78,
-            maxChildSize: 0.94,
-            builder: (_, scroll) => ListView(
-              controller: scroll,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Header with Category Icon + Reference + Status Badge
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: iconBg,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(_incidentIcon(incident.category), color: iconFg, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(incident.categoryLabel, style: AppText.appBar),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Ref #${incident.referenceNumber} · ${formatShortDate(incident.createdAt)}',
-                            style: AppText.caption,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    StatusBadge(label: incident.status),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // 5-Stage Case Progress Card
-                _IncidentProgressCard(
-                  status: incident.status,
-                  teamLabel: incident.assignedTeamLabel ?? incident.suggestedTeamLabel,
-                ),
-                const SizedBox(height: 14),
-
-                // Structured Details Card with Icon Rows + Quoted Report Description
-                FigmaCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _iconKv(Icons.location_on_outlined, 'Location', incident.location),
-                      _iconKv(
-                        Icons.shield_outlined,
-                        'Assigned Team',
-                        incident.assignedTeamLabel ?? incident.suggestedTeamLabel,
-                      ),
-                      _iconKv(
-                        incident.keepIdentityConfidential
-                            ? Icons.lock_outline_rounded
-                            : Icons.verified_user_outlined,
-                        'Confidentiality',
-                        incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard',
-                      ),
-                      if (incident.hasEvidence)
-                        _iconKv(
-                          Icons.attach_file_rounded,
-                          'Evidence',
-                          incident.evidenceOriginalName ?? 'Attached',
-                        ),
-                      const SizedBox(height: 8),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.canvas,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('REPORTED DETAILS', style: AppText.overline),
-                            const SizedBox(height: 5),
-                            Text(incident.description, style: AppText.body),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                if (timeline.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      const Expanded(child: Text('Response Timeline', style: AppText.section)),
-                      Text(
-                        'Latest first',
-                        style: AppText.badge.copyWith(color: AppColors.muted),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  FigmaCard(
-                    padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
-                    child: Column(
-                      children: List.generate(timeline.length, (i) {
-                        final u = timeline[i];
-                        final isLatest = i == 0;
-                        final isLast = i == timeline.length - 1;
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SizedBox(
-                                width: 22,
-                                child: Column(
-                                  children: [
-                                    Container(
-                                      width: isLatest ? 16 : 12,
-                                      height: isLatest ? 16 : 12,
-                                      margin: EdgeInsets.only(top: isLatest ? 2 : 4),
-                                      decoration: BoxDecoration(
-                                        color: isLatest ? AppColors.primary : AppColors.primarySoft,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: isLatest ? AppColors.primarySoft : AppColors.primaryBorder,
-                                          width: isLatest ? 3 : 1.5,
-                                        ),
-                                      ),
-                                    ),
-                                    if (!isLast)
-                                      Expanded(
-                                        child: Container(
-                                          width: 2,
-                                          margin: const EdgeInsets.symmetric(vertical: 3),
-                                          color: AppColors.primaryBorder,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Padding(
-                                  padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              u.status,
-                                              style: AppText.captionBold.copyWith(
-                                                color: isLatest ? AppColors.primary : AppColors.ink,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            formatShortDate(u.createdAt),
-                                            style: AppText.badge.copyWith(
-                                              color: AppColors.hint,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        u.message,
-                                        style: isLatest ? AppText.body : AppText.caption,
-                                      ),
-                                      if (u.author != null && u.author!.isNotEmpty) ...[
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          'By ${u.author!}',
-                                          style: AppText.badge.copyWith(
-                                            color: AppColors.muted,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
-    );
+    showIncidentDetailSheet(context, widget.controller, initialIncident);
   }
 
   @override
@@ -770,6 +517,270 @@ class _FeaturedStepperCard extends StatelessWidget {
       ),
     );
   }
+}
+
+IconData _incidentIconForCategory(String category) {
+  final c = category.toLowerCase();
+  if (c.contains('noise')) return Icons.volume_up_outlined;
+  if (c.contains('peace') || c.contains('disturbance') || c.contains('safety')) {
+    return Icons.shield_outlined;
+  }
+  if (c.contains('road') || c.contains('light') || c.contains('infra') || c.contains('drain')) {
+    return Icons.construction_outlined;
+  }
+  if (c.contains('waste') || c.contains('garbage') || c.contains('sanit')) {
+    return Icons.delete_outline_rounded;
+  }
+  return Icons.report_problem_outlined;
+}
+
+/// Opens the Online Sumbong / Incident Report detail & response timeline sheet.
+void showIncidentDetailSheet(
+  BuildContext context,
+  AppController controller,
+  IncidentReportModel initialIncident,
+) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    builder: (_) => ListenableBuilder(
+      listenable: controller,
+      builder: (_, _) {
+        final incident = controller.incidents
+            .cast<IncidentReportModel?>()
+            .firstWhere((item) => item?.id == initialIncident.id, orElse: () => initialIncident)!;
+
+        final statusTone = StatusBadge.toneForStatus(incident.status);
+        final (iconBg, iconFg) = switch (statusTone) {
+          StatusTone.success => (AppColors.primarySoft, AppColors.primary),
+          StatusTone.info => (AppColors.infoSoft, AppColors.info),
+          StatusTone.warning => (AppColors.amberSoft, AppColors.amberDark),
+          StatusTone.danger => (AppColors.dangerSoft, AppColors.danger),
+          StatusTone.neutral => (AppColors.surfaceMuted, AppColors.muted),
+        };
+        final timeline = incident.updates.reversed.toList();
+
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.78,
+          maxChildSize: 0.94,
+          builder: (_, scroll) => ListView(
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Header with Category Icon + Reference + Status Badge
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(_incidentIconForCategory(incident.category), color: iconFg, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(incident.categoryLabel, style: AppText.appBar),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Ref #${incident.referenceNumber} · ${formatShortDate(incident.createdAt)}',
+                          style: AppText.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  StatusBadge(label: incident.status),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              // 5-Stage Case Progress Card
+              _IncidentProgressCard(
+                status: incident.status,
+                teamLabel: incident.assignedTeamLabel ?? incident.suggestedTeamLabel,
+              ),
+              const SizedBox(height: 14),
+
+              // Structured Details Card with Icon Rows + Quoted Report Description
+              FigmaCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _iconKv(Icons.location_on_outlined, 'Location', incident.location),
+                    _iconKv(
+                      Icons.shield_outlined,
+                      'Assigned Team',
+                      incident.assignedTeamLabel ?? incident.suggestedTeamLabel,
+                    ),
+                    _iconKv(
+                      incident.keepIdentityConfidential
+                          ? Icons.lock_outline_rounded
+                          : Icons.verified_user_outlined,
+                      'Confidentiality',
+                      incident.keepIdentityConfidential ? 'Identity Hidden' : 'Standard',
+                    ),
+                    if (incident.hasEvidence)
+                      _iconKv(
+                        Icons.attach_file_rounded,
+                        'Evidence',
+                        incident.evidenceOriginalName ?? 'Attached',
+                      ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.canvas,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('REPORTED DETAILS', style: AppText.overline),
+                          const SizedBox(height: 5),
+                          Text(incident.description, style: AppText.body),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              if (timeline.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    const Expanded(child: Text('Response Timeline', style: AppText.section)),
+                    Text(
+                      'Latest first',
+                      style: AppText.badge.copyWith(color: AppColors.muted),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                FigmaCard(
+                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+                  child: Column(
+                    children: List.generate(timeline.length, (i) {
+                      final u = timeline[i];
+                      final isLatest = i == 0;
+                      final isLast = i == timeline.length - 1;
+                      return IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: 22,
+                              child: Column(
+                                children: [
+                                  Container(
+                                    width: isLatest ? 16 : 12,
+                                    height: isLatest ? 16 : 12,
+                                    margin: EdgeInsets.only(top: isLatest ? 2 : 4),
+                                    decoration: BoxDecoration(
+                                      color: isLatest ? AppColors.primary : AppColors.primarySoft,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: isLatest ? AppColors.primarySoft : AppColors.primaryBorder,
+                                        width: isLatest ? 3 : 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                  if (!isLast)
+                                    Expanded(
+                                      child: Container(
+                                        width: 2,
+                                        margin: const EdgeInsets.symmetric(vertical: 3),
+                                        color: AppColors.primaryBorder,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            u.status,
+                                            style: AppText.captionBold.copyWith(
+                                              color: isLatest ? AppColors.primary : AppColors.ink,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          formatShortDate(u.createdAt),
+                                          style: AppText.badge.copyWith(
+                                            color: AppColors.hint,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      u.message,
+                                      style: isLatest ? AppText.body : AppText.caption,
+                                    ),
+                                    if (u.author != null && u.author!.isNotEmpty) ...[
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        'By ${u.author!}',
+                                        style: AppText.badge.copyWith(
+                                          color: AppColors.muted,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// Clean connected 3-step visual progress indicator.
