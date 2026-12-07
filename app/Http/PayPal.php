@@ -76,7 +76,7 @@ class PayPal
     }
 
     /** @return array<string, mixed> */
-    public function createOrder(Payment $payment): array
+    public function createOrder(Payment $payment, bool $mobile = false): array
     {
         $serviceRequest = $payment->serviceRequest;
         $description = sprintf(
@@ -84,6 +84,9 @@ class PayPal
             $serviceRequest->certificate_type ?? 'Barangay Certificate',
             $serviceRequest->id,
         );
+        $returnParams = $mobile
+            ? ['payment' => $payment, 'source' => 'mobile']
+            : $payment;
 
         return $this->send('POST', '/v2/checkout/orders', [
             'intent' => 'CAPTURE',
@@ -102,8 +105,8 @@ class PayPal
                         'brand_name' => 'Barangay Kay-Anlog Connect',
                         'shipping_preference' => 'NO_SHIPPING',
                         'user_action' => 'PAY_NOW',
-                        'return_url' => $this->publicUrl('payments.paypal.return', $payment),
-                        'cancel_url' => $this->publicUrl('payments.paypal.cancel', $payment),
+                        'return_url' => $this->publicUrl('payments.paypal.return', $returnParams),
+                        'cancel_url' => $this->publicUrl('payments.paypal.cancel', $returnParams),
                     ],
                 ],
             ],

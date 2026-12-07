@@ -1,3 +1,10 @@
+@php
+    $appReturnQuery = http_build_query([
+        'request_id' => $payment->serviceRequest->id,
+        'status' => $cancelled ? 'cancelled' : $payment->status,
+    ]);
+    $appReturnUrl = 'kaconnect://payment-return?'.$appReturnQuery;
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,7 +27,7 @@
         .btn:hover { background: #165538; }
         .secondary-link { display: inline-block; margin-top: 14px; font-size: 13px; font-weight: 600; color: #1F6E4A; text-decoration: none; }
         .secondary-link:hover { text-decoration: underline; }
-        .hint { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #E8F5ED; color: #1F6E4A; font-size: 12.5px; font-weight: 600; }
+        .hint { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #E8F5ED; color: #1F6E4A; font-size: 12.5px; font-weight: 600; line-height: 1.45; }
     </style>
 </head>
 <body>
@@ -29,11 +36,11 @@
         <h1>{{ $confirmed ? 'Payment Confirmed!' : ($cancelled ? 'Checkout Cancelled' : 'Payment Processing') }}</h1>
         <p>
             @if ($confirmed)
-                Your PayPal payment has been verified and your official Barangay Kay-Anlog certificate has been issued. You may now close this tab and return to Kay-Anlog Connect.
+                Your PayPal payment has been verified and your official Barangay Kay-Anlog certificate has been issued. Returning you to Kay-Anlog Connect...
             @elseif ($cancelled)
-                No charge was captured. You can close this tab and return to Kay-Anlog Connect anytime to retry PayPal or switch to cash payment.
+                No charge was captured. Returning you to Kay-Anlog Connect so you can retry PayPal or switch to cash payment.
             @else
-                We are waiting for PayPal to finalize your payment. Return to Kay-Anlog Connect and tap refresh to check your updated status.
+                We are waiting for PayPal to finalize your payment. Return to Kay-Anlog Connect and refresh to see your updated status.
             @endif
         </p>
         <div class="meta">
@@ -45,15 +52,36 @@
             @endif
             <div><span>Status</span><strong>{{ ucfirst($payment->status) }}</strong></div>
         </div>
-        <button type="button" id="return-app-btn" class="btn">Done — Return to Kay-Anlog Connect</button>
-        <div id="close-hint" class="hint">You can safely close this tab now and switch back to the Kay-Anlog Connect app.</div>
+        <a href="{{ $appReturnUrl }}" id="return-app-btn" class="btn">Return to Kay-Anlog Connect</a>
+        <div id="close-hint" class="hint">If the app did not open automatically, tap the button above or switch back to Kay-Anlog Connect.</div>
         <a href="{{ route('account.requests.show', $payment->serviceRequest) }}" class="secondary-link">View Request in Web Portal</a>
     </div>
     <script>
-        document.getElementById('return-app-btn').addEventListener('click', function () {
-            window.close();
-            document.getElementById('close-hint').style.display = 'block';
-        });
+        (function () {
+            var appUrl = @json($appReturnUrl);
+            var hintEl = document.getElementById('close-hint');
+            var returnBtn = document.getElementById('return-app-btn');
+            var isAndroid = /\bAndroid\b/i.test(navigator.userAgent || '');
+
+            function showHintIfStillHere() {
+                setTimeout(function () {
+                    if (document.visibilityState !== 'hidden') {
+                        hintEl.style.display = 'block';
+                    }
+                }, 1100);
+            }
+
+            returnBtn.addEventListener('click', function () {
+                showHintIfStillHere();
+            });
+
+            if (isAndroid) {
+                setTimeout(function () {
+                    window.location.href = appUrl;
+                    showHintIfStillHere();
+                }, 350);
+            }
+        })();
     </script>
 </body>
 </html>

@@ -1613,7 +1613,17 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
                           _awaitingPayPalReturn = true;
                         });
                         if (res.checkoutUrl != null) {
-                          await launchUrl(Uri.parse(res.checkoutUrl!), mode: LaunchMode.externalApplication);
+                          final checkoutUri = Uri.parse(res.checkoutUrl!);
+                          final launched = await launchUrl(
+                            checkoutUri,
+                            mode: LaunchMode.inAppBrowserView,
+                          );
+                          if (!launched) {
+                            await launchUrl(
+                              checkoutUri,
+                              mode: LaunchMode.externalApplication,
+                            );
+                          }
                         }
                       } catch (e) {
                         if (mounted) {

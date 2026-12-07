@@ -5,15 +5,15 @@
 class AppVersionConfig {
   const AppVersionConfig._();
 
-  static const String currentVersion = '1.0.7';
-  static const int currentBuild = 8;
+  static const String currentVersion = '1.0.8';
+  static const int currentBuild = 9;
 
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Swipe down to refresh on Home, Services, Requests, or Profile now also checks for instant app updates automatically.',
-    'Pull-to-refresh works reliably across all tabs even on short lists.',
-    'Unified 16px bold section headers and tighter Home quick-services layout.',
+    'PayPal checkout now opens cleanly in-app and automatically returns you to Kay-Anlog Connect once payment is confirmed.',
+    'Swipe down to refresh on any tab checks for instant app updates automatically.',
+    'Unified section headers, time-aware Filipino greeting, and Digital QR ID on your Profile card.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

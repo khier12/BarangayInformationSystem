@@ -162,7 +162,7 @@ class ServiceRequestController extends Controller
     {
         $this->authorizePayableRequest($request, $serviceRequest);
 
-        $payment = $payments->start($serviceRequest);
+        $payment = $payments->start($serviceRequest, mobile: true);
         $serviceRequest->refresh()->load(['latestPayment', 'certificate', 'blotter']);
 
         return response()->json([

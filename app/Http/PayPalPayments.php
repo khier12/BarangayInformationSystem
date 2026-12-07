@@ -14,7 +14,7 @@ class PayPalPayments
 {
     public function __construct(public PayPal $gateway, public CertificateIssuance $certificates) {}
 
-    public function start(ServiceRequest $serviceRequest): Payment
+    public function start(ServiceRequest $serviceRequest, bool $mobile = false): Payment
     {
         if (! $this->gateway->isConfigured()) {
             throw ValidationException::withMessages([
@@ -32,7 +32,7 @@ class PayPalPayments
             $this->synchronize($existing, force: true);
         }
 
-        return DB::transaction(function () use ($serviceRequest): Payment {
+        return DB::transaction(function () use ($serviceRequest, $mobile): Payment {
             $lockedRequest = ServiceRequest::query()->lockForUpdate()->findOrFail($serviceRequest->id);
             abort_unless($lockedRequest->type === ServiceRequest::TYPE_CERTIFICATE
                 && $lockedRequest->status === ServiceRequest::STATUS_AWAITING_PAYMENT
@@ -62,7 +62,7 @@ class PayPalPayments
                 'expires_at' => now()->addMinutes(max(1, (int) config('payments.expires_minutes'))),
             ]);
 
-            $order = $this->gateway->createOrder($payment);
+            $order = $this->gateway->createOrder($payment, mobile: $mobile);
             $orderId = $order['id'] ?? null;
             $checkoutUrl = $this->gateway->extractApprovalUrl($order);
 

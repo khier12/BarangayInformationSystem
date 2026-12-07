@@ -85,7 +85,9 @@ class PaymentController extends Controller
         $payment->refresh()->load('serviceRequest');
         $confirmed = $payment->status === Payment::STATUS_PAID;
 
-        if ($request->user() !== null && $request->user()->resident_id === $payment->serviceRequest->resident_id) {
+        $isMobileSource = $request->query('source') === 'mobile';
+
+        if (! $isMobileSource && $request->user() !== null && $request->user()->resident_id === $payment->serviceRequest->resident_id) {
             return redirect()->route('account.requests.show', $payment->serviceRequest)
                 ->with(
                     $confirmed ? 'success' : 'warning',
@@ -114,7 +116,9 @@ class PaymentController extends Controller
 
         $payment->load('serviceRequest');
 
-        if ($request->user() !== null && $request->user()->resident_id === $payment->serviceRequest->resident_id) {
+        $isMobileSource = $request->query('source') === 'mobile';
+
+        if (! $isMobileSource && $request->user() !== null && $request->user()->resident_id === $payment->serviceRequest->resident_id) {
             return redirect()->route('account.requests.show', $payment->serviceRequest)
                 ->with('warning', 'PayPal checkout was cancelled. No payment was captured.');
         }

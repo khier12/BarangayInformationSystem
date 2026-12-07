@@ -530,6 +530,43 @@ class PaymentControllerTest extends TestCase
             ->assertJsonPath('done', true);
     }
 
+    public function test_mobile_paypal_return_renders_app_deep_link_even_when_web_session_is_authenticated(): void
+    {
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        $payment = Payment::factory()->paypal(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => '9MOB127TN364715M',
+        ]);
+
+        Http::fake([
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders/9MOB127TN364715M' => Http::response($this->orderPayload($payment, 'APPROVED')),
+            self::SANDBOX_API.'/v2/checkout/orders/9MOB127TN364715M/capture' => Http::response($this->orderPayload($payment, 'COMPLETED', 'CAPMOBILE77')),
+        ]);
+
+        $expectedDeepLink = 'kaconnect://payment-return?request_id='.$serviceRequest->id.'&status=paid';
+
+        $this->actingAs($user)
+            ->get(route('payments.paypal.return', [
+                'payment' => $payment,
+                'token' => '9MOB127TN364715M',
+                'source' => 'mobile',
+            ]))
+            ->assertOk()
+            ->assertSeeText('Payment Confirmed!')
+            ->assertSeeText('CAPMOBILE77')
+            ->assertSee('href="'.e($expectedDeepLink).'"', false);
+
+        $this->actingAs($user)
+            ->get(route('payments.paypal.cancel', [
+                'payment' => $payment,
+                'token' => '9MOB127TN364715M',
+                'source' => 'mobile',
+            ]))
+            ->assertOk()
+            ->assertSeeText('Checkout Cancelled')
+            ->assertSee('href="'.e('kaconnect://payment-return?request_id='.$serviceRequest->id.'&status=cancelled').'"', false);
+    }
+
     /** @return array{0: User, 1: ServiceRequest} */
     private function awaitingPaymentRequest(): array
     {

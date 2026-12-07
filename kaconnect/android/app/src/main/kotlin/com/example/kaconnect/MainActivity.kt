@@ -14,6 +14,21 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private val updaterChannel = "com.example.kaconnect/updater"
 
+    override fun getInitialRoute(): String? {
+        if (intent?.data?.scheme == "kaconnect") {
+            return "/"
+        }
+        return super.getInitialRoute()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        if (intent.data?.scheme == "kaconnect") {
+            setIntent(intent)
+            return
+        }
+        super.onNewIntent(intent)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
