@@ -338,9 +338,10 @@ class AppController extends ChangeNotifier {
   }
 
   Future<({String message, String? checkoutUrl, ServiceRequestModel request})> startOnlinePayment(
-    int requestId,
-  ) async {
-    final result = await _api.startOnlinePayment(requestId);
+    int requestId, {
+    String provider = 'paypal',
+  }) async {
+    final result = await _api.startOnlinePayment(requestId, provider: provider);
     await refreshAll(silent: true);
     return result;
   }

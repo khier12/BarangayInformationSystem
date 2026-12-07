@@ -1,7 +1,9 @@
 @php
+    $isFailed = (bool) ($failed ?? false);
+    $providerName = $payment->providerLabel();
     $appReturnQuery = http_build_query([
         'request_id' => $payment->serviceRequest->id,
-        'status' => $cancelled ? 'cancelled' : $payment->status,
+        'status' => $cancelled ? 'cancelled' : ($isFailed ? 'failed' : $payment->status),
     ]);
     $appReturnUrl = 'kaconnect://payment-return?'.$appReturnQuery;
 @endphp
@@ -10,7 +12,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $confirmed ? 'Payment Confirmed' : ($cancelled ? 'Payment Cancelled' : 'Payment Processing') }} | Kay-Anlog Connect</title>
+    <title>{{ $confirmed ? 'Payment Confirmed' : ($cancelled ? 'Payment Cancelled' : ($isFailed ? 'Payment Unsuccessful' : 'Payment Processing')) }} | Kay-Anlog Connect</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8faf7; color: #1e3a29; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
         .card { background: #ffffff; border: 1px solid #e1e7de; border-radius: 20px; max-width: 420px; width: 100%; padding: 28px 24px; text-align: center; box-shadow: 0 10px 28px rgba(12, 48, 42, 0.08); }
@@ -33,22 +35,25 @@
 <body>
     <div class="card">
         <div class="badge {{ $confirmed ? 'ok' : 'warn' }}">{{ $confirmed ? '✓' : '!' }}</div>
-        <h1>{{ $confirmed ? 'Payment Confirmed!' : ($cancelled ? 'Checkout Cancelled' : 'Payment Processing') }}</h1>
+        <h1>{{ $confirmed ? 'Payment Confirmed!' : ($cancelled ? 'Checkout Cancelled' : ($isFailed ? 'Payment Unsuccessful' : 'Payment Processing')) }}</h1>
         <p>
             @if ($confirmed)
-                Your PayPal payment has been verified and your official Barangay Kay-Anlog certificate has been issued. Returning you to Kay-Anlog Connect...
+                Your {{ $providerName }} payment has been verified and your official Barangay Kay-Anlog certificate has been issued. Returning you to Kay-Anlog Connect...
             @elseif ($cancelled)
-                No charge was captured. Returning you to Kay-Anlog Connect so you can retry PayPal or switch to cash payment.
+                No charge was captured. Returning you to Kay-Anlog Connect so you can retry {{ $providerName }} or switch to another payment method.
+            @elseif ($isFailed)
+                Your {{ $providerName }} payment did not complete. Return to Kay-Anlog Connect to try again or choose another payment method.
             @else
-                We are waiting for PayPal to finalize your payment. Return to Kay-Anlog Connect and refresh to see your updated status.
+                We are waiting for {{ $providerName }} to finalize your payment. Return to Kay-Anlog Connect and refresh to see your updated status.
             @endif
         </p>
         <div class="meta">
             <div><span>Request</span><strong>#{{ str_pad((string) $payment->serviceRequest->id, 5, '0', STR_PAD_LEFT) }}</strong></div>
             <div><span>Document</span><strong>{{ $payment->serviceRequest->certificate_type }}</strong></div>
+            <div><span>Method</span><strong>{{ $providerName }}</strong></div>
             <div><span>Amount</span><strong>₱{{ number_format((float) $payment->amount, 2) }}</strong></div>
             @if ($payment->receipt_number)
-                <div><span>PayPal Receipt</span><strong>{{ $payment->receipt_number }}</strong></div>
+                <div><span>{{ $providerName }} Receipt</span><strong>{{ $payment->receipt_number }}</strong></div>
             @endif
             <div><span>Status</span><strong>{{ ucfirst($payment->status) }}</strong></div>
         </div>

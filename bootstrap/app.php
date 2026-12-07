@@ -20,7 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
-        $middleware->preventRequestForgery(except: ['payments/webhook/paypal']);
+        $middleware->preventRequestForgery(except: [
+            'payments/webhook/paypal',
+            'payments/webhook/maya',
+        ]);
 
         $middleware->alias([
             'auth.mobile' => AuthenticateMobileToken::class,

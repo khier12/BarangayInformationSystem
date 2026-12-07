@@ -59,6 +59,18 @@ class PaymentFactory extends Factory
         ]);
     }
 
+    public function maya(bool $liveMode = false): static
+    {
+        $host = $liveMode ? 'payments.maya.ph' : 'payments-web-sandbox.maya.ph';
+
+        return $this->state(fn (): array => [
+            'provider' => Payment::PROVIDER_MAYA,
+            'provider_reference' => (string) Str::uuid(),
+            'provider_livemode' => $liveMode,
+            'checkout_url' => fn (array $attributes): string => "https://{$host}/v2/checkout?id=".$attributes['provider_reference'],
+        ]);
+    }
+
     public function expired(): static
     {
         return $this->state(fn (): array => [

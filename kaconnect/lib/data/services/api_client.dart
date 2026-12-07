@@ -312,13 +312,18 @@ class ApiClient {
   }
 
   Future<({String message, String? checkoutUrl, ServiceRequestModel request})> startOnlinePayment(
-    int requestId,
-  ) async {
+    int requestId, {
+    String provider = 'paypal',
+  }) async {
     final data = await _wrapRequest(
-      () => _client.post(_uri('/requests/$requestId/online-payment'), headers: _headers()),
+      () => _client.post(
+        _uri('/requests/$requestId/online-payment'),
+        headers: _headers(),
+        body: jsonEncode({'provider': provider}),
+      ),
     );
     return (
-      message: (data['message'] as String?) ?? 'PayPal checkout initialized.',
+      message: (data['message'] as String?) ?? 'Online checkout initialized.',
       checkoutUrl: data['checkout_url'] as String?,
       request: ServiceRequestModel.fromJson(data['request'] as Map<String, dynamic>),
     );

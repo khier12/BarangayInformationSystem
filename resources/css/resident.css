@@ -409,7 +409,7 @@
 .payment-method-intro { margin-top: 1.25rem; }
 .payment-method-intro strong { color: var(--accent-active); font-size: 1.1rem; }
 .payment-method-intro p { margin-top: .25rem; color: var(--resident-muted); font-size: .82rem; }
-.payment-method-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: 1rem; }
+.payment-method-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); gap: .85rem; margin-top: 1rem; }
 .payment-method-choice button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .75rem; align-items: center; width: 100%; min-height: 7rem; padding: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface); text-align: left; }
 .payment-method-choice button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .payment-method-choice button > span { display: grid; grid-row: 1 / span 2; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .7rem; background: var(--accent-soft); color: var(--accent); }
@@ -417,7 +417,7 @@
 .payment-method-choice strong { color: var(--accent-active); font-size: .9rem; }
 .payment-method-choice small { color: var(--resident-muted); font-size: .78rem; line-height: 1.5; }
 .payment-card button:disabled { opacity: .6; cursor: not-allowed; }
-.payment-method-switch { display: flex; justify-content: flex-end; margin-top: 1rem; }
+.payment-method-switch { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
 .cash-payment-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; margin-top: 1.25rem; padding: 1.15rem; border: 1px solid var(--info-line); border-radius: .85rem; background: var(--info-soft); }
 .cash-payment-icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: .8rem; background: var(--surface); color: var(--info); }
 .cash-payment-card > div { display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; }

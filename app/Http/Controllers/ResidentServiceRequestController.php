@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\PayPal;
+use App\Http\OnlinePayments;
 use App\Http\Requests\StoreResidentBlotterRequest;
 use App\Http\Requests\StoreResidentCertificateRequest;
 use App\Models\ServiceRequest;
@@ -89,13 +89,20 @@ class ResidentServiceRequestController extends Controller
             ->with('success', 'Your blotter report has been submitted for staff review.');
     }
 
-    public function show(Request $request, ServiceRequest $serviceRequest, PayPal $gateway): View
+    public function show(Request $request, ServiceRequest $serviceRequest, OnlinePayments $payments): View
     {
         abort_unless($serviceRequest->resident_id === $request->user()->resident_id, 404);
         $serviceRequest->load(['blotter.updates', 'latestPayment', 'certificate']);
-        $onlinePaymentAvailable = $gateway->isConfigured();
+        $onlinePaymentAvailable = $payments->anyConfigured();
+        $mayaPaymentAvailable = $payments->isConfigured(\App\Models\Payment::PROVIDER_MAYA);
+        $paypalPaymentAvailable = $payments->isConfigured(\App\Models\Payment::PROVIDER_PAYPAL);
 
-        return view('service-requests.resident.show', compact('serviceRequest', 'onlinePaymentAvailable'));
+        return view('service-requests.resident.show', compact(
+            'serviceRequest',
+            'onlinePaymentAvailable',
+            'mayaPaymentAvailable',
+            'paypalPaymentAvailable',
+        ));
     }
 
     public function liveStatus(Request $request, ServiceRequest $serviceRequest): JsonResponse

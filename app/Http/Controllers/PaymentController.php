@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\PayPalPayments;
+use App\Http\OnlinePayments;
 use App\Http\Requests\RecordCashPaymentRequest;
 use App\Models\Payment;
 use App\Models\ServiceRequest;
@@ -16,12 +16,19 @@ use Illuminate\View\View;
 
 class PaymentController extends Controller
 {
-    public function __construct(public PayPalPayments $payments, public CertificateIssuance $certificates) {}
+    public function __construct(public OnlinePayments $payments, public CertificateIssuance $certificates) {}
 
     public function store(Request $request, ServiceRequest $serviceRequest): RedirectResponse
     {
         $this->authorizeRequest($request, $serviceRequest);
-        $payment = $this->payments->start($serviceRequest);
+        $provider = (string) $request->input('provider', Payment::PROVIDER_PAYPAL);
+        abort_unless(in_array($provider, Payment::ONLINE_PROVIDERS, true), 422);
+
+        $payment = $this->payments->start($serviceRequest, $provider);
+        if ($payment->status === Payment::STATUS_PAID) {
+            return redirect()->route('account.requests.show', $serviceRequest)
+                ->with('success', 'Your online payment was confirmed and the certificate was issued.');
+        }
 
         return redirect()->away($payment->checkout_url);
     }
@@ -29,8 +36,11 @@ class PaymentController extends Controller
     public function storeCash(Request $request, ServiceRequest $serviceRequest): RedirectResponse
     {
         $this->authorizeRequest($request, $serviceRequest);
-        $onlinePayment = $serviceRequest->payments()->where('provider', Payment::PROVIDER_PAYPAL)
-            ->where('status', Payment::STATUS_PENDING)->latest('id')->first();
+        $onlinePayment = $serviceRequest->payments()
+            ->whereIn('provider', Payment::ONLINE_PROVIDERS)
+            ->where('status', Payment::STATUS_PENDING)
+            ->latest('id')
+            ->first();
         if ($onlinePayment !== null) {
             $this->payments->close($onlinePayment);
             if ($onlinePayment->status === Payment::STATUS_PAID) {
@@ -47,7 +57,7 @@ class PaymentController extends Controller
                 return $pending;
             }
 
-            if ($pending?->provider === Payment::PROVIDER_PAYPAL) {
+            if ($pending?->isOnline()) {
                 throw ValidationException::withMessages(['payment' => 'An online checkout is still active. Please refresh this page before switching to cash.']);
             }
 
@@ -127,6 +137,100 @@ class PaymentController extends Controller
             'payment' => $payment,
             'confirmed' => false,
             'cancelled' => true,
+            'failed' => false,
+        ]);
+    }
+
+    public function mayaReturn(Request $request, Payment $payment): RedirectResponse|View
+    {
+        abort_unless(
+            $payment->provider === Payment::PROVIDER_MAYA && $payment->provider_reference !== null,
+            404,
+        );
+
+        try {
+            $this->payments->synchronize($payment, force: true);
+        } catch (ValidationException) {
+            // Fall through to status display below
+        }
+
+        $payment->refresh()->load('serviceRequest');
+        $confirmed = $payment->status === Payment::STATUS_PAID;
+        $isMobileSource = $request->query('source') === 'mobile';
+
+        if (! $isMobileSource && $request->user() !== null && $request->user()->resident_id === $payment->serviceRequest->resident_id) {
+            return redirect()->route('account.requests.show', $payment->serviceRequest)
+                ->with(
+                    $confirmed ? 'success' : 'warning',
+                    $confirmed
+                        ? 'Your Maya / QRPh payment was confirmed and the certificate was issued.'
+                        : 'We are still waiting for Maya / QRPh payment confirmation. Please keep this page open; it will update automatically.',
+                );
+        }
+
+        return view('payments.paypal-result', [
+            'payment' => $payment,
+            'confirmed' => $confirmed,
+            'cancelled' => false,
+            'failed' => false,
+        ]);
+    }
+
+    public function mayaFailure(Request $request, Payment $payment): RedirectResponse|View
+    {
+        abort_unless(
+            $payment->provider === Payment::PROVIDER_MAYA && $payment->provider_reference !== null,
+            404,
+        );
+
+        try {
+            $this->payments->synchronize($payment, force: true);
+        } catch (ValidationException) {
+            // Fall through to failure display below
+        }
+
+        $payment->refresh()->load('serviceRequest');
+        $confirmed = $payment->status === Payment::STATUS_PAID;
+        $isMobileSource = $request->query('source') === 'mobile';
+
+        if (! $isMobileSource && $request->user() !== null && $request->user()->resident_id === $payment->serviceRequest->resident_id) {
+            return redirect()->route('account.requests.show', $payment->serviceRequest)
+                ->with(
+                    $confirmed ? 'success' : 'warning',
+                    $confirmed
+                        ? 'Your Maya / QRPh payment was confirmed and the certificate was issued.'
+                        : 'Maya / QRPh payment did not complete. You can try again or choose another payment method.',
+                );
+        }
+
+        return view('payments.paypal-result', [
+            'payment' => $payment,
+            'confirmed' => $confirmed,
+            'cancelled' => false,
+            'failed' => ! $confirmed,
+        ]);
+    }
+
+    public function mayaCancel(Request $request, Payment $payment): RedirectResponse|View
+    {
+        abort_unless(
+            $payment->provider === Payment::PROVIDER_MAYA && $payment->provider_reference !== null,
+            404,
+        );
+
+        $payment->load('serviceRequest');
+        $isMobileSource = $request->query('source') === 'mobile';
+
+        if (! $isMobileSource && $request->user() !== null && $request->user()->resident_id === $payment->serviceRequest->resident_id) {
+            return redirect()->route('account.requests.show', $payment->serviceRequest)
+                ->with('warning', 'Maya / QRPh checkout was cancelled. No payment was captured.');
+        }
+
+        return view('payments.paypal-result', [
+            'payment' => $payment,
+            'confirmed' => $payment->status === Payment::STATUS_PAID,
+            'cancelled' => $payment->status !== Payment::STATUS_PAID,
+            'failed' => false,
         ]);
     }
 

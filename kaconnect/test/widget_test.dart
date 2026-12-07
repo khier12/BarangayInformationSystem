@@ -988,4 +988,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('New Version Available'), findsNothing);
   });
+
+  test('PaymentModel recognizes Maya / QRPh as an online payment provider', () {
+    final maya = PaymentModel.fromJson({
+      'public_id': 'pay-maya-1',
+      'provider': 'maya',
+      'amount': 50,
+      'status': 'pending',
+      'checkout_url': 'https://payments-web-sandbox.maya.ph/v2/checkout?id=test-1',
+    });
+
+    expect(maya.isOnline, isTrue);
+    expect(maya.providerLabel, 'Maya / QRPh');
+
+    final cash = PaymentModel.fromJson({
+      'public_id': 'pay-cash-1',
+      'provider': 'cash',
+      'amount': 50,
+      'status': 'pending',
+    });
+
+    expect(cash.isOnline, isFalse);
+    expect(cash.providerLabel, 'Cash at Barangay Hall');
+  });
 }

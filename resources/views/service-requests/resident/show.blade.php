@@ -50,10 +50,12 @@
                     <h2 id="request-status-title">Payment required</h2>
                     @if ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH && $serviceRequest->latestPayment->status === \App\Models\Payment::STATUS_PENDING)
                         <p>Pay cash at the barangay hall and present your request number. Staff will confirm your payment.</p>
+                    @elseif ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_MAYA && $serviceRequest->latestPayment->status === \App\Models\Payment::STATUS_PENDING)
+                        <p>Pay via Maya / QRPh using Maya Wallet, QRPh-supported banks/e-wallets, or card. Confirmation is automatic.</p>
                     @elseif ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_PAYPAL && $serviceRequest->latestPayment->status === \App\Models\Payment::STATUS_PENDING)
                         <p>Pay via PayPal using your PayPal account or debit/credit card. Confirmation is automatic.</p>
                     @else
-                        <p>Choose PayPal or cash at the barangay hall below to complete your payment.</p>
+                        <p>Choose Maya / QRPh, PayPal, or cash at the barangay hall below to complete your payment.</p>
                     @endif
                 @elseif ($serviceRequest->status === 'Declined')
                     <h2 id="request-status-title">This request was declined</h2>
@@ -91,7 +93,12 @@
                 </section>
 
                 @if ($serviceRequest->type === \App\Models\ServiceRequest::TYPE_CERTIFICATE && $serviceRequest->status === \App\Models\ServiceRequest::STATUS_AWAITING_PAYMENT)
-                    <x-resident-payment :service-request="$serviceRequest" :online-payment-available="$onlinePaymentAvailable" />
+                    <x-resident-payment
+                        :service-request="$serviceRequest"
+                        :online-payment-available="$onlinePaymentAvailable"
+                        :maya-payment-available="$mayaPaymentAvailable ?? $onlinePaymentAvailable"
+                        :paypal-payment-available="$paypalPaymentAvailable ?? $onlinePaymentAvailable"
+                    />
                 @endif
 
                 @if ($serviceRequest->type === \App\Models\ServiceRequest::TYPE_BLOTTER && $serviceRequest->blotter)
@@ -132,8 +139,8 @@
                         </li>
                         @if ($serviceRequest->status !== \App\Models\ServiceRequest::STATUS_DECLINED && $serviceRequest->type === \App\Models\ServiceRequest::TYPE_CERTIFICATE)
                             <li class="{{ $serviceRequest->status === 'Awaiting Payment' ? 'resident-progress-current' : ($serviceRequest->status === 'Completed' ? 'resident-progress-done' : 'resident-progress-upcoming') }}" @if ($serviceRequest->status === 'Awaiting Payment') aria-current="step" @endif>
-                                <span class="resident-progress-number">@if ($serviceRequest->status === 'Completed')<i data-lucide="check" aria-hidden="true"></i>@elseif ($serviceRequest->status === 'Awaiting Payment')<i data-lucide="{{ $serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH ? 'landmark' : 'credit-card' }}" aria-hidden="true"></i>@else 3 @endif</span>
-                                <div><strong>{{ (float) $serviceRequest->fee_amount === 0.0 ? 'Payment check' : ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH ? 'Cash payment' : ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_PAYPAL ? 'PayPal payment' : 'Choose payment method')) }}</strong>@if ($serviceRequest->status === 'Awaiting Payment')<span class="resident-progress-label">Current step</span>@endif</div>
+                                <span class="resident-progress-number">@if ($serviceRequest->status === 'Completed')<i data-lucide="check" aria-hidden="true"></i>@elseif ($serviceRequest->status === 'Awaiting Payment')<i data-lucide="{{ $serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_CASH ? 'landmark' : ($serviceRequest->latestPayment?->provider === \App\Models\Payment::PROVIDER_MAYA ? 'qr-code' : 'credit-card') }}" aria-hidden="true"></i>@else 3 @endif</span>
+                                <div><strong>{{ (float) $serviceRequest->fee_amount === 0.0 ? 'Payment check' : ($serviceRequest->latestPayment ? $serviceRequest->latestPayment->providerLabel().' payment' : 'Choose payment method') }}</strong>@if ($serviceRequest->status === 'Awaiting Payment')<span class="resident-progress-label">Current step</span>@endif</div>
                             </li>
                             <li class="{{ $serviceRequest->isReleased() ? 'resident-progress-done' : ($serviceRequest->isForPickup() ? 'resident-progress-current' : ($serviceRequest->status === 'Completed' ? 'resident-progress-done' : 'resident-progress-upcoming')) }}" @if ($serviceRequest->status === 'Completed') aria-current="step" @endif><span class="resident-progress-number">@if ($serviceRequest->isReleased() || ($serviceRequest->status === 'Completed' && ! $serviceRequest->isForPickup()))<i data-lucide="check" aria-hidden="true"></i>@else 4 @endif</span><div><strong>{{ $serviceRequest->isReleased() ? 'Document released' : ($serviceRequest->isForPickup() ? 'For pickup at Window 2' : 'Document issued') }}</strong>@if ($serviceRequest->isForPickup())<span class="resident-progress-label">Ready to claim</span>@endif</div></li>
                         @elseif ($serviceRequest->status !== \App\Models\ServiceRequest::STATUS_DECLINED)

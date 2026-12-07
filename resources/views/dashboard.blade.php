@@ -141,7 +141,8 @@
                                     $paymentProvider = $serviceRequest->latestPayment?->provider;
                                     $paymentStatus = $serviceRequest->latestPayment?->status;
                                     $isPendingCash = $paymentProvider === \App\Models\Payment::PROVIDER_CASH && $paymentStatus === \App\Models\Payment::STATUS_PENDING;
-                                    $isPendingPayPal = $paymentProvider === \App\Models\Payment::PROVIDER_PAYPAL && $paymentStatus === \App\Models\Payment::STATUS_PENDING;
+                                    $isPendingOnline = ($serviceRequest->latestPayment?->isOnline() ?? false) && $paymentStatus === \App\Models\Payment::STATUS_PENDING;
+                                    $onlineLabel = $serviceRequest->latestPayment?->providerLabel() ?? 'Online';
                                 @endphp
                                 <a class="overview-queue-item overview-queue-item-payment" href="{{ route('service-requests.show', $serviceRequest) }}">
                                     <span class="overview-list-icon @if ($isPendingCash) overview-list-icon-amber @else overview-list-icon-info @endif"><i data-lucide="{{ $isPendingCash ? 'landmark' : 'qr-code' }}" aria-hidden="true"></i></span>
@@ -151,7 +152,7 @@
                                             <span class="overview-queue-fee">₱{{ number_format((float) $serviceRequest->fee_amount, 2) }}</span>
                                         </span>
                                         <span class="overview-queue-resident">{{ $serviceRequest->resident?->full_name ?? 'Resident record unavailable' }}</span>
-                                        <small>#{{ str_pad($serviceRequest->id, 5, '0', STR_PAD_LEFT) }} · {{ $isPendingCash ? 'Cash selected — ready to record OR' : ($isPendingPayPal ? 'PayPal checkout pending' : 'Waiting for resident payment') }}</small>
+                                        <small>#{{ str_pad($serviceRequest->id, 5, '0', STR_PAD_LEFT) }} · {{ $isPendingCash ? 'Cash selected — ready to record OR' : ($isPendingOnline ? $onlineLabel.' checkout pending' : 'Waiting for resident payment') }}</small>
                                     </span>
                                     <span class="overview-queue-cta @if ($isPendingCash) overview-queue-cta-amber @else overview-queue-cta-info @endif">{{ $isPendingCash ? 'Record OR' : 'View' }} <i data-lucide="chevron-right" aria-hidden="true"></i></span>
                                 </a>
@@ -161,7 +162,7 @@
                         @if ($visibleQueueTotal < 4)
                             <div class="overview-queue-live-note" role="status">
                                 <span class="overview-live-dot" aria-hidden="true"></span>
-                                <span>Live queue — new submissions and PayPal confirmations appear automatically.</span>
+                                <span>Live queue — new submissions and online payment confirmations appear automatically.</span>
                             </div>
                         @endif
                     @endif

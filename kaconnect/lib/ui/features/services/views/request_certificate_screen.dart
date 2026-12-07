@@ -615,7 +615,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                             ? 'Select a document above to view its fee and claiming instructions.'
                             : (isFree
                                 ? 'Staff will verify your record and issue this certificate at no cost.'
-                                : 'No upfront payment required. Once staff approves your request, settle via PayPal or Cash at Window 2.'),
+                                : 'No upfront payment required. Once staff approves your request, settle via Maya / QRPh, PayPal, or Cash at Window 2.'),
                         style: AppText.caption.copyWith(
                           color: AppColors.primaryDark,
                           fontWeight: FontWeight.w500,
@@ -663,7 +663,7 @@ class _RequestCertificateScreenState extends State<RequestCertificateScreen> {
                                 ? 'Choose a document to see fee'
                                 : (isFree
                                     ? 'No fee · Priority release'
-                                    : 'PayPal or Cash after approval'),
+                                    : 'Maya / QRPh, PayPal, or Cash after approval'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppText.caption,

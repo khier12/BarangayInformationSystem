@@ -1031,7 +1031,7 @@ class _RequestDetailSheet extends StatefulWidget {
 class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBindingObserver {
   late ServiceRequestModel _current;
   bool _loadingPayment = false;
-  bool _awaitingPayPalReturn = false;
+  bool _awaitingOnlineReturn = false;
   bool _polling = false;
   bool _isForeground = true;
   Timer? _liveTimer;
@@ -1129,12 +1129,12 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isForeground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed && !_loadingPayment && _needsLiveSync) {
-      if (_awaitingPayPalReturn &&
-          _current.latestPayment?.provider == 'paypal' &&
+      if (_awaitingOnlineReturn &&
+          (_current.latestPayment?.isOnline ?? false) &&
           _current.latestPayment?.status == 'pending' &&
           _current.latestPayment!.publicId.isNotEmpty) {
-        _awaitingPayPalReturn = false;
-        _checkPayPalStatus(silentIfPending: true);
+        _awaitingOnlineReturn = false;
+        _checkOnlinePaymentStatus(silentIfPending: true);
       } else {
         _pollLiveUpdate();
       }
@@ -1145,11 +1145,12 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
     if (!mounted || !_isForeground || _loadingPayment || _polling || !_needsLiveSync) return;
     _polling = true;
     try {
-      final hasPendingPayPal = _current.latestPayment?.provider == 'paypal' &&
+      final hasPendingOnline = (_current.latestPayment?.isOnline ?? false) &&
           _current.latestPayment?.status == 'pending' &&
           _current.latestPayment!.publicId.isNotEmpty;
 
-      if (hasPendingPayPal) {
+      if (hasPendingOnline) {
+        final providerLabel = _current.latestPayment!.providerLabel;
         final res = await widget.controller.checkPaymentStatus(_current.latestPayment!.publicId);
         if (!mounted) return;
         final changed = res.request.status != _current.status ||
@@ -1160,7 +1161,7 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
           _syncPollingTimer();
           if (res.status == 'paid') {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('PayPal payment confirmed! Your certificate has been issued.')),
+              SnackBar(content: Text('$providerLabel payment confirmed! Your certificate has been issued.')),
             );
           }
         }
@@ -1211,8 +1212,9 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
     }
   }
 
-  Future<void> _checkPayPalStatus({bool silentIfPending = false}) async {
+  Future<void> _checkOnlinePaymentStatus({bool silentIfPending = false}) async {
     final publicId = _current.latestPayment?.publicId ?? '';
+    final providerLabel = _current.latestPayment?.providerLabel ?? 'Online';
     if (publicId.isEmpty || _loadingPayment) return;
 
     setState(() => _loadingPayment = true);
@@ -1227,8 +1229,8 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
           SnackBar(
             content: Text(
               paid
-                  ? 'PayPal payment confirmed! Your certificate has been issued.'
-                  : 'Still waiting for PayPal confirmation. Complete checkout in your browser first.',
+                  ? '$providerLabel payment confirmed! Your certificate has been issued.'
+                  : 'Still waiting for $providerLabel confirmation. Complete checkout in your browser first.',
             ),
           ),
         );
@@ -1244,12 +1246,77 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
     }
   }
 
+  Future<void> _startOnlineCheckout(String provider) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _loadingPayment = true);
+    try {
+      final res = await widget.controller.startOnlinePayment(_current.id, provider: provider);
+      if (!mounted) return;
+      setState(() {
+        _current = res.request;
+        _awaitingOnlineReturn = res.checkoutUrl != null;
+      });
+      _syncPollingTimer();
+      if (res.checkoutUrl == null) {
+        messenger.showSnackBar(SnackBar(content: Text(res.message)));
+        return;
+      }
+      final checkoutUri = Uri.parse(res.checkoutUrl!);
+      final launched = await launchUrl(
+        checkoutUri,
+        mode: LaunchMode.inAppBrowserView,
+      );
+      if (!launched) {
+        await launchUrl(
+          checkoutUri,
+          mode: LaunchMode.externalApplication,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingPayment = false);
+    }
+  }
+
+  Future<void> _selectCashPayment() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _loadingPayment = true);
+    try {
+      final res = await widget.controller.selectCashPayment(_current.id);
+      if (!mounted) return;
+      setState(() => _current = res.request);
+      _syncPollingTimer();
+      messenger.showSnackBar(SnackBar(content: Text(res.message)));
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingPayment = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final current = _current;
+    final hasPendingMaya = current.latestPayment?.provider == 'maya' &&
+        current.latestPayment?.status == 'pending' &&
+        current.latestPayment!.publicId.isNotEmpty;
     final hasPendingPayPal = current.latestPayment?.provider == 'paypal' &&
         current.latestPayment?.status == 'pending' &&
         current.latestPayment!.publicId.isNotEmpty;
+    final hasPendingOnline = hasPendingMaya || hasPendingPayPal;
+    final mayaEnabled = widget.controller.dashboard?.mayaPaymentEnabled ?? true;
+    final paypalEnabled = widget.controller.dashboard?.paypalPaymentEnabled ?? true;
+    final showMaya = mayaEnabled || hasPendingMaya;
+    final showPayPal = paypalEnabled || hasPendingPayPal;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -1574,80 +1641,55 @@ class _RequestDetailSheetState extends State<_RequestDetailSheet> with WidgetsBi
             const SizedBox(height: 18),
             const Text('Settle Certificate Fee', style: AppText.section),
             const SizedBox(height: 10),
-            FilledButton.icon(
-              onPressed: _loadingPayment
-                  ? null
-                  : () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      setState(() => _loadingPayment = true);
-                      try {
-                        final res = await widget.controller.selectCashPayment(current.id);
-                        if (!mounted) return;
-                        setState(() => _current = res.request);
-                        messenger.showSnackBar(SnackBar(content: Text(res.message)));
-                      } catch (e) {
-                        if (mounted) {
-                          messenger.showSnackBar(
-                            SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
-                          );
-                        }
-                      } finally {
-                        if (mounted) setState(() => _loadingPayment = false);
-                      }
-                    },
-              icon: const Icon(Icons.payments_outlined),
-              label: Text('Pay Cash at Barangay Hall (${current.feeLabel})'),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _loadingPayment
-                  ? null
-                  : () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      setState(() => _loadingPayment = true);
-                      try {
-                        final res = await widget.controller.startOnlinePayment(current.id);
-                        if (!mounted) return;
-                        setState(() {
-                          _current = res.request;
-                          _awaitingPayPalReturn = true;
-                        });
-                        if (res.checkoutUrl != null) {
-                          final checkoutUri = Uri.parse(res.checkoutUrl!);
-                          final launched = await launchUrl(
-                            checkoutUri,
-                            mode: LaunchMode.inAppBrowserView,
-                          );
-                          if (!launched) {
-                            await launchUrl(
-                              checkoutUri,
-                              mode: LaunchMode.externalApplication,
-                            );
-                          }
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          messenger.showSnackBar(
-                            SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
-                          );
-                        }
-                      } finally {
-                        if (mounted) setState(() => _loadingPayment = false);
-                      }
-                    },
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              label: Text(hasPendingPayPal ? 'Continue to PayPal' : 'Pay Online via PayPal'),
-            ),
-            if (hasPendingPayPal) ...[
+            if (showMaya) ...[
+              FilledButton.icon(
+                onPressed: _loadingPayment ? null : () => _startOnlineCheckout('maya'),
+                icon: const Icon(Icons.qr_code_2_rounded),
+                label: Text(
+                  hasPendingMaya
+                      ? 'Continue to Maya / QRPh'
+                      : 'Pay with Maya / QRPh (${current.feeLabel})',
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (showPayPal) ...[
+              if (!showMaya)
+                FilledButton.icon(
+                  onPressed: _loadingPayment ? null : () => _startOnlineCheckout('paypal'),
+                  icon: const Icon(Icons.account_balance_wallet_outlined),
+                  label: Text(hasPendingPayPal ? 'Continue to PayPal' : 'Pay Online via PayPal'),
+                )
+              else
+                OutlinedButton.icon(
+                  onPressed: _loadingPayment ? null : () => _startOnlineCheckout('paypal'),
+                  icon: const Icon(Icons.account_balance_wallet_outlined),
+                  label: Text(hasPendingPayPal ? 'Continue to PayPal' : 'Pay Online via PayPal'),
+                ),
+              const SizedBox(height: 10),
+            ],
+            if (!showMaya && !showPayPal)
+              FilledButton.icon(
+                onPressed: _loadingPayment ? null : _selectCashPayment,
+                icon: const Icon(Icons.payments_outlined),
+                label: Text('Pay Cash at Barangay Hall (${current.feeLabel})'),
+              )
+            else
+              OutlinedButton.icon(
+                onPressed: _loadingPayment ? null : _selectCashPayment,
+                icon: const Icon(Icons.payments_outlined),
+                label: Text('Pay Cash at Barangay Hall (${current.feeLabel})'),
+              ),
+            if (hasPendingOnline) ...[
               const SizedBox(height: 8),
               TextButton.icon(
                 style: TextButton.styleFrom(
                   minimumSize: const Size(double.infinity, 48),
                   foregroundColor: AppColors.primary,
                 ),
-                onPressed: _loadingPayment ? null : () => _checkPayPalStatus(),
+                onPressed: _loadingPayment ? null : () => _checkOnlinePaymentStatus(),
                 icon: const Icon(Icons.sync_rounded, size: 18),
-                label: const Text('Check PayPal Payment Status'),
+                label: Text('Check ${current.latestPayment!.providerLabel} Payment Status'),
               ),
             ],
           ],

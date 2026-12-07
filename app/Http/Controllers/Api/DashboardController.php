@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\OnlinePayments;
 use App\Http\Resources\IncidentReportResource;
 use App\Http\Resources\ServiceRequestResource;
 use App\Http\Resources\UserResource;
@@ -51,7 +52,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, OnlinePayments $payments): JsonResponse
     {
         $user = $request->user();
         $user->load([
@@ -172,6 +173,7 @@ class DashboardController extends Controller
                 'certificates_issued' => Certificate::count(),
             ],
             'officials' => $officials,
+            'payment_providers' => $payments->availableProviders(),
         ]);
     }
 
@@ -198,7 +200,7 @@ class DashboardController extends Controller
                 'steps' => [
                     'Fill in your purpose and submit your request online in under 1 minute.',
                     'Barangay Secretary reviews your resident record and approves release.',
-                    'Settle the fee (PayPal or Cash at Window 2) and claim with your QR pass.',
+                    'Settle the fee (Maya / QRPh, PayPal, or Cash at Window 2) and claim with your QR pass.',
                 ],
             ],
             'Certificate of Residency' => [

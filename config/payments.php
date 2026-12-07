@@ -9,4 +9,9 @@ return [
         'client_secret' => env('PAYPAL_CLIENT_SECRET'),
         'webhook_id' => env('PAYPAL_WEBHOOK_ID'),
     ],
+    'maya' => [
+        'mode' => env('MAYA_MODE', 'sandbox'),
+        'public_key' => env('MAYA_PUBLIC_KEY'),
+        'secret_key' => env('MAYA_SECRET_KEY'),
+    ],
 ];

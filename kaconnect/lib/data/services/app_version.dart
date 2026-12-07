@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Synced mobile app colors with the updated Kay-Anlog Connect web portal palette for cleaner 60-30-10 visual balance.',
-    'Refined Home Advisory card and Deep Forest headers for crisp readability and unified branding.',
-    'PayPal checkout returns you automatically to the app and pull-to-refresh checks for instant updates.',
+    'You can now pay certificate fees with Maya / QRPh (GCash, Maya, BPI, BDO, or cards) right inside Kay-Anlog Connect.',
+    'Synced mobile app colors with the updated web portal palette for cleaner 60-30-10 visual balance.',
+    'Automatic return to the app after Maya / QRPh or PayPal checkout with instant certificate issuance.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

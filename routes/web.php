@@ -10,6 +10,7 @@ use App\Http\Controllers\IncidentAlertContactController;
 use App\Http\Controllers\IncidentReportEvidenceController;
 use App\Http\Controllers\LiveStatusController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\MayaWebhookController;
 use App\Http\Controllers\MobileAppDownloadController;
 use App\Http\Controllers\NewPasswordController;
 use App\Http\Controllers\OfficialController;
@@ -46,6 +47,17 @@ Route::get('/payments/paypal/{payment}/return', [PaymentController::class, 'payp
 Route::get('/payments/paypal/{payment}/cancel', [PaymentController::class, 'paypalCancel'])
     ->middleware('throttle:20,1,paypal-cancel')
     ->name('payments.paypal.cancel');
+Route::post('/payments/webhook/maya', MayaWebhookController::class)
+    ->name('payments.webhook.maya');
+Route::get('/payments/maya/{payment}/return', [PaymentController::class, 'mayaReturn'])
+    ->middleware('throttle:20,1,maya-return')
+    ->name('payments.maya.return');
+Route::get('/payments/maya/{payment}/failure', [PaymentController::class, 'mayaFailure'])
+    ->middleware('throttle:20,1,maya-failure')
+    ->name('payments.maya.failure');
+Route::get('/payments/maya/{payment}/cancel', [PaymentController::class, 'mayaCancel'])
+    ->middleware('throttle:20,1,maya-cancel')
+    ->name('payments.maya.cancel');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

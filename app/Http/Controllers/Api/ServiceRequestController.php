@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\PayPal;
-use App\Http\PayPalPayments;
+use App\Http\OnlinePayments;
 use App\Http\Requests\StoreResidentBlotterRequest;
 use App\Http\Requests\StoreResidentCertificateRequest;
 use App\Http\Resources\ServiceRequestResource;
@@ -44,7 +43,7 @@ class ServiceRequestController extends Controller
         ]);
     }
 
-    public function show(Request $request, ServiceRequest $serviceRequest, PayPal $gateway): JsonResponse
+    public function show(Request $request, ServiceRequest $serviceRequest, OnlinePayments $payments): JsonResponse
     {
         abort_unless($serviceRequest->resident_id === $request->user()->resident_id, 404);
 
@@ -52,7 +51,8 @@ class ServiceRequestController extends Controller
 
         return response()->json([
             'request' => new ServiceRequestResource($serviceRequest),
-            'online_payment_available' => $gateway->isConfigured(),
+            'online_payment_available' => $payments->anyConfigured(),
+            'payment_providers' => $payments->availableProviders(),
         ]);
     }
 
@@ -98,12 +98,12 @@ class ServiceRequestController extends Controller
         ], 201);
     }
 
-    public function selectCashPayment(Request $request, ServiceRequest $serviceRequest, PayPalPayments $payments): JsonResponse
+    public function selectCashPayment(Request $request, ServiceRequest $serviceRequest, OnlinePayments $payments): JsonResponse
     {
         $this->authorizePayableRequest($request, $serviceRequest);
 
         $onlinePayment = $serviceRequest->payments()
-            ->where('provider', Payment::PROVIDER_PAYPAL)
+            ->whereIn('provider', Payment::ONLINE_PROVIDERS)
             ->where('status', Payment::STATUS_PENDING)
             ->latest('id')
             ->first();
@@ -133,7 +133,7 @@ class ServiceRequestController extends Controller
                 return $pending;
             }
 
-            if ($pending?->provider === Payment::PROVIDER_PAYPAL) {
+            if ($pending?->isOnline()) {
                 throw ValidationException::withMessages([
                     'payment' => ['An online checkout is still active. Please refresh before switching to cash.'],
                 ]);
@@ -158,22 +158,37 @@ class ServiceRequestController extends Controller
         ]);
     }
 
-    public function startOnlinePayment(Request $request, ServiceRequest $serviceRequest, PayPalPayments $payments): JsonResponse
+    public function startOnlinePayment(Request $request, ServiceRequest $serviceRequest, OnlinePayments $payments): JsonResponse
     {
         $this->authorizePayableRequest($request, $serviceRequest);
+        $validated = $request->validate([
+            'provider' => ['nullable', 'string', 'in:'.implode(',', Payment::ONLINE_PROVIDERS)],
+        ]);
+        $provider = $validated['provider'] ?? Payment::PROVIDER_PAYPAL;
 
-        $payment = $payments->start($serviceRequest, mobile: true);
+        $payment = $payments->start($serviceRequest, $provider, mobile: true);
         $serviceRequest->refresh()->load(['latestPayment', 'certificate', 'blotter']);
 
+        if ($payment->status === Payment::STATUS_PAID) {
+            return response()->json([
+                'message' => 'Your online payment was already confirmed and the certificate was issued.',
+                'checkout_url' => null,
+                'payment_public_id' => $payment->public_id,
+                'provider' => $payment->provider,
+                'request' => new ServiceRequestResource($serviceRequest),
+            ]);
+        }
+
         return response()->json([
-            'message' => 'PayPal checkout session created.',
+            'message' => $payment->providerLabel().' checkout session created.',
             'checkout_url' => $payment->checkout_url,
             'payment_public_id' => $payment->public_id,
+            'provider' => $payment->provider,
             'request' => new ServiceRequestResource($serviceRequest),
         ]);
     }
 
-    public function paymentStatus(Request $request, Payment $payment, PayPalPayments $payments): JsonResponse
+    public function paymentStatus(Request $request, Payment $payment, OnlinePayments $payments): JsonResponse
     {
         $payment->load('serviceRequest');
         abort_unless($payment->serviceRequest->resident_id === $request->user()->resident_id, 404);

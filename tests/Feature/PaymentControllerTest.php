@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Certificate;
+use App\Models\MobileApiToken;
 use App\Models\Payment;
 use App\Models\Resident;
 use App\Models\ServiceRequest;
@@ -18,6 +19,8 @@ class PaymentControllerTest extends TestCase
     use RefreshDatabase;
 
     private const SANDBOX_API = 'https://api-m.sandbox.paypal.com';
+
+    private const MAYA_SANDBOX_API = 'https://pg-sandbox.paymaya.com';
 
     protected function setUp(): void
     {
@@ -565,6 +568,230 @@ class PaymentControllerTest extends TestCase
             ->assertOk()
             ->assertSeeText('Checkout Cancelled')
             ->assertSee('href="'.e('kaconnect://payment-return?request_id='.$serviceRequest->id.'&status=cancelled').'"', false);
+    }
+
+    public function test_resident_starts_maya_checkout_and_reuses_pending_session(): void
+    {
+        $this->configureMayaSandbox();
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        $checkoutId = '232aac36-be7f-4c49-9c56-f7b6ac9c6092';
+        $this->fakeCreateMayaCheckout($checkoutId);
+
+        $this->actingAs($user)->post(route('account.requests.payment.store', $serviceRequest), [
+            'provider' => Payment::PROVIDER_MAYA,
+            'amount' => 1,
+        ])->assertRedirect('https://payments-web-sandbox.maya.ph/v2/checkout?id='.$checkoutId);
+
+        // Second submission reuses existing pending Maya checkout
+        $this->post(route('account.requests.payment.store', $serviceRequest), [
+            'provider' => Payment::PROVIDER_MAYA,
+        ])->assertRedirect('https://payments-web-sandbox.maya.ph/v2/checkout?id='.$checkoutId);
+
+        $payment = Payment::query()->sole();
+        $this->assertSame(Payment::PROVIDER_MAYA, $payment->provider);
+        $this->assertSame(Payment::STATUS_PENDING, $payment->status);
+        $this->assertSame('50.00', $payment->amount);
+        $this->assertFalse($payment->provider_livemode);
+        $this->assertSame($checkoutId, $payment->provider_reference);
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === self::MAYA_SANDBOX_API.'/checkout/v1/checkouts'
+            && data_get($request->data(), 'totalAmount.currency') === 'PHP'
+            && (float) data_get($request->data(), 'totalAmount.value') === 50.0
+            && data_get($request->data(), 'requestReferenceNumber') === $payment->public_id);
+
+        $this->get(route('account.requests.show', $serviceRequest))
+            ->assertSeeText('Continue to Maya / QRPh')
+            ->assertDontSee('maya_secret_fixture');
+    }
+
+    public function test_maya_return_verifies_checkout_and_issues_certificate_idempotently(): void
+    {
+        $this->configureMayaSandbox();
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        $checkoutId = '332aac36-be7f-4c49-9c56-f7b6ac9c6093';
+        $payment = Payment::factory()->maya(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => $checkoutId,
+        ]);
+
+        Http::fake([
+            self::MAYA_SANDBOX_API.'/checkout/v1/checkouts/'.$checkoutId => Http::response(
+                $this->mayaCheckoutPayload($payment, 'COMPLETED', 'PAYMENT_SUCCESS', 'MAYA-RCPT-101', 'TXN-MAYA-101'),
+            ),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('payments.maya.return', ['payment' => $payment]))
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHas('success');
+
+        $payment->refresh();
+        $this->assertSame(Payment::STATUS_PAID, $payment->status);
+        $this->assertSame('TXN-MAYA-101', $payment->provider_payment_id);
+        $this->assertSame('MAYA-RCPT-101', $payment->receipt_number);
+        $this->assertSame(ServiceRequest::STATUS_COMPLETED, $serviceRequest->fresh()->status);
+        $this->assertDatabaseCount('certificates', 1);
+
+        // Duplicate return is idempotent
+        $this->actingAs($user)
+            ->get(route('payments.maya.return', ['payment' => $payment]))
+            ->assertRedirect(route('account.requests.show', $serviceRequest))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseCount('certificates', 1);
+    }
+
+    public function test_maya_webhook_verifies_server_side_before_issuing_certificate(): void
+    {
+        $this->configureMayaSandbox();
+        [, $serviceRequest] = $this->awaitingPaymentRequest();
+        $checkoutId = '442aac36-be7f-4c49-9c56-f7b6ac9c6094';
+        $payment = Payment::factory()->maya(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => $checkoutId,
+        ]);
+
+        Http::fake([
+            self::MAYA_SANDBOX_API.'/checkout/v1/checkouts/'.$checkoutId => Http::sequence()
+                ->push($this->mayaCheckoutPayload($payment, 'CREATED', 'PENDING_TOKEN'))
+                ->push($this->mayaCheckoutPayload($payment, 'COMPLETED', 'PAYMENT_SUCCESS', 'MAYA-WH-99', 'TXN-WH-99')),
+        ]);
+
+        // Forged webhook claiming PAYMENT_SUCCESS while Maya API still reports PENDING_TOKEN does NOT mark paid
+        $this->postJson(route('payments.webhook.maya'), [
+            'id' => $checkoutId,
+            'paymentStatus' => 'PAYMENT_SUCCESS',
+        ])->assertOk()->assertJsonPath('received', true);
+
+        $this->assertSame(Payment::STATUS_PENDING, $payment->fresh()->status);
+        $this->assertDatabaseCount('certificates', 0);
+
+        // Real webhook when Maya API confirms PAYMENT_SUCCESS marks paid and issues certificate
+        $this->postJson(route('payments.webhook.maya'), [
+            'id' => $checkoutId,
+            'paymentStatus' => 'PAYMENT_SUCCESS',
+        ])->assertOk()->assertJsonPath('received', true);
+
+        $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
+        $this->assertSame('MAYA-WH-99', $payment->fresh()->receipt_number);
+        $this->assertDatabaseCount('certificates', 1);
+    }
+
+    public function test_mobile_api_starts_maya_checkout_and_renders_deep_link_return(): void
+    {
+        $this->configureMayaSandbox();
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        $checkoutId = '552aac36-be7f-4c49-9c56-f7b6ac9c6095';
+        $this->fakeCreateMayaCheckout($checkoutId);
+
+        $token = MobileApiToken::issueFor($user, 'Pixel 9')['plainTextToken'];
+        $response = $this->withToken($token)
+            ->postJson('/api/v1/requests/'.$serviceRequest->id.'/online-payment', [
+                'provider' => Payment::PROVIDER_MAYA,
+            ])
+            ->assertOk()
+            ->assertJsonPath('provider', Payment::PROVIDER_MAYA)
+            ->assertJsonPath('checkout_url', 'https://payments-web-sandbox.maya.ph/v2/checkout?id='.$checkoutId);
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && $request->url() === self::MAYA_SANDBOX_API.'/checkout/v1/checkouts'
+            && str_contains((string) data_get($request->data(), 'redirectUrl.success'), 'source=mobile'));
+
+        $payment = Payment::query()->where('public_id', $response->json('payment_public_id'))->firstOrFail();
+
+        Http::fake([
+            self::MAYA_SANDBOX_API.'/checkout/v1/checkouts/'.$checkoutId => Http::response(
+                $this->mayaCheckoutPayload($payment, 'COMPLETED', 'PAYMENT_SUCCESS', 'MAYA-MOB-7', 'TXN-MOB-7'),
+            ),
+        ]);
+
+        $expectedDeepLink = 'kaconnect://payment-return?request_id='.$serviceRequest->id.'&status=paid';
+
+        $this->get(route('payments.maya.return', ['payment' => $payment, 'source' => 'mobile']))
+            ->assertOk()
+            ->assertSeeText('Payment Confirmed!')
+            ->assertSeeText('Maya / QRPh')
+            ->assertSeeText('MAYA-MOB-7')
+            ->assertSee('href="'.e($expectedDeepLink).'"', false);
+    }
+
+    public function test_switching_between_maya_paypal_and_cash_closes_previous_checkout(): void
+    {
+        $this->configureMayaSandbox();
+        [$user, $serviceRequest] = $this->awaitingPaymentRequest();
+        $mayaCheckoutId = '662aac36-be7f-4c49-9c56-f7b6ac9c6096';
+        $mayaPayment = Payment::factory()->maya(liveMode: false)->for($serviceRequest)->create([
+            'provider_reference' => $mayaCheckoutId,
+        ]);
+
+        Http::fake([
+            self::MAYA_SANDBOX_API.'/checkout/v1/checkouts/'.$mayaCheckoutId => Http::response(
+                $this->mayaCheckoutPayload($mayaPayment, 'CREATED', 'PENDING_TOKEN'),
+            ),
+            self::SANDBOX_API.'/v1/oauth2/token' => Http::response(['access_token' => 'test_token']),
+            self::SANDBOX_API.'/v2/checkout/orders' => Http::response([
+                'id' => '9SWITCH127TN364715P',
+                'status' => 'PAYER_ACTION_REQUIRED',
+                'links' => [
+                    ['rel' => 'payer-action', 'href' => 'https://www.sandbox.paypal.com/checkoutnow?token=9SWITCH127TN364715P'],
+                ],
+            ], 201),
+        ]);
+
+        // Switching from pending Maya to PayPal cancels Maya and starts PayPal
+        $this->actingAs($user)
+            ->post(route('account.requests.payment.store', $serviceRequest), [
+                'provider' => Payment::PROVIDER_PAYPAL,
+            ])
+            ->assertRedirect('https://www.sandbox.paypal.com/checkoutnow?token=9SWITCH127TN364715P');
+
+        $this->assertSame(Payment::STATUS_CANCELLED, $mayaPayment->fresh()->status);
+        $this->assertDatabaseHas('payments', [
+            'service_request_id' => $serviceRequest->id,
+            'provider' => Payment::PROVIDER_PAYPAL,
+            'status' => Payment::STATUS_PENDING,
+        ]);
+    }
+
+    private function configureMayaSandbox(): void
+    {
+        config([
+            'payments.maya.mode' => 'sandbox',
+            'payments.maya.public_key' => 'pk-maya_public_fixture',
+            'payments.maya.secret_key' => 'sk-maya_secret_fixture',
+        ]);
+    }
+
+    private function fakeCreateMayaCheckout(string $checkoutId): void
+    {
+        Http::fake([
+            self::MAYA_SANDBOX_API.'/checkout/v1/checkouts' => Http::response([
+                'checkoutId' => $checkoutId,
+                'redirectUrl' => 'https://payments-web-sandbox.maya.ph/v2/checkout?id='.$checkoutId,
+            ], 200),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function mayaCheckoutPayload(
+        Payment $payment,
+        string $status,
+        string $paymentStatus,
+        ?string $receiptNumber = null,
+        ?string $transactionReferenceNumber = null,
+    ): array {
+        return [
+            'id' => $payment->provider_reference,
+            'requestReferenceNumber' => $payment->public_id,
+            'status' => $status,
+            'paymentStatus' => $paymentStatus,
+            'receiptNumber' => $receiptNumber,
+            'transactionReferenceNumber' => $transactionReferenceNumber,
+            'totalAmount' => [
+                'amount' => number_format((float) $payment->amount, 2, '.', ''),
+                'currency' => 'PHP',
+            ],
+        ];
     }
 
     /** @return array{0: User, 1: ServiceRequest} */

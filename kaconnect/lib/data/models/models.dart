@@ -296,9 +296,12 @@ class PaymentModel {
   final DateTime? paidAt;
   final DateTime? expiresAt;
 
+  bool get isOnline => provider == 'maya' || provider == 'paypal';
+
   String get providerLabel {
     return switch (provider) {
       'cash' => 'Cash at Barangay Hall',
+      'maya' => 'Maya / QRPh',
       'paypal' => 'PayPal',
       _ => provider,
     };
@@ -621,6 +624,8 @@ class DashboardData {
     required this.totalHouseholds,
     required this.totalCertificates,
     required this.officials,
+    this.mayaPaymentEnabled = true,
+    this.paypalPaymentEnabled = true,
   });
 
   final UserModel user;
@@ -637,12 +642,15 @@ class DashboardData {
   final int totalHouseholds;
   final int totalCertificates;
   final List<OfficialSummary> officials;
+  final bool mayaPaymentEnabled;
+  final bool paypalPaymentEnabled;
 
   factory DashboardData.fromJson(Map<String, dynamic> json) {
     final reqCountsRaw = json['request_counts'] as Map<String, dynamic>? ?? const {};
     final incCountsRaw = json['incident_counts'] as Map<String, dynamic>? ?? const {};
     final tanodRaw = json['tanod_hotline'] as Map<String, dynamic>? ?? const {};
     final statsRaw = json['barangay_stats'] as Map<String, dynamic>? ?? const {};
+    final providersRaw = json['payment_providers'] as Map<String, dynamic>?;
 
     return DashboardData(
       user: UserModel.fromJson(json['user'] as Map<String, dynamic>),
@@ -676,6 +684,8 @@ class DashboardData {
           .whereType<Map<String, dynamic>>()
           .map(OfficialSummary.fromJson)
           .toList(),
+      mayaPaymentEnabled: (providersRaw?['maya'] as bool?) ?? true,
+      paypalPaymentEnabled: (providersRaw?['paypal'] as bool?) ?? true,
     );
   }
 }

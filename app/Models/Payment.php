@@ -15,7 +15,15 @@ class Payment extends Model
 
     public const PROVIDER_PAYPAL = 'paypal';
 
+    public const PROVIDER_MAYA = 'maya';
+
     public const PROVIDER_CASH = 'cash';
+
+    /** @var list<string> */
+    public const ONLINE_PROVIDERS = [
+        self::PROVIDER_MAYA,
+        self::PROVIDER_PAYPAL,
+    ];
 
     public const STATUS_PENDING = 'pending';
 
@@ -74,6 +82,21 @@ class Payment extends Model
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
+    }
+
+    public function isOnline(): bool
+    {
+        return in_array($this->provider, self::ONLINE_PROVIDERS, true);
+    }
+
+    public function providerLabel(): string
+    {
+        return match ($this->provider) {
+            self::PROVIDER_MAYA => 'Maya / QRPh',
+            self::PROVIDER_PAYPAL => 'PayPal',
+            self::PROVIDER_CASH => 'Cash',
+            default => ucfirst($this->provider),
+        };
     }
 
     public function amountInCentavos(): int
