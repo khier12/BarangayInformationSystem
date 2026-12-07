@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -485,7 +486,12 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     child: ChoiceChip(
                       label: Text(label),
                       selected: selected,
-                      onSelected: (_) => setState(() => _filter = key),
+                      onSelected: (_) {
+                        if (!selected) {
+                          HapticFeedback.selectionClick();
+                          setState(() => _filter = key);
+                        }
+                      },
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surface,
                       materialTapTargetSize: MaterialTapTargetSize.padded,

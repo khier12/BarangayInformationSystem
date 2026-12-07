@@ -28,16 +28,16 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       duration: const Duration(milliseconds: 520),
     );
     _sealScale = Tween<double>(begin: 0.96, end: 1.0).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _animController, curve: AppMotion.enterCurve),
     );
     _contentFade = CurvedAnimation(
       parent: _animController,
-      curve: const Interval(0.15, 1.0, curve: Curves.easeOutCubic),
+      curve: const Interval(0.15, 1.0, curve: AppMotion.enterCurve),
     );
     _contentSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
       CurvedAnimation(
         parent: _animController,
-        curve: const Interval(0.15, 1.0, curve: Curves.easeOutCubic),
+        curve: const Interval(0.15, 1.0, curve: AppMotion.enterCurve),
       ),
     );
     _animController.forward();
@@ -55,7 +55,15 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: AppColors.deepForest,
-        body: SafeArea(
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.deepForest, AppColors.forest],
+            ),
+          ),
+          child: SafeArea(
           child: SizedBox.expand(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
@@ -150,6 +158,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               ),
             ),
           ),
+        ),
         ),
       ),
     );

@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Automatic Social & News #WalangPasok Detection: class suspensions and severe PAGASA heat, Taal Vog, and USGS earthquake alerts auto-publish with an Auto-Detected badge — no manual posting needed.',
-    'Instant in-app alert banners & notifications when new civic advisories go live, plus 5-second live request status sync.',
-    'Pay certificate fees via Maya / QRPh, PayPal, or Cash right inside Kay-Anlog Connect.',
+    'Refined UI/UX polish across all screens: tactile card press states, crisp status indicators, tabular numbers, 48dp touch targets, and password-manager autofill.',
+    'Fully automated #WalangPasok & emergency detection: verified social/news suspensions, PAGASA heat index, Taal Vog, and USGS earthquake alerts publish and email all residents automatically.',
+    'Pay certificate fees via Maya / QRPh, PayPal, or Cash with 5-second live status sync.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

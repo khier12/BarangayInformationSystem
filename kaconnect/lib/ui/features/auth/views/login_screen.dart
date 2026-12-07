@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/repositories/app_controller.dart';
@@ -41,6 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    HapticFeedback.lightImpact();
     setState(() {
       _submitting = true;
       _errorMessage = null;
@@ -123,9 +125,10 @@ class _LoginScreenState extends State<LoginScreen> {
             // Resident Sign In Form
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 26, 24, 28),
-              child: Form(
-                key: _formKey,
-                child: Column(
+              child: AutofillGroup(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text('Resident Sign In', style: AppText.pageTitle),
@@ -159,6 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         hintText: 'juan.delacruz@email.com',
@@ -176,6 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
+                      autofillHints: const [AutofillHints.password],
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
@@ -269,6 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           ],

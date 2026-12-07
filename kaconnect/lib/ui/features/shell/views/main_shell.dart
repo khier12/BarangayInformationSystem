@@ -255,10 +255,18 @@ class _KayAnlogBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border, width: 1)),
+        border: const Border(top: BorderSide(color: AppColors.border, width: 1)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.deepForest.withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, -3),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -272,56 +280,69 @@ class _KayAnlogBottomNav extends StatelessWidget {
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Material(
-                    color: selected ? AppColors.primarySoft : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => onSelect(i),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 54),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 9),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Stack(
-                                clipBehavior: Clip.none,
+                  child: Semantics(
+                    selected: selected,
+                    button: true,
+                    label: showBadge ? '$label, $requestsBadgeCount active' : label,
+                    child: AnimatedContainer(
+                      duration: reduceMotion ? Duration.zero : AppMotion.fast,
+                      curve: AppMotion.curve,
+                      decoration: BoxDecoration(
+                        color: selected ? AppColors.primarySoft : Colors.transparent,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(13),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(13),
+                          onTap: () => onSelect(i),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 54),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(
-                                    selected ? filledIcon : outlinedIcon,
-                                    size: 22,
-                                    color: selected ? AppColors.primary : AppColors.muted,
-                                  ),
-                                  if (showBadge)
-                                    Positioned(
-                                      top: -2,
-                                      right: -5,
-                                      child: Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          color: hasPaymentDue ? AppColors.amber : AppColors.primary,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: selected ? AppColors.primarySoft : AppColors.surface,
-                                            width: 1.4,
+                                  Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      Icon(
+                                        selected ? filledIcon : outlinedIcon,
+                                        size: 22,
+                                        color: selected ? AppColors.primary : AppColors.muted,
+                                      ),
+                                      if (showBadge)
+                                        Positioned(
+                                          top: -2,
+                                          right: -5,
+                                          child: Container(
+                                            width: 8,
+                                            height: 8,
+                                            decoration: BoxDecoration(
+                                              color: hasPaymentDue ? AppColors.amber : AppColors.primary,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: selected ? AppColors.primarySoft : AppColors.surface,
+                                                width: 1.4,
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    label,
+                                    style: AppText.badge.copyWith(
+                                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                                      color: selected ? AppColors.primary : AppColors.muted,
                                     ),
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 3),
-                              Text(
-                                label,
-                                style: AppText.badge.copyWith(
-                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                                  color: selected ? AppColors.primary : AppColors.muted,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),

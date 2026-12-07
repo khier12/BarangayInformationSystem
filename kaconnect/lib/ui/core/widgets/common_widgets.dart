@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -46,19 +47,26 @@ class KayAnlogAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Row(
               children: [
                 if (showBackButton) ...[
-                  Material(
-                    color: AppColors.surfaceMuted,
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
+                  Semantics(
+                    button: true,
+                    label: 'Go back',
+                    child: Material(
+                      color: AppColors.surfaceMuted,
                       borderRadius: BorderRadius.circular(12),
-                      onTap: onBack ?? () => Navigator.of(context).maybePop(),
-                      child: const SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Icon(
-                          Icons.chevron_left_rounded,
-                          color: AppColors.ink,
-                          size: 26,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          (onBack ?? () => Navigator.of(context).maybePop())();
+                        },
+                        child: const SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            Icons.chevron_left_rounded,
+                            color: AppColors.ink,
+                            size: 26,
+                          ),
                         ),
                       ),
                     ),
@@ -83,8 +91,9 @@ class KayAnlogAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Elevated white card with refined two-layer emerald-tinted shadow.
-class FigmaCard extends StatelessWidget {
+/// Elevated white card with refined two-layer Deep Forest shadow and
+/// subtle 90ms tactile press scale when interactive (static cards stay still).
+class FigmaCard extends StatefulWidget {
   const FigmaCard({
     super.key,
     required this.child,
@@ -105,13 +114,31 @@ class FigmaCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<FigmaCard> createState() => _FigmaCardState();
+}
+
+class _FigmaCardState extends State<FigmaCard> {
+  bool _pressed = false;
+
+  void _setPressed(bool next) {
+    if (_pressed == next) return;
+    setState(() => _pressed = next);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final content = padding != null ? Padding(padding: padding!, child: child) : child;
-    return Container(
+    final content = widget.padding != null
+        ? Padding(padding: widget.padding!, child: widget.child)
+        : widget.child;
+
+    final card = Container(
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor.withValues(alpha: 0.9), width: borderWidth),
+        color: widget.color,
+        borderRadius: BorderRadius.circular(widget.radius),
+        border: Border.all(
+          color: widget.borderColor.withValues(alpha: 0.92),
+          width: widget.borderWidth,
+        ),
         boxShadow: [
           BoxShadow(
             color: AppColors.deepForest.withValues(alpha: 0.035),
@@ -119,7 +146,7 @@ class FigmaCard extends StatelessWidget {
             offset: const Offset(0, 1),
           ),
           BoxShadow(
-            color: AppColors.deepForest.withValues(alpha: 0.065),
+            color: AppColors.deepForest.withValues(alpha: 0.06),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -127,16 +154,35 @@ class FigmaCard extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(widget.radius),
         clipBehavior: Clip.antiAlias,
-        child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
+        child: widget.onTap != null
+            ? InkWell(
+                onTap: widget.onTap,
+                onHighlightChanged: _setPressed,
+                splashColor: AppColors.primary.withValues(alpha: 0.08),
+                highlightColor: AppColors.primary.withValues(alpha: 0.04),
+                child: content,
+              )
+            : content,
       ),
+    );
+
+    if (widget.onTap == null || MediaQuery.disableAnimationsOf(context)) {
+      return card;
+    }
+
+    return AnimatedScale(
+      scale: _pressed ? 0.985 : 1.0,
+      duration: _pressed ? AppMotion.press : AppMotion.exit,
+      curve: AppMotion.curve,
+      child: card,
     );
   }
 }
 
 /// Shared Deep Forest rounded-bottom header (30% secondary brand surface)
-/// with subtle forest-to-emerald depth gradient.
+/// with automatic light status-bar icons and forest-to-emerald depth gradient.
 class BrandHeroHeader extends StatelessWidget {
   const BrandHeroHeader({
     super.key,
@@ -168,27 +214,30 @@ class BrandHeroHeader extends StatelessWidget {
       bottomRight: Radius.circular(26),
     );
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.deepForest, AppColors.forest],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.deepForest.withValues(alpha: 0.16),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.deepForest, AppColors.forest],
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        clipBehavior: Clip.antiAlias,
-        child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.deepForest.withValues(alpha: 0.16),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
+        ),
       ),
     );
   }
@@ -279,15 +328,30 @@ class StatusBadge extends StatelessWidget {
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: fg.withValues(alpha: 0.16)),
+        border: Border.all(color: fg.withValues(alpha: 0.18)),
       ),
-      child: Text(
-        label,
-        style: AppText.badge.copyWith(color: fg),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 5.5,
+            height: 5.5,
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.badge.copyWith(color: fg),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -544,7 +608,13 @@ Future<void> showWhatsNewDialog(BuildContext context, {int? patchNumber}) {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              color: AppColors.deepForest,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.deepForest, AppColors.forest],
+                ),
+              ),
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               child: Row(
                 children: [

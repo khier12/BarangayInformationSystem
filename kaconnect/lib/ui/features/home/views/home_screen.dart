@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -269,38 +270,45 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Material(
-                      color: AppColors.onDark.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => _showNotificationsSheet(context),
-                        child: SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              const Icon(
-                                Icons.notifications_none_rounded,
-                                color: AppColors.onDark,
-                                size: 22,
-                              ),
-                              if (hasAttention)
-                                Positioned(
-                                  top: 8,
-                                  right: 8,
-                                  child: Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.amber,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: AppColors.deepForest, width: 1.4),
+                    Semantics(
+                      button: true,
+                      label: hasAttention ? 'Recent updates, new items available' : 'Recent updates',
+                      child: Material(
+                        color: AppColors.onDark.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(13),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(13),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            _showNotificationsSheet(context);
+                          },
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.notifications_none_rounded,
+                                  color: AppColors.onDark,
+                                  size: 22,
+                                ),
+                                if (hasAttention)
+                                  Positioned(
+                                    top: 11,
+                                    right: 11,
+                                    child: Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.amber,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: AppColors.deepForest, width: 1.4),
+                                      ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

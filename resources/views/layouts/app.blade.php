@@ -77,13 +77,15 @@
                     <nav class="workspace-breadcrumb" aria-label="Breadcrumb">@yield('breadcrumb')</nav>
                 @endif
                 @if (session('success'))
-                    <div class="no-print" role="status" style="background: var(--success-soft); color: var(--accent-hover); border: 1px solid var(--success-line); padding: 12px 18px; border-radius: 6px; margin-bottom: 20px; font-weight: 500;">
-                        {{ session('success') }}
+                    <div class="no-print workspace-flash workspace-flash--success" role="status" aria-live="polite">
+                        <i data-lucide="badge-check" aria-hidden="true"></i>
+                        <span>{{ session('success') }}</span>
                     </div>
                 @endif
                 @if (session('warning'))
-                    <div class="no-print" role="alert" style="background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning-line); padding: 12px 18px; border-radius: 6px; margin-bottom: 20px; font-weight: 500;">
-                        {{ session('warning') }}
+                    <div class="no-print workspace-flash workspace-flash--warning" role="alert">
+                        <i data-lucide="info" aria-hidden="true"></i>
+                        <span>{{ session('warning') }}</span>
                     </div>
                 @endif
 

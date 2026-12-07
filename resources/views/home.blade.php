@@ -23,7 +23,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-200 selection:text-emerald-900">
+<body id="top" class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-200 selection:text-emerald-900">
     <a class="skip-link" href="#home-main">Skip to content</a>
 
     <!-- Utility Bar -->
@@ -53,7 +53,7 @@
             <a href="{{ route('home') }}" class="flex items-center gap-2.5 sm:gap-3.5 group min-w-0">
                 <img src="{{ asset('images/logo-email.jpg') }}" alt="" aria-hidden="true" width="44" height="44" decoding="async" fetchpriority="high" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full object-cover bg-white border border-slate-200 shadow-sm flex-shrink-0">
                 <div class="min-w-0">
-                    <h1 class="text-sm sm:text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight leading-none group-hover:text-emerald-800 transition-colors whitespace-nowrap">Barangay Kay-Anlog</h1>
+                    <span class="block text-sm sm:text-lg lg:text-xl font-extrabold text-slate-900 tracking-tight leading-none group-hover:text-emerald-800 transition-colors whitespace-nowrap">Barangay Kay-Anlog</span>
                     <span class="hidden sm:block text-xs font-bold text-emerald-600 tracking-wider sm:tracking-[0.16em] uppercase truncate mt-0.5">Information &amp; E-Services</span>
                 </div>
             </a>
@@ -90,9 +90,9 @@
                 @endauth
 
                 <!-- Mobile Menu Button -->
-                <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors" aria-label="Toggle mobile menu" aria-expanded="false">
-                    <i data-lucide="menu" id="menu-icon" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-                    <i data-lucide="x" id="close-icon" class="w-5 h-5 sm:w-6 sm:h-6 hidden"></i>
+                <button id="mobile-menu-btn" type="button" class="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors" aria-label="Toggle mobile menu" aria-expanded="false">
+                    <i data-lucide="menu" id="menu-icon" class="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true"></i>
+                    <i data-lucide="x" id="close-icon" class="w-5 h-5 sm:w-6 sm:h-6 hidden" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -142,86 +142,86 @@
         
         <div class="container mx-auto px-4 lg:px-8 relative z-20 flex flex-col lg:flex-row items-center gap-12 lg:gap-16 py-8">
             <!-- Left Copy -->
-            <div class="w-full lg:w-1/2 text-white">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/25 backdrop-blur-md mb-6 sm:mb-8">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span class="text-xs font-bold tracking-widest text-emerald-300 uppercase">Transparent Local Governance</span>
+            <div class="hero-copy-block w-full lg:w-1/2 text-white">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 mb-6 sm:mb-8">
+                    <span class="w-2 h-2 rounded-full bg-emerald-300" aria-hidden="true"></span>
+                    <span class="text-xs font-bold tracking-widest text-emerald-200 uppercase">Transparent Local Governance</span>
                 </div>
                 
-                <h2 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] mb-5">
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-[-0.03em] leading-[1.08] mb-5 text-white">
                     Your Community.<br>
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-200 to-teal-100">Just A Click Away.</span>
-                </h2>
+                    <span class="text-emerald-200">Just A Click Away.</span>
+                </h1>
                 
-                <p class="text-base sm:text-lg text-white/90 mb-8 max-w-xl leading-relaxed font-normal drop-shadow-sm">
-                    Welcome to the official portal of Barangay Kay-Anlog, Calamba City. Request barangay documents and file blotter reports through your resident account.
+                <p class="text-base sm:text-lg text-white/90 mb-8 max-w-xl leading-relaxed font-normal">
+                    Official civic portal of Barangay Kay-Anlog, Calamba City. Request barangay clearances, file blotter reports, and receive real-time safety advisories online.
                 </p>
                 
                 <!-- CTA Action Buttons -->
                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mb-5">
                     @auth
                         @if (auth()->user()->role === 'staff')
-                            <a href="{{ route('dashboard') }}" class="inline-flex justify-center items-center gap-2 px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-900/30 hover:-translate-y-0.5">
-                                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                            <a href="{{ route('dashboard') }}" class="hero-cta-btn inline-flex justify-center items-center gap-2 min-h-[48px] px-7 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-950/30">
+                                <i data-lucide="layout-dashboard" class="w-5 h-5" aria-hidden="true"></i>
                                 Open staff workspace
                             </a>
                         @else
-                            <a href="{{ route('account.requests.certificate.create') }}" class="inline-flex justify-center items-center gap-2 px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-900/30 hover:-translate-y-0.5">
-                                <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                            <a href="{{ route('account.requests.certificate.create') }}" class="hero-cta-btn inline-flex justify-center items-center gap-2 min-h-[48px] px-7 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-950/30">
+                                <i data-lucide="file-check-2" class="w-5 h-5" aria-hidden="true"></i>
                                 Request a document
                             </a>
-                            <a href="{{ route('account') }}" class="inline-flex justify-center items-center gap-2 px-6 py-3.5 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white border border-white/30 font-semibold rounded-xl transition-all shadow-lg shadow-black/20 hover:-translate-y-0.5">
-                                <i data-lucide="user-round" class="w-5 h-5"></i>
+                            <a href="{{ route('account') }}" class="hero-cta-btn inline-flex justify-center items-center gap-2 min-h-[48px] px-6 py-3 bg-white/12 hover:bg-white/20 text-white border border-white/25 font-semibold rounded-xl">
+                                <i data-lucide="user-round" class="w-5 h-5" aria-hidden="true"></i>
                                 Resident Portal
                             </a>
                         @endif
                     @else
-                        <a href="{{ route('login') }}" class="inline-flex justify-center items-center gap-2 px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-900/30 hover:-translate-y-0.5">
-                            <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                        <a href="{{ route('login') }}" class="hero-cta-btn inline-flex justify-center items-center gap-2 min-h-[48px] px-7 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-950/30">
+                            <i data-lucide="file-check-2" class="w-5 h-5" aria-hidden="true"></i>
                             Request a document
                         </a>
-                        <a href="{{ route('register') }}" class="inline-flex justify-center items-center gap-2 px-6 py-3.5 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white border border-white/30 font-semibold rounded-xl transition-all hover:-translate-y-0.5 shadow-lg shadow-black/20">
-                            <i data-lucide="user-round-plus" class="w-5 h-5"></i>
+                        <a href="{{ route('register') }}" class="hero-cta-btn inline-flex justify-center items-center gap-2 min-h-[48px] px-6 py-3 bg-white/12 hover:bg-white/20 text-white border border-white/25 font-semibold rounded-xl">
+                            <i data-lucide="user-round-plus" class="w-5 h-5" aria-hidden="true"></i>
                             Create resident account
                         </a>
                     @endauth
                 </div>
 
                 <div class="mb-7">
-                    <a href="{{ route('download.android') }}" download class="inline-flex items-center gap-2.5 text-sm font-semibold text-emerald-200 hover:text-white transition-colors group">
-                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
-                            <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    <a href="{{ route('download.android') }}" download class="inline-flex items-center gap-2.5 min-h-[44px] text-sm font-semibold text-emerald-200 hover:text-white transition-colors group">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/12 border border-white/20 text-emerald-200 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                            <i data-lucide="smartphone" class="w-4 h-4" aria-hidden="true"></i>
                         </span>
                         <span>Download <strong>Kay-Anlog Connect</strong> for Android</span>
-                        <span class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-emerald-200 border border-white/15">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
-                        <i data-lucide="download" class="w-4 h-4 text-emerald-300 group-hover:translate-y-0.5 transition-transform"></i>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-white/10 text-emerald-200 border border-white/15 tabular-nums">v{{ config('mobile_app.latest_version', '1.0.0') }}</span>
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-300" aria-hidden="true"></i>
                     </a>
                 </div>
 
                 <!-- Trust Micro-Badges -->
                 <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-emerald-100/85 font-medium pt-4 border-t border-white/10">
-                    <span class="inline-flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-300"></i> Official LGU Records</span>
-                    <span class="inline-flex items-center gap-1.5"><i data-lucide="zap" class="w-4 h-4 text-emerald-300"></i> 24-48h Processing</span>
-                    <span class="inline-flex items-center gap-1.5"><i data-lucide="badge-check" class="w-4 h-4 text-emerald-300"></i> Verified Citizens</span>
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-300" aria-hidden="true"></i> Official LGU Records</span>
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="zap" class="w-4 h-4 text-emerald-300" aria-hidden="true"></i> 24–48h Processing</span>
+                    <span class="inline-flex items-center gap-1.5"><i data-lucide="badge-check" class="w-4 h-4 text-emerald-300" aria-hidden="true"></i> Verified Citizens</span>
                 </div>
             </div>
 
-            <!-- Right Glassmorphic Stats Panel -->
-            <div class="w-full lg:w-1/2 relative lg:pl-6" id="demographics">
-                <div class="bg-[#123c35]/85 backdrop-blur-2xl border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <!-- Right Community Stats Panel -->
+            <div class="hero-stats-block w-full lg:w-1/2 relative lg:pl-6 tabular-nums" id="demographics">
+                <div class="bg-[#123c35]/90 backdrop-blur-xl border border-white/15 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
                     <!-- Card Topbar -->
                     <div class="flex items-center justify-between mb-7 border-b border-white/10 pb-5 relative z-10">
                         <div class="flex items-center gap-3">
                             <div class="w-11 h-11 rounded-2xl bg-white/12 border border-white/15 flex items-center justify-center text-emerald-200">
-                                <i data-lucide="trending-up" class="w-5 h-5"></i>
+                                <i data-lucide="trending-up" class="w-5 h-5" aria-hidden="true"></i>
                             </div>
                             <div>
-                                <h3 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Community At A Glance</h3>
+                                <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Community At A Glance</h2>
                                 <p class="text-xs text-emerald-100/80 font-medium mt-0.5">Real-time local governance demographics</p>
                             </div>
                         </div>
                         <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 whitespace-nowrap flex-shrink-0">
-                            <span class="relative flex h-2 w-2 flex-shrink-0">
+                            <span class="relative flex h-2 w-2 flex-shrink-0" aria-hidden="true">
                                 <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-300"></span>
                             </span>
                             <span class="text-[0.7rem] font-bold text-emerald-100 uppercase tracking-wider whitespace-nowrap">Live System</span>
@@ -231,11 +231,11 @@
                     <!-- Primary Stats Grid -->
                     <div class="grid grid-cols-2 gap-3.5 sm:gap-4 relative z-10 mb-6">
                         <!-- Residents -->
-                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.1] hover:border-white/25 transition-all duration-300 group">
+                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5">
                             <div class="flex items-center justify-between mb-2">
                                 <span class="text-[0.7rem] font-bold text-emerald-100/80 uppercase tracking-wider">Residents</span>
-                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center group-hover:scale-105 transition-transform">
-                                    <i data-lucide="users-round" class="w-4 h-4"></i>
+                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center">
+                                    <i data-lucide="users-round" class="w-4 h-4" aria-hidden="true"></i>
                                 </div>
                             </div>
                             <span class="block text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($stats['residents']) }}</span>
@@ -243,11 +243,11 @@
                         </div>
 
                         <!-- Households -->
-                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.1] hover:border-white/25 transition-all duration-300 group">
+                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5">
                             <div class="flex items-center justify-between mb-2">
                                 <span class="text-[0.7rem] font-bold text-emerald-100/80 uppercase tracking-wider">Households</span>
-                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center group-hover:scale-105 transition-transform">
-                                    <i data-lucide="house" class="w-4 h-4"></i>
+                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center">
+                                    <i data-lucide="house" class="w-4 h-4" aria-hidden="true"></i>
                                 </div>
                             </div>
                             <span class="block text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($stats['households']) }}</span>
@@ -255,11 +255,11 @@
                         </div>
 
                         <!-- Certificates -->
-                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.1] hover:border-white/25 transition-all duration-300 group">
+                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5">
                             <div class="flex items-center justify-between mb-2">
                                 <span class="text-[0.7rem] font-bold text-emerald-100/80 uppercase tracking-wider">Certificates</span>
-                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center group-hover:scale-105 transition-transform">
-                                    <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center">
+                                    <i data-lucide="file-check-2" class="w-4 h-4" aria-hidden="true"></i>
                                 </div>
                             </div>
                             <span class="block text-2xl sm:text-3xl font-black text-white tracking-tight">{{ number_format($stats['certificates']) }}</span>
@@ -267,11 +267,11 @@
                         </div>
 
                         <!-- Turnaround -->
-                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5 hover:bg-white/[0.1] hover:border-white/25 transition-all duration-300 group">
+                        <div class="bg-white/[0.06] border border-white/12 rounded-2xl p-4 sm:p-5">
                             <div class="flex items-center justify-between mb-2">
                                 <span class="text-[0.7rem] font-bold text-emerald-100/80 uppercase tracking-wider">Turnaround</span>
-                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center group-hover:scale-105 transition-transform">
-                                    <i data-lucide="zap" class="w-4 h-4"></i>
+                                <div class="w-8 h-8 rounded-lg bg-white/10 text-emerald-200 flex items-center justify-center">
+                                    <i data-lucide="zap" class="w-4 h-4" aria-hidden="true"></i>
                                 </div>
                             </div>
                             <span class="block text-2xl sm:text-3xl font-black text-white tracking-tight">24h</span>
@@ -282,20 +282,17 @@
                     <!-- Sub-Demographic Indicators -->
                     <div class="pt-4 border-t border-white/10 grid grid-cols-2 gap-3 text-xs text-emerald-100/85 relative z-10">
                         <div class="flex items-center gap-2">
-                            <i data-lucide="badge-check" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
+                            <i data-lucide="badge-check" class="w-4 h-4 text-emerald-300 flex-shrink-0" aria-hidden="true"></i>
                             <span>Voters: <strong class="text-white">{{ number_format($stats['voters']) }}</strong></span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <i data-lucide="heart-pulse" class="w-4 h-4 text-emerald-300 flex-shrink-0"></i>
+                            <i data-lucide="heart-pulse" class="w-4 h-4 text-emerald-300 flex-shrink-0" aria-hidden="true"></i>
                             <span>Senior Citizens: <strong class="text-white">{{ number_format($stats['seniors']) }}</strong></span>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        
-        <!-- Bottom subtle curve divider -->
-        <div class="absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-slate-50 to-transparent z-10"></div>
     </section>
 
     @if (($activeAdvisories ?? collect())->isNotEmpty() || ($civicSafety['live'] ?? false))
@@ -348,61 +345,63 @@
     <section id="services" class="py-20 relative bg-slate-50">
         <div class="container mx-auto px-4 lg:px-8 relative z-10">
             <div class="max-w-2xl mx-auto text-center mb-14">
+                <span class="text-xs font-bold tracking-widest text-emerald-700 uppercase mb-2 block">Citizen E-Services</span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">Quick Barangay Services</h2>
+                <p class="text-base text-slate-600">Check exact requirements and processing timelines before submitting your online request.</p>
             </div>
 
             <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
                 <!-- Barangay Clearance -->
-                <div class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-200 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+                <div class="service-card group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/90 shadow-sm hover:border-emerald-300 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-6">
-                            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center border border-slate-200 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors duration-300">
-                                <i data-lucide="file-check-2" class="w-7 h-7"></i>
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center border border-slate-200 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors">
+                                <i data-lucide="file-check-2" class="w-7 h-7" aria-hidden="true"></i>
                             </div>
                             <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Official Clearance</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2.5 tracking-tight">Barangay Clearance</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-6">Certifies good standing and lack of derogatory record for local employment, business permits, and postal IDs.</p>
                     </div>
-                    <button class="inline-flex items-center justify-between text-emerald-800 font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 px-4 py-3 rounded-xl w-full text-sm transition-colors" onclick="showServiceModal('Barangay Clearance', 'Certifies that the resident has no pending derogatory record within Barangay Kay-Anlog.', ['Valid Government-issued ID (with address)', 'Proof of Billing or Barangay Residence Record', 'Cedula / Community Tax Certificate (CTC)'], '24 to 48 Hours', 'Standard LGU fee applies (free for first-time jobseekers under RA 11261)')">
+                    <button type="button" class="hero-cta-btn inline-flex items-center justify-between min-h-[44px] text-emerald-800 font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 px-4 py-3 rounded-xl w-full text-sm" onclick="showServiceModal('Barangay Clearance', 'Certifies that the resident has no pending derogatory record within Barangay Kay-Anlog.', ['Valid Government-issued ID (with address)', 'Proof of Billing or Barangay Residence Record', 'Cedula / Community Tax Certificate (CTC)'], '24 to 48 Hours', 'Standard LGU fee applies (free for first-time jobseekers under RA 11261)')">
                         <span>View Requirements</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition-transform"></i>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
                     </button>
                 </div>
 
                 <!-- Certificate of Residency -->
-                <div class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-200 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+                <div class="service-card group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/90 shadow-sm hover:border-emerald-300 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-6">
-                            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center border border-slate-200 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors duration-300">
-                                <i data-lucide="house" class="w-7 h-7"></i>
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center border border-slate-200 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors">
+                                <i data-lucide="house" class="w-7 h-7" aria-hidden="true"></i>
                             </div>
                             <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Proof of Address</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2.5 tracking-tight">Certificate of Residency</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-6">Validates bona fide residence for utility meter installation (Meralco/Water), bank account opening, and school enrollment.</p>
                     </div>
-                    <button class="inline-flex items-center justify-between text-emerald-800 font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 px-4 py-3 rounded-xl w-full text-sm transition-colors" onclick="showServiceModal('Certificate of Residency', 'Certifies bona fide living residence within the territory of Barangay Kay-Anlog.', ['1 Valid Government ID', 'Household Registration / Purok Leader Certification', 'Recent utility bill or lease agreement'], '24 Hours', 'Standard administrative document fee')">
+                    <button type="button" class="hero-cta-btn inline-flex items-center justify-between min-h-[44px] text-emerald-800 font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 px-4 py-3 rounded-xl w-full text-sm" onclick="showServiceModal('Certificate of Residency', 'Certifies bona fide living residence within the territory of Barangay Kay-Anlog.', ['1 Valid Government ID', 'Household Registration / Purok Leader Certification', 'Recent utility bill or lease agreement'], '24 Hours', 'Standard administrative document fee')">
                         <span>View Requirements</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition-transform"></i>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
                     </button>
                 </div>
 
                 <!-- Certificate of Indigency -->
-                <div class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-200 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+                <div class="service-card group bg-white rounded-3xl p-7 sm:p-8 border border-slate-200/90 shadow-sm hover:border-emerald-300 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-6">
-                            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center border border-slate-200 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors duration-300">
-                                <i data-lucide="hand-heart" class="w-7 h-7"></i>
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center border border-slate-200 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors">
+                                <i data-lucide="hand-heart" class="w-7 h-7" aria-hidden="true"></i>
                             </div>
                             <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Free / Subsidized</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2.5 tracking-tight">Certificate of Indigency</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-6">Supporting document for financial aid, educational scholarships, medical assistance (DSWD/Malasakit), and PAO legal aid.</p>
                     </div>
-                    <button class="inline-flex items-center justify-between text-emerald-800 font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 px-4 py-3 rounded-xl w-full text-sm transition-colors" onclick="showServiceModal('Certificate of Indigency', 'Special certification for low-income residents applying for government aid or legal assistance.', ['Valid ID of applicant or parent/guardian', 'Purok Chairman Endorsement or Case Assessment', 'Hospital bill, prescription, or school assessment (if medical/educational)'], 'Same Day to 24 Hours', 'FREE / 100% Fee-Exempt under National Guidelines')">
+                    <button type="button" class="hero-cta-btn inline-flex items-center justify-between min-h-[44px] text-emerald-800 font-bold bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 px-4 py-3 rounded-xl w-full text-sm" onclick="showServiceModal('Certificate of Indigency', 'Special certification for low-income residents applying for government aid or legal assistance.', ['Valid ID of applicant or parent/guardian', 'Purok Chairman Endorsement or Case Assessment', 'Hospital bill, prescription, or school assessment (if medical/educational)'], 'Same Day to 24 Hours', 'FREE / 100% Fee-Exempt under National Guidelines')">
                         <span>View Requirements</span>
-                        <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition-transform"></i>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-700 group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
                     </button>
                 </div>
 
@@ -410,15 +409,15 @@
                 <div class="md:col-span-2 lg:col-span-3 bg-white rounded-3xl p-7 sm:p-9 border border-slate-200 shadow-sm relative overflow-hidden flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                     <div class="relative z-10 max-w-2xl">
                         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider mb-3">
-                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-700"></i> Lupon Tagapamayapa &middot; RA 7160
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-700" aria-hidden="true"></i> Lupon Tagapamayapa &middot; RA 7160
                         </div>
                         <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">Blotter &amp; Incident Reporting</h3>
                         <p class="text-slate-600 text-sm sm:text-base leading-relaxed">Confidential documentation and mediation of neighborhood disputes, property matters, and peace and order concerns handled through community conciliation.</p>
                     </div>
                     <div class="relative z-10 flex-shrink-0">
-                        <button class="inline-flex justify-center items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3.5 rounded-xl transition-all shadow-sm w-full sm:w-auto" onclick="showServiceModal('Blotter &amp; Incident Reporting', 'Formal documentation of incident reports and mediation under the Katarungang Pambarangay.', ['Personal appearance of Complainant/Incident Reporter', 'Valid Government ID', 'Narrative description of incident and involved parties'], 'Formal Hearing Schedule Assigned', 'Strictly confidential and handled by the Barangay Lupon', @js(route('account.requests.blotter.create')))">
+                        <button type="button" class="hero-cta-btn inline-flex justify-center items-center gap-2 min-h-[48px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl shadow-sm w-full sm:w-auto" onclick="showServiceModal('Blotter &amp; Incident Reporting', 'Formal documentation of incident reports and mediation under the Katarungang Pambarangay.', ['Personal appearance of Complainant/Incident Reporter', 'Valid Government ID', 'Narrative description of incident and involved parties'], 'Formal Hearing Schedule Assigned', 'Strictly confidential and handled by the Barangay Lupon', @js(route('account.requests.blotter.create')))">
                             <span>View Mediation Guidelines</span>
-                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -514,18 +513,18 @@
                         $isLeader = str_contains(strtolower($official->position), 'captain') || str_contains(strtolower($official->position), 'punong');
                         $initials = collect(explode(' ', $official->name))->map(fn($part) => substr($part, 0, 1))->take(2)->implode('');
                     @endphp
-                    <div class="group bg-white rounded-2xl border {{ $isLeader ? 'border-emerald-300 ring-2 ring-emerald-500/10 shadow-md' : 'border-slate-200' }} text-center hover:shadow-xl hover:border-emerald-300 transition-all duration-300 relative overflow-hidden flex flex-col h-full">
+                    <div class="bg-white rounded-2xl border {{ $isLeader ? 'border-emerald-300 ring-2 ring-emerald-500/10 shadow-sm' : 'border-slate-200 shadow-sm' }} text-center relative overflow-hidden flex flex-col h-full">
                         <!-- Top Banner Accent -->
-                        <div class="h-20 w-full relative border-b border-slate-100 {{ $isLeader ? 'bg-gradient-to-r from-emerald-100 to-teal-100' : 'bg-slate-50' }}">
+                        <div class="h-20 w-full relative border-b border-slate-100 {{ $isLeader ? 'bg-emerald-50' : 'bg-slate-50' }}">
                             @if($isLeader)
-                                <span class="absolute top-2 right-2 text-[0.65rem] font-bold uppercase tracking-wider bg-emerald-700 text-white px-2 py-0.5 rounded-full">Punong Barangay</span>
+                                <span class="absolute top-2.5 right-2.5 text-[0.65rem] font-bold uppercase tracking-wider bg-emerald-700 text-white px-2.5 py-0.5 rounded-full">Punong Barangay</span>
                             @endif
                         </div>
                         
                         <div class="px-5 pb-6 -mt-12 flex-grow flex flex-col items-center relative z-10">
                             <!-- Avatar / Initials -->
                             @php $photoUrl = $official->photoUrl(); @endphp
-                            <div class="w-28 h-28 mx-auto rounded-full bg-white border-4 border-white shadow-md flex items-center justify-center overflow-hidden mb-3.5 group-hover:scale-105 transition-transform duration-300">
+                            <div class="w-28 h-28 mx-auto rounded-full bg-white border-4 border-white shadow-md flex items-center justify-center overflow-hidden mb-3.5">
                                 @if($photoUrl)
                                     <img src="{{ $photoUrl }}" alt="{{ $official->name }}" class="w-full h-full object-cover" loading="lazy">
                                 @else
@@ -565,71 +564,71 @@
                 <p class="text-base text-emerald-100/80 leading-relaxed">Direct lines for immediate medical rescue, fire dispatch, peace and order, and local security assistance.</p>
             </div>
 
-            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 tabular-nums">
                 <!-- Barangay Hall -->
-                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 backdrop-blur-md hover:bg-white/[0.11] transition-all duration-300 flex flex-col justify-between">
+                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 flex flex-col justify-between">
                     <div>
                         <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mb-5 text-emerald-200">
-                            <i data-lucide="building-2" class="w-6 h-6"></i>
+                            <i data-lucide="building-2" class="w-6 h-6" aria-hidden="true"></i>
                         </div>
                         <h3 class="text-lg font-bold mb-1">Barangay Hall</h3>
                         <p class="text-sm text-emerald-100/80 leading-relaxed mb-4">Executive desk &amp; community patrols.</p>
                     </div>
                     <div>
                         <p class="text-2xl font-black text-white tracking-tight mb-3">(02) 8123-4567</p>
-                        <a href="tel:0281234567" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl transition-all">
-                            <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call Action Desk
+                        <a href="tel:0281234567" class="hero-cta-btn inline-flex items-center justify-center gap-2 min-h-[44px] w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl">
+                            <i data-lucide="phone" class="w-3.5 h-3.5" aria-hidden="true"></i> Call Action Desk
                         </a>
                     </div>
                 </div>
 
                 <!-- Police Station -->
-                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 backdrop-blur-md hover:bg-white/[0.11] transition-all duration-300 flex flex-col justify-between">
+                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 flex flex-col justify-between">
                     <div>
                         <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mb-5 text-emerald-200">
-                            <i data-lucide="badge-check" class="w-6 h-6"></i>
+                            <i data-lucide="badge-check" class="w-6 h-6" aria-hidden="true"></i>
                         </div>
                         <h3 class="text-lg font-bold mb-1">Police Station</h3>
                         <p class="text-sm text-emerald-100/80 leading-relaxed mb-4">Calamba City Police 911 dispatch.</p>
                     </div>
                     <div>
                         <p class="text-2xl font-black text-white tracking-tight mb-3">911</p>
-                        <a href="tel:911" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl transition-all">
-                            <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call Emergency 911
+                        <a href="tel:911" class="hero-cta-btn inline-flex items-center justify-center gap-2 min-h-[44px] w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl">
+                            <i data-lucide="phone" class="w-3.5 h-3.5" aria-hidden="true"></i> Call Emergency 911
                         </a>
                     </div>
                 </div>
 
                 <!-- Bureau of Fire -->
-                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 backdrop-blur-md hover:bg-white/[0.11] transition-all duration-300 flex flex-col justify-between">
+                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 flex flex-col justify-between">
                     <div>
                         <div class="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center mb-5 text-red-200">
-                            <i data-lucide="bell" class="w-6 h-6"></i>
+                            <i data-lucide="bell" class="w-6 h-6" aria-hidden="true"></i>
                         </div>
                         <h3 class="text-lg font-bold mb-1">Bureau of Fire (BFP)</h3>
                         <p class="text-sm text-emerald-100/80 leading-relaxed mb-4">Calamba Fire Station responders.</p>
                     </div>
                     <div>
                         <p class="text-2xl font-black text-white tracking-tight mb-3">160</p>
-                        <a href="tel:160" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl transition-all">
-                            <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call BFP Fire Desk
+                        <a href="tel:160" class="hero-cta-btn inline-flex items-center justify-center gap-2 min-h-[44px] w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl">
+                            <i data-lucide="phone" class="w-3.5 h-3.5" aria-hidden="true"></i> Call BFP Fire Desk
                         </a>
                     </div>
                 </div>
 
                 <!-- Health Center -->
-                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 backdrop-blur-md hover:bg-white/[0.11] transition-all duration-300 flex flex-col justify-between">
+                <div class="bg-white/[0.07] border border-white/15 rounded-2xl p-6 flex flex-col justify-between">
                     <div>
                         <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center mb-5 text-emerald-200">
-                            <i data-lucide="heart-pulse" class="w-6 h-6"></i>
+                            <i data-lucide="heart-pulse" class="w-6 h-6" aria-hidden="true"></i>
                         </div>
                         <h3 class="text-lg font-bold mb-1">Health Center</h3>
                         <p class="text-sm text-emerald-100/80 leading-relaxed mb-4">24/7 medical rescue &amp; ambulance.</p>
                     </div>
                     <div>
                         <p class="text-2xl font-black text-white tracking-tight mb-3">0917-123-4567</p>
-                        <a href="tel:09171234567" class="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl transition-all">
-                            <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call Health Rescue
+                        <a href="tel:09171234567" class="hero-cta-btn inline-flex items-center justify-center gap-2 min-h-[44px] w-full py-2.5 px-4 bg-white/15 hover:bg-white hover:text-[#123c35] border border-white/15 text-xs font-bold rounded-xl">
+                            <i data-lucide="phone" class="w-3.5 h-3.5" aria-hidden="true"></i> Call Health Rescue
                         </a>
                     </div>
                 </div>

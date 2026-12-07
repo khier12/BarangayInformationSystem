@@ -1,12 +1,25 @@
 :root {
-    --motion-fast: 160ms;
-    --motion-standard: 220ms;
-    --motion-enter: 320ms;
-    --motion-ease: cubic-bezier(.2, .7, .2, 1);
+    --m-in: 150ms;
+    --m-out: 120ms;
+    --m-press: 90ms;
+    --m-panel: 200ms;
+    --m-enter: 340ms;
+    --m-ease: cubic-bezier(.2, .8, .2, 1);
+    --m-ease-enter: cubic-bezier(.22, 1, .36, 1);
+    /* Backwards-compatible aliases */
+    --motion-fast: var(--m-in);
+    --motion-standard: var(--m-panel);
+    --motion-enter: var(--m-enter);
+    --motion-ease: var(--m-ease);
 }
 
 @keyframes bis-enter {
     from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bis-hero-enter {
+    from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -39,61 +52,79 @@
     to { opacity: 0; transform: translateY(-4px); }
 }
 
-:is(.workspace-main > :first-child, .resident-main > :first-child, .auth-panel, .home-hero > .container) {
-    animation: bis-enter var(--motion-enter) var(--motion-ease) backwards;
+/* One-time calm entrance for primary headers & hero — never replays on scroll */
+:is(.workspace-main > :first-child, .resident-main > :first-child, .auth-panel) {
+    animation: bis-enter var(--m-enter) var(--m-ease-enter) backwards;
+}
+
+.home-hero .hero-copy-block {
+    animation: bis-hero-enter 480ms var(--m-ease-enter) backwards;
+}
+
+.home-hero .hero-stats-block {
+    animation: bis-hero-enter 520ms var(--m-ease-enter) 70ms backwards;
 }
 
 .overview-stats > .overview-stat {
-    animation: bis-enter var(--motion-enter) var(--motion-ease) backwards;
+    animation: bis-enter var(--m-enter) var(--m-ease-enter) backwards;
+}
+.overview-stats > .overview-stat:nth-child(2) { animation-delay: 40ms; }
+.overview-stats > .overview-stat:nth-child(3) { animation-delay: 80ms; }
+.overview-stats > .overview-stat:nth-child(4) { animation-delay: 120ms; }
+
+/* Asymmetric exit-faster-than-enter transitions (120ms out, 150ms in) */
+:is(.button, .auth-submit, .resident-button, .search-button-primary, .search-button-reset, .icon-button, .table-details, .table-btn, .record-delete, .sidebar-logout, .resident-logout, .resident-menu-toggle, .resident-sidebar-close, .profile-password-toggle, .resident-profile-password-toggle, .auth-password-toggle, .project-chat__launcher, .project-chat__close, .project-chat__form button, .hero-cta-btn) {
+    transition: background-color var(--m-out) var(--m-ease), border-color var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease), box-shadow var(--m-out) var(--m-ease), transform var(--m-out) var(--m-ease);
 }
 
-.overview-stats > .overview-stat:nth-child(2) { animation-delay: 45ms; }
-.overview-stats > .overview-stat:nth-child(3) { animation-delay: 90ms; }
-.overview-stats > .overview-stat:nth-child(4) { animation-delay: 135ms; }
-
-:is(.button, .auth-submit, .resident-button, .search-button-primary, .search-button-reset, .icon-button, .table-details, .record-delete, .sidebar-logout, .resident-logout, .resident-menu-toggle, .resident-sidebar-close, .profile-password-toggle, .resident-profile-password-toggle, .auth-password-toggle, .project-chat__launcher, .project-chat__close, .project-chat__form button) {
-    transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease), transform var(--motion-fast) var(--motion-ease);
+:is(.workspace-nav > a, .resident-side-nav a, .public-site-link, .resident-dashboard-service-link, .resident-dashboard-highlight, .resident-request-row, .incident-list-row, .staff-request-status, .overview-queue-item, .overview-panel-footer, .overview-shortcuts a, .project-chat__prompts button) {
+    transition: background-color var(--m-out) var(--m-ease), border-color var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease), box-shadow var(--m-out) var(--m-ease), transform var(--m-out) var(--m-ease);
 }
 
-:is(.workspace-nav > a, .resident-side-nav a, .public-site-link, .resident-dashboard-service-link, .resident-dashboard-highlight, .resident-request-row, .incident-list-row, .staff-request-status, .overview-queue-item, .overview-panel-footer, .project-chat__prompts button) {
-    transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease);
+:is(.overview-stat, .service-card) {
+    transition: background-color var(--m-out) var(--m-ease), border-color var(--m-out) var(--m-ease), box-shadow var(--m-out) var(--m-ease), transform var(--m-out) var(--m-ease);
 }
 
 :is(.workspace-table tbody tr, .staff-requests-table tbody tr) {
-    transition: background-color var(--motion-fast) var(--motion-ease);
+    transition: background-color var(--m-out) var(--m-ease);
 }
 
 :is(.filter, .notice-item, .service-row, nav[aria-label="Pagination Navigation"] a) {
-    transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease);
+    transition: background-color var(--m-out) var(--m-ease), border-color var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease);
 }
 
 :is(.form-control, .auth-input, .search-input-group, .search-select, .workspace-search, .overview-search, .resident-field input, .resident-field select, .resident-field textarea, .profile-field input) {
-    transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease), outline-color var(--motion-fast) var(--motion-ease);
+    transition: border-color 140ms var(--m-ease), background-color 140ms var(--m-ease), box-shadow 140ms var(--m-ease);
 }
 
-:is(.form-error, .field-error, .auth-error, .resident-alert, .workspace-main > [role="status"], .workspace-main > [role="alert"], .workspace-toast) {
-    animation: bis-enter var(--motion-standard) var(--motion-ease) backwards;
+/* Directional arrow micro-glide (3px right, never shifts layout) */
+:is(.overview-panel-footer, .overview-queue-item, .resident-dashboard-service-link, .resident-dashboard-highlight, .resident-request-row, .text-link, .resident-inline-link, .overview-text-link, .auth-story-back) svg {
+    transition: transform var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease);
 }
 
-dialog[open] { animation: bis-dialog-in var(--motion-standard) var(--motion-ease) both; }
-dialog[open]::backdrop { animation: bis-backdrop-in var(--motion-standard) ease-out both; }
-dialog[open][data-motion-closing] { animation: bis-dialog-out var(--motion-fast) ease-in both; }
-dialog[open][data-motion-closing]::backdrop { animation: bis-backdrop-out var(--motion-fast) ease-in both; }
+:is(.form-error, .field-error, .auth-error, .resident-alert, .workspace-flash, .workspace-toast) {
+    animation: bis-enter var(--m-panel) var(--m-ease-enter) backwards;
+}
 
-.project-chat__panel:not([hidden]) { animation: bis-dialog-in var(--motion-standard) var(--motion-ease) both; }
-.project-chat__panel.is-closing { animation: bis-dialog-out var(--motion-fast) ease-in both; }
-.project-chat__message { animation: bis-enter var(--motion-standard) var(--motion-ease) backwards; }
+dialog[open] { animation: bis-dialog-in var(--m-panel) var(--m-ease-enter) both; }
+dialog[open]::backdrop { animation: bis-backdrop-in var(--m-panel) ease-out both; }
+dialog[open][data-motion-closing] { animation: bis-dialog-out var(--m-out) ease-in both; }
+dialog[open][data-motion-closing]::backdrop { animation: bis-backdrop-out var(--m-out) ease-in both; }
+
+.project-chat__panel:not([hidden]) { animation: bis-dialog-in var(--m-panel) var(--m-ease-enter) both; }
+.project-chat__panel.is-closing { animation: bis-dialog-out var(--m-out) ease-in both; }
+.project-chat__message { animation: bis-enter var(--m-panel) var(--m-ease-enter) backwards; }
 
 :is(.resident-empty-state, .records-empty, .staff-requests-empty, .overview-empty, .resident-dashboard-empty, .resident-history-empty) {
-    animation: bis-enter var(--motion-enter) var(--motion-ease) backwards;
+    animation: bis-enter var(--m-enter) var(--m-ease-enter) backwards;
 }
 
-details[open] > :not(summary) { animation: bis-enter var(--motion-standard) var(--motion-ease) backwards; }
+details[open] > :not(summary) { animation: bis-enter var(--m-panel) var(--m-ease-enter) backwards; }
 
 @media (max-width: 1023px) {
     #mobile-menu { position: absolute; inset: 100% 0 auto; }
-    #mobile-menu:not(.hidden) { animation: bis-enter var(--motion-standard) var(--motion-ease) backwards; }
-    #mobile-menu[data-closing] { animation: bis-menu-out var(--motion-fast) ease-in both; }
+    #mobile-menu:not(.hidden) { animation: bis-enter var(--m-panel) var(--m-ease-enter) backwards; }
+    #mobile-menu[data-closing] { animation: bis-menu-out var(--m-out) ease-in both; }
 }
 
 form[data-submitting] [data-active-submit] {
@@ -132,37 +163,53 @@ form[data-submitting] .auth-submit[data-active-submit]::after {
     flex: none;
 }
 
-@media (hover: hover) {
-    :is(.button-primary, .resident-button-primary, .auth-submit, .search-button-primary):hover:not(:disabled):not([aria-disabled="true"]) {
+/* Fine-pointer hover + crisp tactile press (never moves static non-linked cards) */
+@media (hover: hover) and (pointer: fine) {
+    :is(.button, .auth-submit, .resident-button, .search-button-primary, .hero-cta-btn):hover:not(:disabled):not([aria-disabled="true"]) {
+        transition-duration: var(--m-in);
         transform: translateY(-1px);
     }
 
-    :is(.button-primary, .resident-button-primary, .auth-submit, .search-button-primary):active:not(:disabled) {
-        transform: translateY(0);
-    }
-
-    .overview-stat:hover, #services .group:hover, #officials .group:hover {
+    :is(.overview-stat, .service-card):hover {
+        transition-duration: 180ms;
         transform: translateY(-2px);
+        box-shadow: var(--shadow-card-hover);
     }
 
-    .home-hero a:hover { transform: translateY(-1px); }
-    .project-chat__launcher:hover { transform: translateY(-1px); }
+    .project-chat__launcher:hover {
+        transition-duration: var(--m-in);
+        transform: translateY(-1px);
+    }
+
+    :is(.overview-panel-footer, .text-link, .resident-inline-link, .overview-text-link):hover svg:last-child,
+    :is(.resident-dashboard-service-link, .resident-dashboard-highlight, .resident-request-row):hover > svg:last-child,
+    .overview-queue-item:hover .overview-queue-cta svg {
+        transition-duration: var(--m-in);
+        transform: translateX(3px);
+    }
+
+    .auth-story-back:hover svg {
+        transition-duration: var(--m-in);
+        transform: translateX(-3px);
+    }
 }
 
-.overview-stat, #services .group, #officials .group {
-    transition: background-color var(--motion-standard) var(--motion-ease), border-color var(--motion-standard) var(--motion-ease), box-shadow var(--motion-standard) var(--motion-ease), transform var(--motion-standard) var(--motion-ease);
+/* Universal tactile press feedback (90ms, 1px down + .985 scale) */
+:is(.button, .auth-submit, .resident-button, .search-button-primary, .table-btn, .hero-cta-btn):active:not(:disabled):not([aria-disabled="true"]) {
+    transition-duration: var(--m-press);
+    transform: translateY(1px) scale(.985);
 }
 
 @media (max-width: 1099px) {
-    .resident-app-sidebar { transition: transform var(--motion-standard) var(--motion-ease), visibility var(--motion-standard); }
+    .resident-app-sidebar { transition: transform var(--m-panel) var(--m-ease), visibility var(--m-panel); }
 }
 
 @media (max-width: 959px) {
-    .workspace-sidebar { transition: transform var(--motion-standard) var(--motion-ease), visibility var(--motion-standard); }
+    .workspace-sidebar { transition: transform var(--m-panel) var(--m-ease), visibility var(--m-panel); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(.auth-submit, .resident-button, .overview-stat, .project-chat__launcher, .home-hero a, #services .group, #officials .group):hover {
+    :is(.button, .auth-submit, .resident-button, .search-button-primary, .table-btn, .hero-cta-btn, .overview-stat, .service-card, .project-chat__launcher):is(:hover, :active) {
         transform: none !important;
     }
 

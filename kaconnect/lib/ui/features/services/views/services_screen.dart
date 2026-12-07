@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../data/models/models.dart';
@@ -85,7 +86,12 @@ class _ServicesScreenState extends State<ServicesScreen> {
                     child: ChoiceChip(
                       label: Text(label),
                       selected: selected,
-                      onSelected: (_) => setState(() => _selectedCategory = cat),
+                      onSelected: (_) {
+                        if (!selected) {
+                          HapticFeedback.selectionClick();
+                          setState(() => _selectedCategory = cat);
+                        }
+                      },
                       selectedColor: AppColors.primary,
                       backgroundColor: AppColors.surface,
                       materialTapTargetSize: MaterialTapTargetSize.padded,

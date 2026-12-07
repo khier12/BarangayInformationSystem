@@ -26,8 +26,8 @@
                 </div>
 
                 <p class="auth-story-footer">
-                    <a href="{{ route('home') }}" style="color: rgba(255,255,255,0.85); display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8125rem;">
-                        <i data-lucide="arrow-left" style="width: 0.875rem; height: 0.875rem;"></i>
+                    <a href="{{ route('home') }}" class="auth-story-back">
+                        <i data-lucide="arrow-left" aria-hidden="true"></i>
                         <span>Return to Public Homepage</span>
                     </a>
                 </p>
@@ -45,8 +45,8 @@
                 <div class="auth-main-footer">
                     <div>Barangay Information System &middot; Secure access for your community</div>
                     <div class="lg:hidden mt-2">
-                        <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-emerald-700 transition-colors font-medium">
-                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 min-h-[44px] px-2 text-xs text-slate-600 hover:text-emerald-700 transition-colors font-semibold">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
                             <span>Return to Public Homepage</span>
                         </a>
                     </div>
