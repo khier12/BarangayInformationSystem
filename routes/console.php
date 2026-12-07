@@ -3,6 +3,7 @@
 use App\Http\PayPal;
 use App\Http\PayPalPayments;
 use App\Models\Payment;
+use App\Support\CivicSafetyMonitor;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Inspiring;
@@ -53,3 +54,14 @@ Artisan::command('payments:sync {--limit=20 : Maximum pending payments to check}
 
 Schedule::command('payments:sync')->everyMinute()->withoutOverlapping(30)
     ->when(fn (): bool => app(PayPal::class)->isConfigured());
+
+Artisan::command('civic-safety:sync', function (CivicSafetyMonitor $monitor): int {
+    $snapshot = $monitor->snapshot(forceRefresh: true);
+    $published = (int) ($snapshot['auto_published_count'] ?? 0);
+    $this->info("Civic safety feeds synced ({$snapshot['overall_label']}); {$published} advisory auto-published.");
+
+    return Command::SUCCESS;
+})->purpose('Scan live weather, Taal Vog, USGS seismic, and social/news suspension feeds and auto-publish alerts');
+
+Schedule::command('civic-safety:sync')->everyTenMinutes()->withoutOverlapping(15)
+    ->when(fn (): bool => (bool) config('civic_safety.live_fetch', true));

@@ -55,6 +55,7 @@ class BarangayAdvisory extends Model
         'source_url',
         'is_active',
         'is_auto_suggested',
+        'fingerprint',
         'published_by',
         'published_at',
         'expires_at',

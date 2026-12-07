@@ -132,6 +132,8 @@ Route::middleware('staff.session')->group(function (): void {
         ->middleware('throttle:15,1,staff-advisory-store')->name('advisories.store');
     Route::post('/advisories/refresh', [StaffAdvisoryController::class, 'refresh'])
         ->middleware('throttle:10,1,staff-advisory-refresh')->name('advisories.refresh');
+    Route::post('/advisories/simulate', [StaffAdvisoryController::class, 'simulate'])
+        ->middleware('throttle:10,1,staff-advisory-simulate')->name('advisories.simulate');
     Route::patch('/advisories/{advisory}/toggle', [StaffAdvisoryController::class, 'toggle'])->name('advisories.toggle');
     Route::delete('/advisories/{advisory}', [StaffAdvisoryController::class, 'destroy'])->name('advisories.destroy');
     Route::get('/pickup-pass/lookup', [StaffServiceRequestController::class, 'verifyPickupPass'])

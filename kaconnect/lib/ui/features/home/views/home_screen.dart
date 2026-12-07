@@ -613,20 +613,23 @@ class HomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               StatusBadge(
                                 label: adv.severityLabel,
                                 tone: _toneForSafetyLevel(adv.severity),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  adv.categoryLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppText.badge.copyWith(color: fg),
+                              if (adv.isAutoSuggested)
+                                const StatusBadge(
+                                  label: 'Auto-Detected',
+                                  tone: StatusTone.success,
                                 ),
+                              Text(
+                                adv.categoryLabel,
+                                style: AppText.badge.copyWith(color: fg),
                               ),
                             ],
                           ),
@@ -874,13 +877,19 @@ class _CivicAlertHighlightCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     StatusBadge(label: badgeText, tone: _toneForSafetyLevel(severity)),
-                    if (advisories.length > 1) ...[
-                      const SizedBox(width: 6),
+                    if (top?.isAutoSuggested == true)
+                      const StatusBadge(
+                        label: 'Auto-Detected',
+                        tone: StatusTone.success,
+                      ),
+                    if (advisories.length > 1)
                       Text('+${advisories.length - 1} more', style: AppText.badge.copyWith(color: fg)),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -966,7 +975,7 @@ class _CivicSafetySummaryCard extends StatelessWidget {
             Text(safety!.overallLabel, style: AppText.cardTitle),
             const SizedBox(height: 4),
             Text(
-              'Tap for live PAGASA heat index, Taal Vog air quality, USGS quakes & official advisories.',
+              'Tap for live PAGASA heat index, Taal Vog air quality, USGS quakes & auto-detected advisories.',
               style: AppText.caption,
             ),
             const SizedBox(height: 12),

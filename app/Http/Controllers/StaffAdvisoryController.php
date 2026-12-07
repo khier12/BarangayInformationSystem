@@ -6,8 +6,10 @@ use App\Http\Requests\StoreBarangayAdvisoryRequest;
 use App\Jobs\SendBarangayAdvisoryEmailBlast;
 use App\Models\BarangayAdvisory;
 use App\Models\User;
+use App\Support\CivicAdvisoryAutoPublisher;
 use App\Support\CivicSafetyMonitor;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -80,10 +82,29 @@ class StaffAdvisoryController extends Controller
 
     public function refresh(CivicSafetyMonitor $monitor): RedirectResponse
     {
-        $monitor->snapshot(forceRefresh: true);
+        $snapshot = $monitor->snapshot(forceRefresh: true);
+        $autoCount = (int) ($snapshot['auto_published_count'] ?? 0);
 
         return redirect()->route('advisories.index')
-            ->with('success', 'Live weather, heat index, Taal Vog air quality, USGS earthquake, and suspension feeds refreshed.');
+            ->with('success', $autoCount > 0
+                ? "Live feeds scanned — {$autoCount} new civic alert(s) auto-detected and published automatically."
+                : 'Live weather, heat index, Taal Vog air quality, USGS earthquake, and Calamba/Laguna social & news feeds scanned. No new alerts triggered.');
+    }
+
+    public function simulate(Request $request, CivicAdvisoryAutoPublisher $autoPublisher): RedirectResponse
+    {
+        $validated = $request->validate([
+            'scenario' => ['required', 'string', 'in:social_suspension,heat_danger,taal_vog'],
+            'send_email_blast' => ['nullable', 'boolean'],
+        ]);
+
+        $advisory = $autoPublisher->simulateScenario(
+            $validated['scenario'],
+            (bool) ($validated['send_email_blast'] ?? false),
+        );
+
+        return redirect()->route('advisories.index')
+            ->with('success', "Auto-detection pipeline simulated: \"{$advisory->title}\" was auto-published live to Web & Mobile.");
     }
 
     public function toggle(BarangayAdvisory $advisory): RedirectResponse

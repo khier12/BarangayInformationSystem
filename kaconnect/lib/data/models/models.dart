@@ -620,6 +620,7 @@ class BarangayAdvisoryModel {
     this.affectedScope,
     this.sourceLabel,
     this.sourceUrl,
+    this.isAutoSuggested = false,
     this.publishedAt,
     this.expiresAt,
   });
@@ -634,6 +635,7 @@ class BarangayAdvisoryModel {
   final String? affectedScope;
   final String? sourceLabel;
   final String? sourceUrl;
+  final bool isAutoSuggested;
   final DateTime? publishedAt;
   final DateTime? expiresAt;
 
@@ -651,6 +653,7 @@ class BarangayAdvisoryModel {
       affectedScope: json['affected_scope'] as String?,
       sourceLabel: json['source_label'] as String?,
       sourceUrl: json['source_url'] as String?,
+      isAutoSuggested: (json['is_auto_suggested'] as bool?) ?? false,
       publishedAt: json['published_at'] is String ? DateTime.tryParse(json['published_at'] as String) : null,
       expiresAt: json['expires_at'] is String ? DateTime.tryParse(json['expires_at'] as String) : null,
     );

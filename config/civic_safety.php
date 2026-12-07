@@ -10,4 +10,14 @@ return [
     'earthquake_lookback_days' => (int) env('CIVIC_SAFETY_EQ_DAYS', 14),
     'cache_ttl_seconds' => (int) env('CIVIC_SAFETY_CACHE_TTL', 600),
     'email_blast_limit' => (int) env('CIVIC_SAFETY_EMAIL_LIMIT', 100),
+    'auto_publish' => filter_var(env('CIVIC_SAFETY_AUTO_PUBLISH', true), FILTER_VALIDATE_BOOLEAN),
+    'auto_email_blast' => filter_var(env('CIVIC_SAFETY_AUTO_EMAIL', true), FILTER_VALIDATE_BOOLEAN),
+    'social_rss_urls' => array_values(array_filter(array_map(
+        static fn (string $url): string => trim($url),
+        explode(',', (string) env('CIVIC_SAFETY_SOCIAL_RSS_URLS', '')),
+    ))),
+    'facebook' => [
+        'page_id' => trim((string) env('CIVIC_SAFETY_FB_PAGE_ID', '')),
+        'access_token' => trim((string) env('CIVIC_SAFETY_FB_ACCESS_TOKEN', '')),
+    ],
 ];

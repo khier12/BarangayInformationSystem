@@ -1070,6 +1070,17 @@ void main() {
       'severity_label': 'Urgent Alert',
       'message': 'Shift to modular learning across all levels.',
       'affected_scope': 'All Levels · Brgy. Kay-Anlog',
+      'is_auto_suggested': true,
+    });
+
+    final staffAdvisory = BarangayAdvisoryModel.fromJson({
+      'id': 2,
+      'title': 'Water Interruption Notice',
+      'category': 'general',
+      'category_label': 'Barangay Announcement',
+      'severity': 'info',
+      'severity_label': 'Information',
+      'message': 'Scheduled maintenance.',
     });
 
     expect(safety.live, isTrue);
@@ -1078,6 +1089,8 @@ void main() {
     expect(safety.latestQuake?.magnitude, 4.2);
     expect(safety.suspensionDetected, isTrue);
     expect(advisory.isUrgent, isTrue);
+    expect(advisory.isAutoSuggested, isTrue);
     expect(advisory.title, contains('WALANG PASOK'));
+    expect(staffAdvisory.isAutoSuggested, isFalse);
   });
 }

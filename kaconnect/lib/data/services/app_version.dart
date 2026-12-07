@@ -11,8 +11,8 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Live Kay-Anlog Safety Monitor: real-time PAGASA Heat Index, Taal Vog air quality (PM2.5 & SO₂), USGS earthquakes, and official Walang Pasok advisories on Home.',
-    'Instant in-app alerts when Barangay Staff publishes urgent Walang Pasok or weather advisories — plus 5-second live status sync.',
+    'Automatic Social & News #WalangPasok Detection: class suspensions and severe PAGASA heat, Taal Vog, and USGS earthquake alerts auto-publish with an Auto-Detected badge — no manual posting needed.',
+    'Instant in-app alert banners & notifications when new civic advisories go live, plus 5-second live request status sync.',
     'Pay certificate fees via Maya / QRPh, PayPal, or Cash right inside Kay-Anlog Connect.',
   ];
 

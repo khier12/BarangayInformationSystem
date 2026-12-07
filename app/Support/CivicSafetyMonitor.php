@@ -12,7 +12,9 @@ use Throwable;
 
 class CivicSafetyMonitor
 {
-    public const CACHE_KEY = 'civic_safety.snapshot.v1';
+    public const CACHE_KEY = 'civic_safety.snapshot.v2';
+
+    public function __construct(private ?CivicAdvisoryAutoPublisher $autoPublisher = null) {}
 
     /** @return array<string, mixed> */
     public function snapshot(bool $forceRefresh = false): array
@@ -34,6 +36,12 @@ class CivicSafetyMonitor
         $snapshot = $this->fetchLiveSnapshot();
         $isComplete = ($snapshot['weather']['available'] ?? false) && ($snapshot['air_quality']['available'] ?? false);
         Cache::put(self::CACHE_KEY, $snapshot, $isComplete ? $ttl : 45);
+
+        // Zero-touch automatic publishing when real suspension posts or severe hazards are detected
+        if (config('civic_safety.auto_publish', true) && ! empty($snapshot['suggested_alerts'])) {
+            $publisher = $this->autoPublisher ?? app(CivicAdvisoryAutoPublisher::class);
+            $snapshot['auto_published_count'] = $publisher->syncFromSnapshot($snapshot);
+        }
 
         return $snapshot;
     }
@@ -65,16 +73,63 @@ class CivicSafetyMonitor
             $minMag,
             $startTime,
         );
-        $newsUrl = 'https://news.google.com/rss/search?q=(%22walang+pasok%22+OR+%22class+suspension%22)+(Calamba+OR+Laguna)+when:3d&hl=en-PH&gl=PH&ceid=PH:en';
+
+        $googleNewsUrl = 'https://news.google.com/rss/search?q=(%22walang+pasok%22+OR+%22class+suspension%22+OR+%22suspendido+ang+klase%22)+(Calamba+OR+Laguna+OR+CALABARZON)+when:3d&hl=en-PH&gl=PH&ceid=PH:en';
+        $googleLguUrl = 'https://news.google.com/rss/search?q=(%22PIO+Calamba%22+OR+%22City+Government+of+Calamba%22+OR+%22DepEd+Calamba%22+OR+%22Laguna+PIO%22)+(%22walang+pasok%22+OR+suspension+OR+classes)+when:5d&hl=en-PH&gl=PH&ceid=PH:en';
+        $bingNewsUrl = 'https://www.bing.com/news/search?q=%22walang+pasok%22+(Calamba+OR+Laguna)&format=rss';
+
+        $socialRssUrls = array_values(array_filter(
+            (array) config('civic_safety.social_rss_urls', []),
+            static fn (mixed $u): bool => is_string($u) && str_starts_with($u, 'https://'),
+        ));
+        $fbPageId = trim((string) config('civic_safety.facebook.page_id', ''));
+        $fbToken = trim((string) config('civic_safety.facebook.access_token', ''));
+
+        $headers = ['User-Agent' => 'KayAnlogConnect/1.0 (+https://ka-connect.onrender.com)'];
+        $rssHeaders = $headers + ['Accept' => 'application/rss+xml, application/xml, text/xml'];
 
         try {
-            $headers = ['User-Agent' => 'KayAnlogConnect/1.0 (+https://ka-connect.onrender.com)'];
-            $responses = Http::pool(fn (Pool $pool): array => [
-                $pool->as('weather')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->retry(2, 250, throw: false)->get($weatherUrl),
-                $pool->as('air')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->retry(2, 250, throw: false)->get($airUrl),
-                $pool->as('quakes')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->get($quakeUrl),
-                $pool->as('news')->withHeaders($headers + ['Accept' => 'application/rss+xml, application/xml, text/xml'])->connectTimeout(5)->timeout(10)->get($newsUrl),
-            ]);
+            $responses = Http::pool(function (Pool $pool) use (
+                $headers,
+                $rssHeaders,
+                $weatherUrl,
+                $airUrl,
+                $quakeUrl,
+                $googleNewsUrl,
+                $googleLguUrl,
+                $bingNewsUrl,
+                $socialRssUrls,
+                $fbPageId,
+                $fbToken,
+            ): array {
+                $requests = [
+                    $pool->as('weather')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->retry(2, 250, throw: false)->get($weatherUrl),
+                    $pool->as('air')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->retry(2, 250, throw: false)->get($airUrl),
+                    $pool->as('quakes')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->get($quakeUrl),
+                    $pool->as('news_google')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($googleNewsUrl),
+                    $pool->as('news_lgu')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($googleLguUrl),
+                    $pool->as('news_bing')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($bingNewsUrl),
+                ];
+
+                foreach (array_slice($socialRssUrls, 0, 3) as $idx => $rssUrl) {
+                    $requests[] = $pool->as("social_rss_{$idx}")->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($rssUrl);
+                }
+
+                if ($fbPageId !== '' && $fbToken !== '') {
+                    $requests[] = $pool->as('facebook_page')
+                        ->withHeaders($headers)
+                        ->acceptJson()
+                        ->connectTimeout(4)
+                        ->timeout(8)
+                        ->get("https://graph.facebook.com/v21.0/{$fbPageId}/posts", [
+                            'fields' => 'id,message,created_time,permalink_url',
+                            'limit' => 10,
+                            'access_token' => $fbToken,
+                        ]);
+                }
+
+                return $requests;
+            });
         } catch (Throwable $exception) {
             Log::warning('Civic safety API pool failed.', ['exception' => $exception::class]);
 
@@ -87,13 +142,29 @@ class CivicSafetyMonitor
         }
         $airQuality = $this->parseAirQuality($responses['air'] ?? null);
         $earthquakes = $this->parseEarthquakes($responses['quakes'] ?? null, $lat, $lon);
-        $suspensionNews = $this->parseSuspensionNews($responses['news'] ?? null);
 
+        $suspensionNews = $this->aggregateSuspensionSources($responses, count(array_slice($socialRssUrls, 0, 3)), $fbPageId !== '' && $fbToken !== '');
         $suggestedAlerts = $this->buildSuggestedAlerts($weather, $airQuality, $earthquakes, $suspensionNews);
         $overallLevel = $this->computeOverallLevel($weather, $airQuality, $earthquakes, $suspensionNews);
 
+        $monitoredSources = [
+            'Open-Meteo / wttr.in Weather',
+            'Open-Meteo Taal Vog AQ',
+            'USGS Earthquake Feed',
+            'Google News PH (Calamba/Laguna)',
+            'Bing News PH (#WalangPasok)',
+        ];
+        if ($socialRssUrls !== []) {
+            $monitoredSources[] = 'Connected Social / FB RSS ('.count($socialRssUrls).')';
+        }
+        if ($fbPageId !== '' && $fbToken !== '') {
+            $monitoredSources[] = 'Official Facebook Page Graph API';
+        }
+
         return [
             'live' => $weather['available'] || $airQuality['available'] || $earthquakes['available'],
+            'auto_publish_enabled' => (bool) config('civic_safety.auto_publish', true),
+            'monitored_sources' => $monitoredSources,
             'location' => (string) config('civic_safety.location_label', 'Barangay Kay-Anlog, Calamba City'),
             'latitude' => $lat,
             'longitude' => $lon,
@@ -110,6 +181,231 @@ class CivicSafetyMonitor
             'suspension_news' => $suspensionNews,
             'suggested_alerts' => $suggestedAlerts,
         ];
+    }
+
+    /**
+     * Combine multi-source social & news feeds (Google News, LGU search, Bing News, custom Facebook/Social RSS, Facebook Graph API).
+     *
+     * @param  array<string, mixed>  $responses
+     * @return array<string, mixed>
+     */
+    private function aggregateSuspensionSources(array $responses, int $socialRssCount, bool $hasFacebookGraph): array
+    {
+        $items = [];
+        $anyAvailable = false;
+        $seenTitles = [];
+
+        $rssFeeds = [
+            ['key' => 'news_google', 'label' => 'Google News PH', 'require_local' => true],
+            ['key' => 'news_lgu', 'label' => 'Calamba LGU / DepEd Feed', 'require_local' => true],
+            ['key' => 'news_bing', 'label' => 'Bing News PH', 'require_local' => true],
+        ];
+        for ($i = 0; $i < $socialRssCount; $i++) {
+            $rssFeeds[] = ['key' => "social_rss_{$i}", 'label' => 'Social / Facebook Feed', 'require_local' => false];
+        }
+
+        foreach ($rssFeeds as $feed) {
+            $parsed = $this->parseRssFeed($responses[$feed['key']] ?? null, $feed['label'], $feed['require_local']);
+            if ($parsed['available']) {
+                $anyAvailable = true;
+            }
+            foreach ($parsed['items'] as $item) {
+                $norm = strtolower(preg_replace('/\s+/', ' ', $item['title']) ?? $item['title']);
+                if (isset($seenTitles[$norm])) {
+                    continue;
+                }
+                $seenTitles[$norm] = true;
+                $items[] = $item;
+            }
+        }
+
+        if ($hasFacebookGraph) {
+            $fbParsed = $this->parseFacebookGraphPosts($responses['facebook_page'] ?? null);
+            if ($fbParsed['available']) {
+                $anyAvailable = true;
+            }
+            foreach ($fbParsed['items'] as $item) {
+                $items[] = $item;
+            }
+        }
+
+        usort($items, static fn (array $a, array $b): int => strcmp((string) ($b['published_at'] ?? ''), (string) ($a['published_at'] ?? '')));
+        $items = array_slice($items, 0, 5);
+
+        return [
+            'available' => $anyAvailable,
+            'detected' => count($items) > 0,
+            'items' => $items,
+        ];
+    }
+
+    /** @return array{available: bool, items: list<array<string, mixed>>} */
+    private function parseRssFeed(mixed $response, string $defaultSource, bool $requireLocalKeyword): array
+    {
+        if (! $response instanceof Response || ! $response->successful()) {
+            return ['available' => false, 'items' => []];
+        }
+
+        $body = $response->body();
+        if (trim($body) === '') {
+            return ['available' => false, 'items' => []];
+        }
+
+        $previous = libxml_use_internal_errors(true);
+        $xml = simplexml_load_string($body);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        if ($xml === false) {
+            return ['available' => false, 'items' => []];
+        }
+
+        $nodes = isset($xml->channel->item) ? $xml->channel->item : ($xml->entry ?? []);
+        $items = [];
+
+        foreach ($nodes as $node) {
+            $rawTitle = trim(html_entity_decode(strip_tags((string) $node->title), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $rawDesc = trim(html_entity_decode(strip_tags((string) ($node->description ?? $node->summary ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $link = trim((string) ($node->link['href'] ?? $node->link ?? ''));
+            $source = trim((string) ($node->source ?? '')) ?: $defaultSource;
+            $pubDateRaw = trim((string) ($node->pubDate ?? $node->published ?? $node->updated ?? ''));
+
+            if ($rawTitle === '') {
+                continue;
+            }
+
+            $haystack = strtolower($rawTitle.' '.$rawDesc);
+            if (! $this->matchesSuspensionKeywords($haystack)) {
+                continue;
+            }
+            if ($requireLocalKeyword && ! $this->matchesLocalAreaKeywords($haystack)) {
+                continue;
+            }
+
+            $publishedAt = null;
+            if ($pubDateRaw !== '') {
+                try {
+                    $publishedAt = Carbon::parse($pubDateRaw)->timezone('Asia/Manila');
+                } catch (Throwable) {
+                    $publishedAt = null;
+                }
+            }
+
+            if ($publishedAt !== null && $publishedAt->lessThan(now('Asia/Manila')->subHours(36))) {
+                continue;
+            }
+
+            $items[] = [
+                'title' => $rawTitle,
+                'excerpt' => $rawDesc !== '' ? mb_substr($rawDesc, 0, 220) : null,
+                'source' => $source,
+                'url' => str_starts_with($link, 'https://') ? $link : null,
+                'published_at' => $publishedAt?->toIso8601String(),
+                'published_human' => $publishedAt?->diffForHumans() ?? 'Recent',
+            ];
+
+            if (count($items) >= 3) {
+                break;
+            }
+        }
+
+        return ['available' => true, 'items' => $items];
+    }
+
+    /** @return array{available: bool, items: list<array<string, mixed>>} */
+    private function parseFacebookGraphPosts(mixed $response): array
+    {
+        if (! $response instanceof Response || ! $response->successful()) {
+            return ['available' => false, 'items' => []];
+        }
+
+        $posts = $response->json('data');
+        if (! is_array($posts)) {
+            return ['available' => false, 'items' => []];
+        }
+
+        $items = [];
+        foreach ($posts as $post) {
+            if (! is_array($post)) {
+                continue;
+            }
+            $message = trim((string) ($post['message'] ?? ''));
+            if ($message === '' || ! $this->matchesSuspensionKeywords(strtolower($message))) {
+                continue;
+            }
+
+            $createdAt = null;
+            if (is_string($post['created_time'] ?? null)) {
+                try {
+                    $createdAt = Carbon::parse($post['created_time'])->timezone('Asia/Manila');
+                } catch (Throwable) {
+                    $createdAt = null;
+                }
+            }
+
+            if ($createdAt !== null && $createdAt->lessThan(now('Asia/Manila')->subHours(36))) {
+                continue;
+            }
+
+            $firstLine = trim(strtok($message, "\r\n") ?: $message);
+            $permalink = is_string($post['permalink_url'] ?? null) && str_starts_with($post['permalink_url'], 'https://')
+                ? $post['permalink_url']
+                : null;
+
+            $items[] = [
+                'title' => mb_substr($firstLine, 0, 140),
+                'excerpt' => mb_substr($message, 0, 260),
+                'source' => 'Official Facebook Page',
+                'url' => $permalink,
+                'published_at' => $createdAt?->toIso8601String(),
+                'published_human' => $createdAt?->diffForHumans() ?? 'Recent',
+            ];
+        }
+
+        return ['available' => true, 'items' => $items];
+    }
+
+    private function matchesSuspensionKeywords(string $lowerText): bool
+    {
+        foreach ([
+            'walang pasok',
+            '#walangpasok',
+            'class suspension',
+            'classes are suspended',
+            'classes suspended',
+            'suspendido ang klase',
+            'suspensyon ng klase',
+            'no classes',
+            'shift to modular',
+            'shift to asynchronous',
+            'alternative delivery mode',
+        ] as $keyword) {
+            if (str_contains($lowerText, $keyword)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function matchesLocalAreaKeywords(string $lowerText): bool
+    {
+        foreach ([
+            'calamba',
+            'kay-anlog',
+            'kayanlog',
+            'laguna',
+            'calabarzon',
+            'region iv-a',
+            'all areas in luzon',
+            'nationwide',
+        ] as $place) {
+            if (str_contains($lowerText, $place)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array<string, mixed> */
@@ -340,92 +636,12 @@ class CivicSafetyMonitor
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function parseSuspensionNews(mixed $response): array
-    {
-        if (! $response instanceof Response || ! $response->successful()) {
-            return ['available' => false, 'detected' => false, 'items' => []];
-        }
-
-        $body = $response->body();
-        if (trim($body) === '') {
-            return ['available' => false, 'detected' => false, 'items' => []];
-        }
-
-        $previous = libxml_use_internal_errors(true);
-        $xml = simplexml_load_string($body);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-
-        if ($xml === false || ! isset($xml->channel->item)) {
-            return ['available' => true, 'detected' => false, 'items' => []];
-        }
-
-        $items = [];
-        foreach ($xml->channel->item as $node) {
-            $rawTitle = trim(html_entity_decode(strip_tags((string) $node->title), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-            $link = trim((string) $node->link);
-            $source = trim((string) ($node->source ?? 'Philippine News'));
-            $pubDateRaw = trim((string) $node->pubDate);
-
-            if ($rawTitle === '') {
-                continue;
-            }
-
-            $lower = strtolower($rawTitle);
-            $hasSuspensionKeyword = str_contains($lower, 'walang pasok')
-                || str_contains($lower, 'class suspension')
-                || str_contains($lower, 'suspend')
-                || str_contains($lower, 'no classes')
-                || str_contains($lower, 'shift to');
-            $hasLocalKeyword = str_contains($lower, 'calamba')
-                || str_contains($lower, 'laguna')
-                || str_contains($lower, 'calabarzon')
-                || str_contains($lower, 'region iv-a');
-
-            if (! $hasSuspensionKeyword || ! $hasLocalKeyword) {
-                continue;
-            }
-
-            $publishedAt = null;
-            if ($pubDateRaw !== '') {
-                try {
-                    $publishedAt = Carbon::parse($pubDateRaw)->timezone('Asia/Manila');
-                } catch (Throwable) {
-                    $publishedAt = null;
-                }
-            }
-
-            if ($publishedAt !== null && $publishedAt->lessThan(now('Asia/Manila')->subDays(3))) {
-                continue;
-            }
-
-            $items[] = [
-                'title' => $rawTitle,
-                'source' => $source !== '' ? $source : 'Local News Feed',
-                'url' => str_starts_with($link, 'https://') ? $link : null,
-                'published_at' => $publishedAt?->toIso8601String(),
-                'published_human' => $publishedAt?->diffForHumans() ?? 'Recent',
-            ];
-
-            if (count($items) >= 3) {
-                break;
-            }
-        }
-
-        return [
-            'available' => true,
-            'detected' => count($items) > 0,
-            'items' => $items,
-        ];
-    }
-
     /**
      * @param  array<string, mixed>  $weather
      * @param  array<string, mixed>  $airQuality
      * @param  array<string, mixed>  $earthquakes
      * @param  array<string, mixed>  $suspensionNews
-     * @return list<array<string, string|null>>
+     * @return list<array<string, mixed>>
      */
     private function buildSuggestedAlerts(array $weather, array $airQuality, array $earthquakes, array $suspensionNews): array
     {
@@ -433,19 +649,25 @@ class CivicSafetyMonitor
 
         if (($suspensionNews['detected'] ?? false) === true && ! empty($suspensionNews['items'][0])) {
             $first = $suspensionNews['items'][0];
+            $excerpt = is_string($first['excerpt'] ?? null) && $first['excerpt'] !== ''
+                ? " {$first['excerpt']}"
+                : '';
             $suggestions[] = [
                 'key' => 'news_suspension',
-                'title' => 'Walang Pasok — Calamba / Laguna Class Suspension Alert',
+                'fingerprint_seed' => (string) ($first['url'] ?? $first['title']),
+                'title' => 'WALANG PASOK: Calamba / Laguna Class Suspension Alert',
                 'category' => 'class_suspension',
                 'severity' => 'danger',
                 'affected_scope' => 'All Affected Levels · Calamba City / Brgy. Kay-Anlog',
-                'source_label' => (string) ($first['source'] ?? 'Local News Feed'),
+                'source_label' => 'Auto-Detected · '.(string) ($first['source'] ?? 'Social / News Feed'),
                 'source_url' => is_string($first['url'] ?? null) ? $first['url'] : null,
+                'duration_hours' => 18,
                 'message' => sprintf(
-                    'Detected recent local suspension report: "%s". Parents and students in Barangay Kay-Anlog are advised to verify school announcements before commuting.',
+                    'Auto-detected local class suspension post: "%s".%s Parents and students in Barangay Kay-Anlog are advised to check school notices before commuting.',
                     $first['title'],
+                    $excerpt,
                 ),
-                'trigger_reason' => 'Auto-detected from Calamba / Laguna class suspension news feed.',
+                'trigger_reason' => 'Auto-detected from Calamba / Laguna social & news feeds.',
             ];
         }
 
@@ -461,8 +683,9 @@ class CivicSafetyMonitor
                     'category' => 'class_suspension',
                     'severity' => 'danger',
                     'affected_scope' => 'Students, Parents & Outdoor Workers · Brgy. Kay-Anlog',
-                    'source_label' => 'Open-Meteo / PAGASA Heat Index Threshold',
+                    'source_label' => 'Auto-Detected · PAGASA Heat Index Threshold',
                     'source_url' => null,
+                    'duration_hours' => 18,
                     'message' => sprintf(
                         'Heat index in Barangay Kay-Anlog is forecast to reach %.1f°C (PAGASA Danger level). Watch for school shift-to-modular announcements, stay hydrated, and limit midday outdoor exposure.',
                         $peakHeat,
@@ -471,15 +694,16 @@ class CivicSafetyMonitor
                 ];
             }
 
-            if ($rainMm >= 10.0 || $gusts >= 55.0) {
+            if ($rainMm >= 15.0 || $gusts >= 62.0) {
                 $suggestions[] = [
                     'key' => 'heavy_rain',
                     'title' => 'Heavy Rainfall & Wind Advisory in Barangay Kay-Anlog',
                     'category' => 'weather',
-                    'severity' => $rainMm >= 15.0 || $gusts >= 62.0 ? 'danger' : 'warning',
+                    'severity' => 'danger',
                     'affected_scope' => 'Low-lying Puroks & Commuters · Brgy. Kay-Anlog',
-                    'source_label' => 'Open-Meteo Live Weather Sensor',
+                    'source_label' => 'Auto-Detected · Live Weather Sensor',
                     'source_url' => null,
+                    'duration_hours' => 12,
                     'message' => sprintf(
                         'Live sensor recorded %.1f mm rainfall and %.1f km/h wind gusts in Barangay Kay-Anlog. Expect slippery roads and watch for possible class suspension updates.',
                         $rainMm,
@@ -497,8 +721,9 @@ class CivicSafetyMonitor
                 'category' => 'taal_vog',
                 'severity' => (string) $airQuality['level'],
                 'affected_scope' => 'All Residents (Especially Children & Seniors) · Brgy. Kay-Anlog',
-                'source_label' => 'Open-Meteo Air Quality Monitor',
+                'source_label' => 'Auto-Detected · Open-Meteo Air Quality Monitor',
                 'source_url' => null,
+                'duration_hours' => 12,
                 'message' => sprintf(
                     'Elevated air particulates detected in Kay-Anlog (US AQI %d, PM2.5 %.1f µg/m³, SO₂ %.1f µg/m³). %s',
                     (int) ($airQuality['us_aqi'] ?? 0),
@@ -514,12 +739,14 @@ class CivicSafetyMonitor
             $eq = $earthquakes['latest'];
             $suggestions[] = [
                 'key' => 'earthquake',
+                'fingerprint_seed' => (string) ($eq['url'] ?? ($eq['place'].':'.$eq['occurred_at'])),
                 'title' => sprintf('Earthquake Safety Check — M%.1f Detected Nearby', (float) $eq['magnitude']),
                 'category' => 'earthquake',
                 'severity' => (string) $earthquakes['level'],
                 'affected_scope' => 'All Households & Schools · Brgy. Kay-Anlog',
-                'source_label' => 'USGS Seismic Feed',
+                'source_label' => 'Auto-Detected · USGS Seismic Feed',
                 'source_url' => is_string($eq['url'] ?? null) ? $eq['url'] : null,
+                'duration_hours' => 12,
                 'message' => sprintf(
                     'A Magnitude %.1f earthquake was detected %s (%s). Inspect structures for cracks, stay alert for aftershocks, and contact Barangay Tanod for emergency assistance.',
                     (float) $eq['magnitude'],
@@ -609,6 +836,14 @@ class CivicSafetyMonitor
     {
         return [
             'live' => $live,
+            'auto_publish_enabled' => (bool) config('civic_safety.auto_publish', true),
+            'monitored_sources' => [
+                'Open-Meteo / wttr.in Weather',
+                'Open-Meteo Taal Vog AQ',
+                'USGS Earthquake Feed',
+                'Google News PH (Calamba/Laguna)',
+                'Bing News PH (#WalangPasok)',
+            ],
             'location' => (string) config('civic_safety.location_label', 'Barangay Kay-Anlog, Calamba City'),
             'latitude' => (float) config('civic_safety.latitude', 14.178),
             'longitude' => (float) config('civic_safety.longitude', 121.148),

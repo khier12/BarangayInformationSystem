@@ -36,6 +36,9 @@
                             <div class="advisory-alert-badges">
                                 <span class="advisory-pill advisory-pill--{{ $sev }}">{{ $advisory->severityLabel() }}</span>
                                 <span class="advisory-pill advisory-pill--neutral">{{ $advisory->categoryLabel() }}</span>
+                                @if ($advisory->is_auto_suggested)
+                                    <span class="advisory-pill advisory-pill--ok">Auto-Detected</span>
+                                @endif
                             </div>
                             <h3>{{ $advisory->title }}</h3>
                             <p>{{ $advisory->message }}</p>
@@ -64,7 +67,7 @@
                         <span class="civic-monitor-title-icon"><i data-lucide="shield-check" aria-hidden="true"></i></span>
                         <div>
                             <h2>Kay-Anlog Live Civic Safety Monitor</h2>
-                            <p>Real-time PAGASA heat index, Taal Vog air quality, USGS seismic feed &amp; Calamba class-suspension watch</p>
+                            <p>Real-time PAGASA heat index, Taal Vog air quality, USGS seismic feed &amp; automatic Calamba #WalangPasok social/news detection</p>
                         </div>
                     </div>
                     <div class="civic-monitor-status">
@@ -121,7 +124,7 @@
                             </span>
                         @else
                             <span class="civic-sensor-value">No suspension detected</span>
-                            <span class="civic-sensor-sub">Monitoring Calamba / Laguna class suspension advisories automatically.</span>
+                            <span class="civic-sensor-sub">Automatically scanning Calamba / Laguna social &amp; news feeds for #WalangPasok announcements.</span>
                         @endif
                     </div>
                 </div>

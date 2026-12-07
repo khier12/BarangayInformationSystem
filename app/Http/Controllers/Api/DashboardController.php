@@ -56,6 +56,7 @@ class DashboardController extends Controller
 
     public function civicSafety(CivicSafetyMonitor $monitor): JsonResponse
     {
+        $civicSafety = $monitor->snapshot();
         $advisories = BarangayAdvisory::query()
             ->active()
             ->latest('published_at')
@@ -66,7 +67,7 @@ class DashboardController extends Controller
             ->values();
 
         return response()->json([
-            'civic_safety' => $monitor->snapshot(),
+            'civic_safety' => $civicSafety,
             'advisories' => $advisories,
         ]);
     }
@@ -173,6 +174,7 @@ class DashboardController extends Controller
             ])
             ->values();
 
+        $civicSafety = $civicSafetyMonitor->snapshot();
         $activeAdvisories = BarangayAdvisory::query()
             ->active()
             ->latest('published_at')
@@ -202,7 +204,7 @@ class DashboardController extends Controller
             ],
             'officials' => $officials,
             'payment_providers' => $payments->availableProviders(),
-            'civic_safety' => $civicSafetyMonitor->snapshot(),
+            'civic_safety' => $civicSafety,
             'advisories' => $activeAdvisories,
         ]);
     }
