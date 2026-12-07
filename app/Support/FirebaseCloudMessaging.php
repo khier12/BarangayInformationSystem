@@ -232,7 +232,7 @@ class FirebaseCloudMessaging
     }
 
     /** @param  array{project_id: string, client_email: string, private_key: string}  $creds */
-    private function accessToken(array $creds): ?string
+    private function accessToken(#[\SensitiveParameter] array $creds): ?string
     {
         $cacheKey = self::ACCESS_TOKEN_CACHE_KEY.':'.hash('sha256', $creds['project_id'].'|'.$creds['client_email']);
         $cached = Cache::get($cacheKey);
@@ -277,7 +277,7 @@ class FirebaseCloudMessaging
         return $token;
     }
 
-    private function createJwtAssertion(string $clientEmail, string $privateKey): ?string
+    private function createJwtAssertion(string $clientEmail, #[\SensitiveParameter] string $privateKey): ?string
     {
         $now = time();
         $header = $this->base64UrlEncode((string) json_encode(['alg' => 'RS256', 'typ' => 'JWT']));

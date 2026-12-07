@@ -5,14 +5,14 @@
 class AppVersionConfig {
   const AppVersionConfig._();
 
-  static const String currentVersion = '1.0.8';
-  static const int currentBuild = 9;
+  static const String currentVersion = '1.0.9';
+  static const int currentBuild = 10;
 
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Refined UI/UX polish across all screens: tactile card press states, crisp status indicators, tabular numbers, 48dp touch targets, and password-manager autofill.',
-    'Fully automated #WalangPasok & emergency detection: verified social/news suspensions, PAGASA heat index, Taal Vog, and USGS earthquake alerts publish and email all residents automatically.',
+    'Real-Time Lock-Screen Push Notifications (FCM): receive instant phone alerts for auto-detected #WalangPasok, extreme heat, Taal Vog, earthquakes, certificate approvals, Maya/PayPal payment confirmations, and Online Sumbong updates.',
+    'Refined UI/UX polish across every screen: tactile card feedback, crisp status dots, tabular numerals, 48dp touch targets, and password-manager autofill.',
     'Pay certificate fees via Maya / QRPh, PayPal, or Cash with 5-second live status sync.',
   ];
 
