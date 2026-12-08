@@ -425,7 +425,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<IncidentReportModel> submitIncidentReport({
-    required String category,
+    String? category,
     required String location,
     required String description,
     required bool keepIdentityConfidential,

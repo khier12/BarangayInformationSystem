@@ -360,7 +360,7 @@ class ApiClient {
   }
 
   Future<IncidentReportModel> submitIncidentReport({
-    required String category,
+    String? category,
     required String location,
     required String description,
     required bool keepIdentityConfidential,
@@ -369,10 +369,13 @@ class ApiClient {
     try {
       final request = http.MultipartRequest('POST', _uri('/incidents'))
         ..headers['Accept'] = 'application/json'
-        ..fields['category'] = category
         ..fields['location'] = location.trim()
         ..fields['description'] = description.trim()
         ..fields['keep_identity_confidential'] = keepIdentityConfidential ? '1' : '0';
+
+      if (category != null && category.trim().isNotEmpty) {
+        request.fields['category'] = category.trim();
+      }
 
       if (_token != null && _token!.isNotEmpty) {
         request.headers['Authorization'] = 'Bearer $_token';

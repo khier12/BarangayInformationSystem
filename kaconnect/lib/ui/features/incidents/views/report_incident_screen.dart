@@ -2,7 +2,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../data/models/models.dart';
 import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
@@ -30,7 +29,6 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
   final _descriptionController = TextEditingController();
   final _picker = ImagePicker();
 
-  String _selectedCategory = 'noise_complaint';
   bool _confidential = false;
   XFile? _evidence;
   bool _submitting = false;
@@ -42,10 +40,6 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
     _locationController = TextEditingController(
       text: widget.controller.user?.resident?.address ?? '',
     );
-    final cats = widget.controller.dashboard?.incidentCategories ?? const <IncidentCategoryItem>[];
-    if (cats.isNotEmpty) {
-      _selectedCategory = cats.first.key;
-    }
   }
 
   @override
@@ -128,7 +122,6 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
 
     try {
       final report = await widget.controller.submitIncidentReport(
-        category: _selectedCategory,
         location: _locationController.text.trim(),
         description: _descriptionController.text.trim(),
         keepIdentityConfidential: _confidential,
@@ -169,13 +162,6 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
   @override
   Widget build(BuildContext context) {
     final dash = widget.controller.dashboard;
-    final categories = dash?.incidentCategories ??
-        const [
-          IncidentCategoryItem(key: 'noise_complaint', label: 'Noise', team: 'tanod', teamLabel: 'Barangay Tanod'),
-          IncidentCategoryItem(key: 'public_disturbance', label: 'Dispute', team: 'tanod', teamLabel: 'Barangay Tanod'),
-          IncidentCategoryItem(key: 'suspicious_activity', label: 'Safety', team: 'leadership', teamLabel: 'Leadership'),
-          IncidentCategoryItem(key: 'infrastructure', label: 'Streetlight', team: 'maintenance', teamLabel: 'Maintenance'),
-        ];
     final tanodPhone = dash?.tanodPhone ?? '(049) 545-8120';
 
     return Scaffold(
@@ -263,33 +249,6 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                 const SizedBox(height: 14),
               ],
 
-              const Text('Incident Category *', style: AppText.fieldLabel),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: categories.map((cat) {
-                  final selected = cat.key == _selectedCategory;
-                  return ChoiceChip(
-                    label: Text(cat.label),
-                    selected: selected,
-                    onSelected: (_) => setState(() => _selectedCategory = cat.key),
-                    selectedColor: AppColors.primary,
-                    backgroundColor: AppColors.surface,
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    labelStyle: AppText.captionBold.copyWith(
-                      color: selected ? AppColors.onDark : AppColors.muted,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    showCheckmark: false,
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 16),
-
               const Text('Location / Purok *', style: AppText.fieldLabel),
               const SizedBox(height: 6),
               TextFormField(
@@ -308,9 +267,10 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
               const SizedBox(height: 6),
               TextFormField(
                 controller: _descriptionController,
-                maxLines: 4,
+                maxLines: 5,
                 decoration: const InputDecoration(
-                  hintText: 'Describe the concern, time, and landmarks so Barangay Tanod can respond quickly...',
+                  hintText:
+                      'Tell us what happened, time, and nearby landmarks (e.g. loud videoke, busted streetlight, clogged drainage)...',
                 ),
                 validator: (v) {
                   if (v == null || v.trim().length < 10) {
@@ -319,7 +279,24 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(Icons.verified_outlined, size: 15, color: AppColors.primary),
+                  ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Category and responding team (Tanod, Maintenance, or Leadership) are assigned automatically from your report.',
+                      style: AppText.caption,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
 
               // Attach Photo Evidence Box with Camera/Gallery picker & Remove action
               Material(

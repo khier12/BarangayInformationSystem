@@ -598,6 +598,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Incident Category *'), findsNothing);
+    expect(
+      find.text('Category and responding team (Tanod, Maintenance, or Leadership) are assigned automatically from your report.'),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('Attach Photo Evidence (Optional)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Attach Photo Evidence (Optional)'));

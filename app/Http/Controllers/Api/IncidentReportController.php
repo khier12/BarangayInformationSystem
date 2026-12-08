@@ -63,10 +63,14 @@ class IncidentReportController extends Controller
         }
 
         try {
-            $report = DB::transaction(function () use ($request, $validated, $evidence, $evidencePath): IncidentReport {
+            $category = filled($validated['category'] ?? null)
+                ? (string) $validated['category']
+                : IncidentReport::inferCategory($validated['description'], $validated['location']);
+
+            $report = DB::transaction(function () use ($request, $validated, $category, $evidence, $evidencePath): IncidentReport {
                 $report = IncidentReport::create([
                     'resident_id' => $request->user()->resident_id,
-                    'category' => $validated['category'],
+                    'category' => $category,
                     'description' => $validated['description'],
                     'location' => $validated['location'],
                     'occurred_at' => filled($validated['occurred_at'] ?? null)
@@ -77,7 +81,7 @@ class IncidentReportController extends Controller
                     'evidence_original_name' => $evidence?->getClientOriginalName(),
                     'evidence_mime' => $evidence?->getMimeType(),
                     'status' => IncidentReport::STATUS_SUBMITTED,
-                    'suggested_team' => IncidentReport::CATEGORY_TEAMS[$validated['category']][1],
+                    'suggested_team' => IncidentReport::CATEGORY_TEAMS[$category][1],
                 ]);
 
                 $report->updates()->create([

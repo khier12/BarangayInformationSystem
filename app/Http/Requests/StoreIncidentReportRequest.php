@@ -27,7 +27,7 @@ class StoreIncidentReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'category' => ['required', Rule::in(array_keys(IncidentReport::CATEGORY_TEAMS))],
+            'category' => ['nullable', 'string', Rule::in(array_keys(IncidentReport::CATEGORY_TEAMS))],
             'description' => 'required|string|min:10|max:5000',
             'location' => 'required|string|max:255',
             'occurred_at' => [

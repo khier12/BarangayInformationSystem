@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Upgraded Home Screen (60-30-10): 1-tap Digital Resident ID QR in the hero header, sleeker 2×2 Quick Services with live request count badge, and 3-step labeled Active Request progress.',
-    'Smarter Recent Updates bell sheet: includes active #WalangPasok / Barangay Advisories at the top and opens Online Sumbong response timelines directly.',
-    'Refined Deep Forest Civic Safety & Advisories sheet with live PAGASA Heat Index & Taal Vog AQI scale gauges, clickable sources, and pinned 24/7 Barangay Tanod button.',
+    'Faster Online Sumbong (Auto-Categorized): removed the manual category picker — just describe what happened in Tagalog, Taglish, or English and the system automatically categorizes and routes your report to the right Barangay team.',
+    'Upgraded Home Screen (60-30-10): 1-tap Digital Resident ID QR in the hero header, sleeker 2×2 Quick Services with live request badge, and 3-step labeled Active Request progress.',
+    'Refined Civic Safety & Advisories sheet with live PAGASA Heat Index & Taal Vog AQI scale gauges, clickable sources, and pinned 24/7 Barangay Tanod button.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

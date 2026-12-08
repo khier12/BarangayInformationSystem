@@ -7,6 +7,7 @@ use App\Jobs\SendIncidentReportAlert;
 use App\Mail\IncidentReportAlert;
 use App\Models\Blotter;
 use App\Models\IncidentReport;
+use App\Models\MobileApiToken;
 use App\Models\Resident;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -66,7 +67,10 @@ class IncidentReportTest extends TestCase
         $occurredAt = now('Asia/Manila')->subHour()->format('Y-m-d\TH:i');
 
         $this->get(route('account'))->assertOk()->assertSee('Report an incident');
-        $this->get(route('account.incidents.create'))->assertOk()->assertSee('Garbage / Sanitation');
+        $this->get(route('account.incidents.create'))
+            ->assertOk()
+            ->assertDontSee('Choose the closest category')
+            ->assertSee('assigned automatically from your report');
         $this->post(route('account.incidents.store'), [
             'category' => 'noise_complaint',
             'description' => 'Loud music has continued near our house after midnight.',
@@ -375,5 +379,52 @@ class IncidentReportTest extends TestCase
         $this->assertSame(IncidentReport::STATUS_CLOSED, $quickReport->status);
         $this->assertSame($staff->id, $quickReport->assigned_to);
         $this->assertNotNull($quickReport->closed_at);
+    }
+
+    public function test_incident_reports_auto_categorize_bilingual_descriptions_without_manual_category(): void
+    {
+        Queue::fake();
+        config()->set('incident_reports.alerts.tanod.phone', null);
+        config()->set('incident_reports.alerts.tanod.email', null);
+        config()->set('incident_reports.alerts.maintenance.phone', null);
+        config()->set('incident_reports.alerts.maintenance.email', null);
+
+        // Unit verification across Tagalog, Taglish & English descriptions
+        $this->assertSame('noise_complaint', IncidentReport::inferCategory('Sobrang ingay ng videoke sa kanto alas-dose na ng gabi'));
+        $this->assertSame('infrastructure', IncidentReport::inferCategory('Pundido yung poste ng ilaw malapit sa basketball court'));
+        $this->assertSame('garbage_sanitation', IncidentReport::inferCategory('Tambak na basura sa baradong kanal at mabaho na'));
+        $this->assertSame('illegal_parking', IncidentReport::inferCategory('May nakaharang na nakaparada sa daan ng Purok 4'));
+        $this->assertSame('domestic_disturbance', IncidentReport::inferCategory('May away mag-asawa at binubugbog sa loob ng bahay'));
+        $this->assertSame('suspicious_activity', IncidentReport::inferCategory('May kahina-hinala na magnanakaw at akyat-bahay kagabi'));
+        $this->assertSame('public_disturbance', IncidentReport::inferCategory('May nag-aaway at rambol ng mga lasing sa kalsada'));
+        $this->assertSame('other', IncidentReport::inferCategory('May katanungan po kami tungkol sa schedule ng barangay'));
+
+        // End-to-end Web submission WITHOUT category field
+        $resident = Resident::factory()->create();
+        $user = User::factory()->resident()->create(['resident_id' => $resident->id]);
+
+        $this->actingAs($user)
+            ->post(route('account.incidents.store'), [
+                'location' => 'Purok 4, Ilang-Ilang St.',
+                'description' => 'Pundido na po yung poste ng ilaw sa kanto at madilim tuwing gabi.',
+            ])
+            ->assertRedirect();
+
+        $webReport = IncidentReport::query()->latest('id')->firstOrFail();
+        $this->assertSame('infrastructure', $webReport->category);
+        $this->assertSame('maintenance', $webReport->suggested_team);
+
+        // End-to-end Mobile API submission WITHOUT category field
+        $token = MobileApiToken::issueFor($user, 'Android AutoCat Test')['plainTextToken'];
+        $this->withToken($token)
+            ->postJson('/api/v1/incidents', [
+                'location' => 'Purok 2',
+                'description' => 'Sobrang lakas ng videoke at inuman dito hanggang madaling araw.',
+                'keep_identity_confidential' => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('incident.category', 'noise_complaint')
+            ->assertJsonPath('incident.category_label', 'Noise Complaint')
+            ->assertJsonPath('incident.suggested_team', 'tanod');
     }
 }

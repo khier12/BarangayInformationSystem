@@ -20,24 +20,14 @@
             @csrf
             <div class="resident-form-fields">
                 <div class="resident-field resident-field-wide">
-                    <x-form.label for="category" required>Category</x-form.label>
-                    <x-form.select name="category" required :aria-invalid="$errors->has('category') ? 'true' : 'false'" :aria-describedby="$errors->has('category') ? 'category-error' : null">
-                        <option value="">Choose the closest category</option>
-                        @foreach ($categories as $value => [$label, $team])
-                            <option value="{{ $value }}" @selected(old('category') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </x-form.select>
-                    <x-form.error id="category-error" :message="$errors->first('category')" />
-                </div>
-                <div class="resident-field resident-field-wide">
                     <x-form.label for="location" required>Location / purok / street</x-form.label>
                     <x-form.input name="location" :value="old('location')" required maxlength="255" placeholder="e.g. Purok 3, near the basketball court" :aria-invalid="$errors->has('location') ? 'true' : 'false'" :aria-describedby="$errors->has('location') ? 'location-error' : null" />
                     <x-form.error id="location-error" :message="$errors->first('location')" />
                 </div>
                 <div class="resident-field resident-field-wide">
                     <x-form.label for="description" required>What happened?</x-form.label>
-                    <x-form.textarea name="description" rows="6" required minlength="10" maxlength="5000" placeholder="Describe what you observed and any details that may help staff respond." :aria-invalid="$errors->has('description') ? 'true' : 'false'" :aria-describedby="$errors->has('description') ? 'description-error incident-description-help' : 'incident-description-help'">{{ old('description') }}</x-form.textarea>
-                    <p id="incident-description-help" class="incident-field-help">The duty team may receive this location and description by SMS or email. Avoid adding your name or contact number here.</p>
+                    <x-form.textarea name="description" rows="6" required minlength="10" maxlength="5000" placeholder="Describe what happened, time, and nearby landmarks (e.g. loud videoke, busted streetlight, clogged drainage)..." :aria-invalid="$errors->has('description') ? 'true' : 'false'" :aria-describedby="$errors->has('description') ? 'description-error incident-description-help' : 'incident-description-help'">{{ old('description') }}</x-form.textarea>
+                    <p id="incident-description-help" class="incident-field-help">Category and responding barangay team (Tanod, Maintenance, or Leadership) are assigned automatically from your report. Avoid adding your name or contact number here.</p>
                     <x-form.error id="description-error" :message="$errors->first('description')" />
                 </div>
             </div>
