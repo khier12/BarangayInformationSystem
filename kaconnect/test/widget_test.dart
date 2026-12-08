@@ -1170,4 +1170,178 @@ void main() {
     );
     expect(find.text('Call 24/7 Barangay Tanod ((049) 545-8120)'), findsOneWidget);
   });
+
+  testWidgets('Redesigned Civic Safety & Advisories Home cards and full sheet render cleanly on 360x800',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const user = UserModel(
+      id: 3,
+      name: 'Kiervin Dixon',
+      email: 'syntaxx.error404@gmail.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+      resident: ResidentModel(
+        id: 43,
+        residentCode: 'KA-2026-0043',
+        firstName: 'Kiervin',
+        lastName: 'Dixon',
+        fullName: 'Kiervin P. Dixon',
+        address: 'Purok 4, Barangay Kay-Anlog',
+        contactNumber: '09912197679',
+        isVoter: true,
+      ),
+    );
+
+    final safety = CivicSafetyModel.fromJson({
+      'live': true,
+      'location': 'Barangay Kay-Anlog, Calamba City',
+      'overall_level': 'danger',
+      'overall_label': 'High Alert — Action Recommended',
+      'weather': {
+        'available': true,
+        'level': 'danger',
+        'temperature_c': 36.2,
+        'heat_index_c': 43.1,
+        'peak_heat_index_c': 44.2,
+        'heat_category': 'Danger',
+        'heat_guidance': 'Avoid prolonged outdoor exposure between 11 AM and 3 PM.',
+        'condition_label': 'Partly Cloudy',
+        'rain_probability_pct': 20,
+        'rain_mm': 0.4,
+        'wind_gusts_kmh': 18.5,
+      },
+      'air_quality': {
+        'available': true,
+        'level': 'warning',
+        'us_aqi': 120,
+        'pm2_5': 42.0,
+        'pm10': 64.0,
+        'so2': 180.0,
+        'category': 'Sensitive Groups',
+        'guidance': 'Wear a well-fitting mask outdoors if volcanic haze is visible.',
+      },
+      'earthquakes': {
+        'available': true,
+        'level': 'ok',
+        'items': [
+          {
+            'magnitude': 4.2,
+            'place': '2 km W of Wawa, Philippines',
+            'distance_km': 32,
+            'occurred_human': '2 hours ago',
+            'url': 'https://earthquake.usgs.gov/earthquakes/eventpage/sample',
+          },
+        ],
+      },
+      'suspension_news': {
+        'detected': true,
+        'items': [
+          {
+            'title': 'WALANG PASOK: Calamba shifts to modular due to extreme heat',
+            'source': 'GMA News',
+            'published_human': '1 hour ago',
+            'url': 'https://www.gmanetwork.com/news/sample',
+          },
+        ],
+      },
+    });
+
+    final advisory = BarangayAdvisoryModel.fromJson({
+      'id': 9,
+      'title': 'WALANG PASOK: Extreme Heat Index in Calamba',
+      'category': 'class_suspension',
+      'category_label': 'Walang Pasok / Class Suspension',
+      'severity': 'danger',
+      'severity_label': 'Urgent Alert',
+      'message': 'All public and private schools in Calamba City shift to modular learning.',
+      'affected_scope': 'All Levels · Brgy. Kay-Anlog',
+      'source_label': 'Calamba City DRRMO',
+      'source_url': 'https://www.calambacity.gov.ph',
+      'is_auto_suggested': true,
+    });
+
+    final controller = _TestProfileController(
+      user,
+      fakeDashboard: DashboardData(
+        user: user,
+        totalResidents: 1200,
+        totalHouseholds: 350,
+        totalCertificates: 45,
+        requestCounts: const {'total': 0, 'pending': 0, 'awaiting_payment': 0, 'completed': 0, 'declined': 0},
+        incidentCounts: const {'total': 0, 'open': 0},
+        services: const [],
+        incidentCategories: const [],
+        recentRequests: const [],
+        recentIncidents: const [],
+        officials: const [],
+        tanodName: 'Barangay Tanod Outpost',
+        tanodPhone: '(049) 545-8120',
+        civicSafety: safety,
+        advisories: [advisory],
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: Scaffold(
+          body: HomeScreen(
+            controller: controller,
+            onNavigateTab: (_) {},
+            onOpenRequestDetail: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('WALANG PASOK: Extreme Heat Index in Calamba'), findsOneWidget);
+    expect(find.text('Inspect full advisory & live safety monitor'), findsOneWidget);
+
+    await tester.tap(find.text('Inspect full advisory & live safety monitor'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Civic Safety & Advisories'), findsOneWidget);
+    expect(find.text('HEAT INDEX'), findsOneWidget);
+    expect(find.text('TAAL VOG / AQI'), findsOneWidget);
+    expect(find.text('SEISMIC'), findsOneWidget);
+    expect(find.text('Official Advisories'), findsOneWidget);
+    expect(find.text('Open official source'), findsOneWidget);
+    expect(find.text('Call 24/7 Barangay Tanod ((049) 545-8120)'), findsOneWidget);
+
+    // Scroll smoothly through the entire sheet to verify every sensor card renders cleanly without overflow.
+    final sheetScrollable = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(
+      find.text('Weather & PAGASA Heat Index'),
+      180,
+      scrollable: sheetScrollable,
+    );
+    expect(find.text('Weather & PAGASA Heat Index'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Taal Vog & Air Quality'),
+      180,
+      scrollable: sheetScrollable,
+    );
+    expect(find.text('Taal Vog & Air Quality'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Nearby Seismic Monitor (USGS)'),
+      180,
+      scrollable: sheetScrollable,
+    );
+    expect(find.text('Nearby Seismic Monitor (USGS)'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Detected Walang Pasok News'),
+      180,
+      scrollable: sheetScrollable,
+    );
+    expect(find.text('Detected Walang Pasok News'), findsOneWidget);
+  });
 }
