@@ -2,6 +2,7 @@
     'safety' => [],
     'advisories' => collect(),
     'compact' => false,
+    'showSensors' => true,
 ])
 
 @php
@@ -12,7 +13,7 @@
     $overallLevel = (string) ($safety['overall_level'] ?? 'ok');
     $overallLabel = (string) ($safety['overall_label'] ?? 'Normal Civic Conditions');
     $hasAdvisories = $advisories instanceof \Illuminate\Support\Collection ? $advisories->isNotEmpty() : ! empty($advisories);
-    $hasLiveSensors = (bool) ($safety['live'] ?? false);
+    $hasLiveSensors = $showSensors && (bool) ($safety['live'] ?? false);
 @endphp
 
 @if ($hasAdvisories || $hasLiveSensors)
@@ -61,22 +62,30 @@
         @endif
 
         @if ($hasLiveSensors)
+            @php
+                $overallTone = $overallLevel === 'danger' ? 'danger' : ($overallLevel === 'warning' ? 'warning' : 'ok');
+                $weatherLevel = (string) ($weather['level'] ?? 'ok');
+                $airLevel = (string) ($air['level'] ?? 'ok');
+                $quakesLevel = (string) ($quakes['level'] ?? 'ok');
+                $newsDetected = (bool) ($news['detected'] ?? false);
+            @endphp
+
             <section class="civic-monitor-card" aria-label="Barangay Kay-Anlog live civic safety monitor">
                 <div class="civic-monitor-head">
                     <div class="civic-monitor-title">
                         <span class="civic-monitor-title-icon"><i data-lucide="shield-check" aria-hidden="true"></i></span>
                         <div>
                             <h2>Kay-Anlog Live Civic Safety Monitor</h2>
-                            <p>Real-time PAGASA heat index, Taal Vog air quality, USGS seismic feed &amp; automatic Calamba #WalangPasok social/news detection</p>
+                            <p>Live PAGASA heat index, Taal Vog air quality, USGS tremors &amp; Calamba #WalangPasok watch</p>
                         </div>
                     </div>
                     <div class="civic-monitor-status">
-                        <span class="advisory-pill advisory-pill--{{ $overallLevel === 'danger' ? 'danger' : ($overallLevel === 'warning' ? 'warning' : 'ok') }}">{{ $overallLabel }}</span>
+                        <span class="advisory-pill advisory-pill--{{ $overallTone }}">{{ $overallLabel }}</span>
                     </div>
                 </div>
 
                 <div class="civic-sensor-grid">
-                    <div class="civic-sensor-tile {{ in_array($weather['level'] ?? 'ok', ['warning', 'danger'], true) ? 'civic-sensor-tile--'.$weather['level'] : '' }}">
+                    <div class="civic-sensor-tile {{ in_array($weatherLevel, ['warning', 'danger'], true) ? 'civic-sensor-tile--'.$weatherLevel : '' }}">
                         <span class="civic-sensor-label"><span>Heat Index &amp; Weather</span><i data-lucide="thermometer" aria-hidden="true"></i></span>
                         @if ($weather['available'] ?? false)
                             <span class="civic-sensor-value">{{ number_format((float) $weather['heat_index_c'], 1) }}°C · {{ $weather['heat_category'] }}</span>
@@ -87,7 +96,7 @@
                         @endif
                     </div>
 
-                    <div class="civic-sensor-tile {{ in_array($air['level'] ?? 'ok', ['warning', 'danger'], true) ? 'civic-sensor-tile--'.$air['level'] : '' }}">
+                    <div class="civic-sensor-tile {{ in_array($airLevel, ['warning', 'danger'], true) ? 'civic-sensor-tile--'.$airLevel : '' }}">
                         <span class="civic-sensor-label"><span>Taal Vog &amp; Air Quality</span><i data-lucide="wind" aria-hidden="true"></i></span>
                         @if ($air['available'] ?? false)
                             <span class="civic-sensor-value">AQI {{ (int) $air['us_aqi'] }} · {{ $air['category'] }}</span>
@@ -98,7 +107,7 @@
                         @endif
                     </div>
 
-                    <div class="civic-sensor-tile {{ in_array($quakes['level'] ?? 'ok', ['warning', 'danger'], true) ? 'civic-sensor-tile--'.$quakes['level'] : '' }}">
+                    <div class="civic-sensor-tile {{ in_array($quakesLevel, ['warning', 'danger'], true) ? 'civic-sensor-tile--'.$quakesLevel : '' }}">
                         <span class="civic-sensor-label"><span>Seismic (USGS 180 km)</span><i data-lucide="activity" aria-hidden="true"></i></span>
                         @if (($quakes['available'] ?? false) && is_array($quakes['latest'] ?? null))
                             <span class="civic-sensor-value">M{{ number_format((float) $quakes['latest']['magnitude'], 1) }} · {{ $quakes['latest']['occurred_human'] }}</span>
@@ -112,9 +121,9 @@
                         @endif
                     </div>
 
-                    <div class="civic-sensor-tile {{ ($news['detected'] ?? false) ? 'civic-sensor-tile--warning' : '' }}">
+                    <div class="civic-sensor-tile {{ $newsDetected ? 'civic-sensor-tile--warning' : '' }}">
                         <span class="civic-sensor-label"><span>Walang Pasok Watch</span><i data-lucide="megaphone" aria-hidden="true"></i></span>
-                        @if (($news['detected'] ?? false) && ! empty($news['items'][0]))
+                        @if ($newsDetected && ! empty($news['items'][0]))
                             <span class="civic-sensor-value">Suspension report found</span>
                             <span class="civic-sensor-sub">
                                 {{ \Illuminate\Support\Str::limit($news['items'][0]['title'], 78) }}
@@ -124,7 +133,7 @@
                             </span>
                         @else
                             <span class="civic-sensor-value">No suspension detected</span>
-                            <span class="civic-sensor-sub">Automatically scanning Calamba / Laguna social &amp; news feeds for #WalangPasok announcements.</span>
+                            <span class="civic-sensor-sub">Monitoring Calamba &amp; Laguna official feeds for #WalangPasok updates.</span>
                         @endif
                     </div>
                 </div>

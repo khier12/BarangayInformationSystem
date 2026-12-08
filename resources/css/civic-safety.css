@@ -32,13 +32,14 @@
 .advisory-alert-meta a { color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
 
 .civic-monitor-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 1.2rem 1.35rem; box-shadow: var(--shadow-card); }
-.civic-monitor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
-.civic-monitor-title { display: flex; align-items: center; gap: .65rem; }
+.civic-monitor-head { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+.civic-monitor-title { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.civic-monitor-title > div { min-width: 0; }
 .civic-monitor-title-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .65rem; background: var(--surface-soft); border: 1px solid var(--line); color: var(--accent); flex-shrink: 0; }
 .civic-monitor-title-icon svg { width: 1.1rem; height: 1.1rem; }
 .civic-monitor-title h2 { margin: 0; font-size: .96rem; font-weight: 750; color: var(--ink); line-height: 1.25; }
 .civic-monitor-title p { margin: .15rem 0 0; font-size: .76rem; color: var(--muted); }
-.civic-monitor-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.civic-monitor-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; flex-shrink: 0; }
 
 .civic-sensor-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-top: .95rem; }
 .civic-sensor-tile { display: flex; flex-direction: column; gap: .3rem; padding: .85rem .95rem; border-radius: .75rem; background: var(--canvas); border: 1px solid var(--line); min-width: 0; }
@@ -60,6 +61,9 @@
 
 @media (max-width: 1080px) {
     .civic-sensor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+    .civic-monitor-head { flex-wrap: wrap; }
 }
 @media (max-width: 600px) {
     .civic-sensor-grid { grid-template-columns: 1fr; }

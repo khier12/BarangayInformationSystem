@@ -4,8 +4,29 @@
 
 @section('content')
     <header class="resident-welcome">
-        <div><span class="resident-kicker resident-kicker-dark">YOUR BARANGAY, CONNECTED</span><h1>Hello, {{ $user->name }}</h1><p>Request a service, follow its progress, and hear back from barangay staff.</p></div>
-        <span class="resident-account-state"><i data-lucide="{{ $user->role === 'staff' ? 'user-round' : ($user->resident_id === null ? 'info' : 'badge-check') }}" aria-hidden="true"></i>{{ $user->role === 'staff' ? 'Staff account' : ($user->resident_id === null ? 'Verification needed' : 'Verified resident') }}</span>
+        <div class="resident-welcome-copy">
+            <div class="resident-welcome-meta">
+                <span class="resident-kicker resident-kicker-dark">YOUR BARANGAY, CONNECTED</span>
+                <span class="resident-account-state {{ $user->role === 'resident' && $user->resident_id === null ? 'resident-account-state--warn' : '' }}">
+                    <i data-lucide="{{ $user->role === 'staff' ? 'user-round' : ($user->resident_id === null ? 'info' : 'badge-check') }}" aria-hidden="true"></i>
+                    {{ $user->role === 'staff' ? 'Staff account' : ($user->resident_id === null ? 'Verification needed' : 'Verified resident') }}
+                </span>
+            </div>
+            <h1>Hello, {{ $user->name }}</h1>
+            <p>Request barangay documents, follow your active requests, and stay informed with official updates.</p>
+        </div>
+        @if ($user->role === 'resident' && $user->resident_id !== null)
+            <div class="resident-welcome-actions">
+                <a href="{{ route('account.requests.certificate.create') }}" class="resident-button resident-button-primary">
+                    <i data-lucide="file-plus" aria-hidden="true"></i>
+                    <span>Request a document</span>
+                </a>
+                <a href="{{ route('account.incidents.create') }}" class="resident-button resident-button-outline">
+                    <i data-lucide="message-square-warning" aria-hidden="true"></i>
+                    <span>Report an incident</span>
+                </a>
+            </div>
+        @endif
     </header>
 
     @if ($user->role === 'staff')
@@ -38,7 +59,7 @@
             </aside>
         </div>
     @else
-        <x-civic-safety-banner :safety="$civicSafety ?? []" :advisories="$activeAdvisories ?? collect()" :compact="true" />
+        <x-civic-safety-banner :advisories="$activeAdvisories ?? collect()" :compact="true" :show-sensors="false" />
         <div data-live-target="resident-dashboard"
             data-live-refresh="{{ route('account.live-status', ['scope' => 'dashboard']) }}"
             data-live-signature="{{ \App\Support\LiveSignatures::residentDashboard($user->resident_id) }}">
