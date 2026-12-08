@@ -500,10 +500,9 @@ class _NeutralMetaPill extends StatelessWidget {
 
 /// Opens the 60-30-10 Civic Safety, Official Advisories & `#WalangPasok` sheet.
 ///
-/// Uses a calm white modal header matching other Kay-Anlog Connect sheets, clean
-/// neutral off-white canvas + crisp white cards (60%), Deep Forest ink & structure (30%),
-/// visual PAGASA Heat Index & US AQI scale bars, clickable official sources, and a
-/// pinned 24/7 Barangay Tanod call bar (10% primary accent).
+/// Features a refined Deep Forest (30%) modal header, clean neutral off-white
+/// canvas + crisp white cards (60%), visual PAGASA Heat Index & US AQI scale bars,
+/// clickable official sources, and a pinned 24/7 Barangay Tanod call bar (10% accent).
 void showCivicSafetyAlertSheet(
   BuildContext context,
   AppController controller, {
@@ -586,7 +585,7 @@ class _CivicSafetyAlertSheetState extends State<_CivicSafetyAlertSheet> {
               color: AppColors.canvas,
               child: Column(
                 children: [
-                  // Clean minimal neutral modal header matching the rest of the app
+                  // Refined Deep Forest modal header (30% structural brand anchor, toned down)
                   _SheetHeader(
                     safety: safety,
                     refreshing: _refreshing,
@@ -700,45 +699,53 @@ class _SheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final overallLevel = safety?.overallLevel ?? 'ok';
+    final statusDotColor = switch (overallLevel.toLowerCase()) {
+      'danger' => const Color(0xFFF87171),
+      'warning' => const Color(0xFFFBBF24),
+      'info' => const Color(0xFF93C5FD),
+      _ => const Color(0xFF6EE7B7),
+    };
+
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 10, 16, 14),
+      color: AppColors.deepForest,
+      padding: const EdgeInsets.fromLTRB(20, 10, 12, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Center(
             child: Container(
-              width: 38,
+              width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.borderStrong,
+                color: AppColors.onDark.withValues(alpha: 0.24),
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
           ),
           const SizedBox(height: 12),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Civic Safety & Advisories', style: AppText.appBar),
-                    const SizedBox(height: 2),
+                    Text(
+                      'Civic Safety & Advisories',
+                      style: AppText.appBar.copyWith(color: AppColors.onDark),
+                    ),
+                    const SizedBox(height: 3),
                     Text(
                       safety?.location ?? 'Barangay Kay-Anlog, Calamba City',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.caption,
+                      style: AppText.caption.copyWith(color: AppColors.onDarkSubtle),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               _HeaderIconButton(
                 tooltip: 'Refresh safety telemetry',
                 onTap: onRefresh,
@@ -748,33 +755,61 @@ class _SheetHeader extends StatelessWidget {
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.primary,
+                          color: AppColors.onDark,
                         ),
                       )
-                    : const Icon(Icons.refresh_rounded, color: AppColors.ink, size: 19),
+                    : const Icon(Icons.refresh_rounded, color: AppColors.onDarkSubtle, size: 20),
               ),
-              const SizedBox(width: 6),
               _HeaderIconButton(
                 tooltip: 'Close',
                 onTap: onClose,
-                child: const Icon(Icons.close_rounded, color: AppColors.ink, size: 19),
+                child: const Icon(Icons.close_rounded, color: AppColors.onDarkSubtle, size: 20),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Wrap(
-            spacing: 8,
+            spacing: 10,
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              StatusBadge(
-                label: safety?.overallLabel ?? 'Live Monitor',
-                tone: toneForSafetyLevel(safety?.overallLevel ?? 'ok'),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.forest,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.onDark.withValues(alpha: 0.14)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: statusDotColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Text(
+                        safety?.overallLabel ?? 'Live Monitor',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.badge.copyWith(
+                          color: AppColors.onDark,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               Text(
                 _formatRelativeTimestamp(safety?.updatedAt),
                 style: AppText.badge.copyWith(
-                  color: AppColors.hint,
+                  color: AppColors.onDarkMuted,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -803,10 +838,10 @@ class _HeaderIconButton extends StatelessWidget {
       button: true,
       label: tooltip,
       child: Material(
-        color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(11),
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(11),
           onTap: onTap,
           child: SizedBox(width: 40, height: 40, child: Center(child: child)),
         ),
