@@ -18,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class StaffServiceRequestController extends Controller
@@ -255,6 +256,8 @@ class StaffServiceRequestController extends Controller
 
     public function review(ReviewServiceRequest $request, ServiceRequest $serviceRequest): RedirectResponse
     {
+        Gate::authorize('review', $serviceRequest);
+
         $validated = $request->validated();
         $outcome = DB::transaction(function () use ($request, $serviceRequest, $validated): string {
             $lockedRequest = ServiceRequest::query()

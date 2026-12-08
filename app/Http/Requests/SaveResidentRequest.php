@@ -12,7 +12,7 @@ class SaveResidentRequest extends FormRequest
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|array<int, string>>
      */
     public function rules(): array
     {
@@ -27,6 +27,8 @@ class SaveResidentRequest extends FormRequest
             'address' => 'required|string|max:255',
             'contact_number' => 'nullable|string|max:50',
             'is_voter' => 'sometimes|boolean',
+            'sector_ids' => ['nullable', 'array'],
+            'sector_ids.*' => ['integer', 'exists:sectors,id'],
         ];
     }
 }

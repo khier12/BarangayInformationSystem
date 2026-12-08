@@ -8,6 +8,7 @@ use App\Models\IncidentReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -55,15 +56,18 @@ class StaffIncidentReportController extends Controller
 
     public function show(Request $request, IncidentReport $incidentReport): View
     {
+        Gate::authorize('view', $incidentReport);
+
         $incidentReport->load(['resident', 'assignee', 'updates.user']);
-        $canViewIdentity = ! $incidentReport->keep_identity_confidential
-            || $incidentReport->assigned_to === $request->user()->id;
+        $canViewIdentity = Gate::allows('viewIdentity', $incidentReport);
 
         return view('incident-reports.staff.show', compact('incidentReport', 'canViewIdentity'));
     }
 
     public function update(UpdateIncidentReportRequest $request, IncidentReport $incidentReport): RedirectResponse
     {
+        Gate::authorize('update', $incidentReport);
+
         $validated = $request->validated();
         $updated = DB::transaction(function () use ($request, $incidentReport, $validated): bool {
             $report = IncidentReport::query()->lockForUpdate()->findOrFail($incidentReport->id);

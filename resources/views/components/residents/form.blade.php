@@ -1,4 +1,4 @@
-@props(['resident' => null, 'households' => [], 'modal' => false, 'returnToProfile' => false])
+@props(['resident' => null, 'households' => [], 'sectors' => [], 'modal' => false, 'returnToProfile' => false])
 
 @php
     $editing = $resident !== null;
@@ -7,11 +7,18 @@
     $value = fn (string $field, mixed $default = null): mixed => $useOld ? old($field, $default) : $default;
     $error = fn (string $field): ?string => $useOld ? $errors->first($field) : null;
     $fieldId = fn (string $field): string => $modal ? str_replace('.', '-', $formContext).'-'.$field : $field;
+    $defaultSectorIds = $resident?->relationLoaded('sectors')
+        ? $resident->sectors->pluck('id')->map(fn ($id): string => (string) $id)->all()
+        : ($resident ? $resident->sectors()->pluck('sectors.id')->map(fn ($id): string => (string) $id)->all() : []);
+    $selectedSectorIds = collect($value('sector_ids', $defaultSectorIds))
+        ->map(fn ($id): string => (string) $id)
+        ->all();
 @endphp
 
 <form method="POST" action="{{ $editing ? route('residents.update', [$resident]) : route('residents.store') }}">
     @csrf
     @if ($editing) @method('PUT') @endif
+    <input type="hidden" name="_sync_sectors" value="1">
     @if ($modal) <input type="hidden" name="_record_form" value="{{ $formContext }}"> @endif
     @if ($editing && $returnToProfile) <input type="hidden" name="_return_to" value="residents.show"> @endif
 
@@ -96,6 +103,27 @@
         </label>
         <x-form.error :message="$error('is_voter')" :id="$fieldId('is_voter').'-error'" />
     </div>
+
+    @if (count($sectors) > 0)
+        <div class="record-voter-field" style="margin-top: 12px;">
+            <x-form.label :for="$fieldId('sectors')">Barangay Sectors (Optional)</x-form.label>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 6px;">
+                @foreach ($sectors as $sector)
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 13px;">
+                        <input
+                            type="checkbox"
+                            name="sector_ids[]"
+                            value="{{ $sector->id }}"
+                            id="{{ $fieldId('sector_'.$sector->id) }}"
+                            @checked(in_array((string) $sector->id, $selectedSectorIds, true))
+                        >
+                        <span>{{ $sector->name }}</span>
+                    </label>
+                @endforeach
+            </div>
+            <x-form.error :message="$error('sector_ids')" :id="$fieldId('sector_ids').'-error'" />
+        </div>
+    @endif
 
     @if ($modal)
         </div>

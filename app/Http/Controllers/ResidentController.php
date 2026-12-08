@@ -6,9 +6,11 @@ use App\Http\RegistrationCodeSms;
 use App\Http\Requests\SaveResidentRequest;
 use App\Models\Household;
 use App\Models\Resident;
+use App\Models\Sector;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class ResidentController extends Controller
@@ -18,13 +20,16 @@ class ResidentController extends Controller
      */
     public function index(Request $request): View
     {
+        Gate::authorize('viewAny', Resident::class);
+
         $filters = $request->validate([
             'search' => 'nullable|string|max:255',
             'gender' => 'nullable|in:Male,Female',
             'is_voter' => 'nullable|in:0,1',
+            'sector' => 'nullable|string|exists:sectors,slug',
         ]);
 
-        $query = Resident::with('household');
+        $query = Resident::with(['household', 'sectors']);
 
         if ($request->filled('search')) {
             $terms = preg_split('/\s+/', trim($filters['search']));
@@ -48,20 +53,28 @@ class ResidentController extends Controller
             $query->where('is_voter', $filters['is_voter'] === '1');
         }
 
+        if (! empty($filters['sector'])) {
+            $query->inSector($filters['sector']);
+        }
+
         $residents = $query->latest()->paginate(10)->withQueryString();
         $households = Household::orderBy('household_number')->get();
+        $sectors = Sector::orderBy('name')->get();
 
-        return view('residents.index', compact('residents', 'households'));
+        return view('residents.index', compact('residents', 'households', 'sectors'));
     }
 
     /**
      * Show the form for creating a new resident.
      */
-    public function create()
+    public function create(): View
     {
-        $households = Household::orderBy('household_number')->get();
+        Gate::authorize('create', Resident::class);
 
-        return view('residents.create', compact('households'));
+        $households = Household::orderBy('household_number')->get();
+        $sectors = Sector::orderBy('name')->get();
+
+        return view('residents.create', compact('households', 'sectors'));
     }
 
     /**
@@ -69,11 +82,21 @@ class ResidentController extends Controller
      */
     public function store(SaveResidentRequest $request): RedirectResponse
     {
+        Gate::authorize('create', Resident::class);
+
         $validated = $request->validated();
+        $sectorIds = $validated['sector_ids'] ?? [];
+        unset($validated['sector_ids']);
 
         $validated['is_voter'] = $request->boolean('is_voter');
 
-        Resident::create($validated);
+        $resident = Resident::create($validated);
+
+        if ($sectorIds !== []) {
+            $resident->sectors()->sync(
+                collect($sectorIds)->mapWithKeys(fn (int|string $id): array => [(int) $id => ['assigned_at' => now()]])->all(),
+            );
+        }
 
         return redirect()->route('residents.index')
             ->with('success', 'Resident registered successfully!');
@@ -84,11 +107,14 @@ class ResidentController extends Controller
      */
     public function show(Resident $resident, RegistrationCodeSms $sms): View
     {
-        $resident->load(['household', 'certificates', 'user']);
+        Gate::authorize('view', $resident);
+
+        $resident->load(['household', 'certificates', 'user', 'sectors']);
 
         return view('residents.show', [
             'resident' => $resident,
             'households' => Household::orderBy('household_number')->get(),
+            'sectors' => Sector::orderBy('name')->get(),
             'registrationPhoneNumber' => $sms->normalizePhoneNumber($resident->contact_number),
             'registrationSmsConfigured' => $sms->isConfigured(),
         ]);
@@ -97,11 +123,15 @@ class ResidentController extends Controller
     /**
      * Show the form for editing the specified resident.
      */
-    public function edit(Resident $resident)
+    public function edit(Resident $resident): View
     {
-        $households = Household::orderBy('household_number')->get();
+        Gate::authorize('update', $resident);
 
-        return view('residents.edit', compact('resident', 'households'));
+        $resident->load('sectors');
+        $households = Household::orderBy('household_number')->get();
+        $sectors = Sector::orderBy('name')->get();
+
+        return view('residents.edit', compact('resident', 'households', 'sectors'));
     }
 
     /**
@@ -109,11 +139,22 @@ class ResidentController extends Controller
      */
     public function update(SaveResidentRequest $request, Resident $resident): RedirectResponse
     {
+        Gate::authorize('update', $resident);
+
         $validated = $request->validated();
+        $shouldSyncSectors = $request->has('sector_ids') || $request->boolean('_sync_sectors');
+        $sectorIds = $validated['sector_ids'] ?? [];
+        unset($validated['sector_ids']);
 
         $validated['is_voter'] = $request->boolean('is_voter');
 
         $resident->update($validated);
+
+        if ($shouldSyncSectors) {
+            $resident->sectors()->sync(
+                collect($sectorIds)->mapWithKeys(fn (int|string $id): array => [(int) $id => ['assigned_at' => now()]])->all(),
+            );
+        }
 
         if ($request->input('_return_to') === 'residents.show') {
             return redirect()->route('residents.show', $resident)
@@ -129,6 +170,8 @@ class ResidentController extends Controller
      */
     public function destroy(Resident $resident): RedirectResponse
     {
+        Gate::authorize('delete', $resident);
+
         if ($resident->user()->exists() || $resident->serviceRequests()->exists()) {
             return redirect()->route('residents.show', $resident)
                 ->with('warning', 'This resident has a linked account or request and cannot be deleted.');

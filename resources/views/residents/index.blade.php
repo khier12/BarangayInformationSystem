@@ -13,7 +13,9 @@
 @section('content')
     <x-workspace.page-header title="Resident Registry" description="Manage community residents, demographics, and voter registration records." icon="users-round">
         <x-slot:actions>
-            <a href="{{ route('residents.create') }}" class="button button-primary" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="resident-create-dialog"><i data-lucide="user-plus" aria-hidden="true"></i> Register resident</a>
+            @can('create', \App\Models\Resident::class)
+                <a href="{{ route('residents.create') }}" class="button button-primary" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="resident-create-dialog"><i data-lucide="user-plus" aria-hidden="true"></i> Register resident</a>
+            @endcan
         </x-slot:actions>
     </x-workspace.page-header>
 
@@ -37,11 +39,20 @@
                 <option value="0" {{ request('is_voter') === '0' ? 'selected' : '' }}>Non-Voters</option>
             </select>
 
+            @if ($sectors->isNotEmpty())
+                <select name="sector" class="search-select" aria-label="Filter by sector">
+                    <option value="">All Sectors</option>
+                    @foreach ($sectors as $sectorOption)
+                        <option value="{{ $sectorOption->slug }}" {{ request('sector') === $sectorOption->slug ? 'selected' : '' }}>{{ $sectorOption->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+
             <button type="submit" class="search-button-primary">
                 <i data-lucide="search" aria-hidden="true"></i>
                 <span>Filter</span>
             </button>
-            @if(request('search') || request('gender') || request('is_voter') !== null)
+            @if(request('search') || request('gender') || request('is_voter') !== null || request('sector'))
                 <a href="{{ route('residents.index') }}" class="search-button-reset">
                     <i data-lucide="rotate-ccw" aria-hidden="true"></i>
                     <span>Reset</span>
@@ -76,6 +87,13 @@
                                     <i data-lucide="phone" aria-hidden="true"></i> {{ $resident->contact_number }}
                                 </div>
                             @endif
+                            @if ($resident->sectors->isNotEmpty())
+                                <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
+                                    @foreach ($resident->sectors as $sector)
+                                        <x-record-tag tone="muted">{{ $sector->name }}</x-record-tag>
+                                    @endforeach
+                                </div>
+                            @endif
                         </td>
                         <td>
                             @if($resident->household)
@@ -108,16 +126,20 @@
                         </td>
                         <td class="table-cell-right">
                             <div class="table-row-actions">
-                                <a href="{{ route('residents.edit', [$resident]) }}" class="table-btn" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="resident-edit-dialog-{{ $resident->getKey() }}">
-                                    Edit
-                                </a>
-                                <form method="POST" action="{{ route('residents.destroy', [$resident]) }}" onsubmit="return confirm('Are you sure you want to delete this resident record?');" data-confirm-title="Delete resident?" data-confirm-message="Delete the resident record for {{ $resident->full_name }}?" data-confirm-label="Delete resident">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="record-delete">
-                                        Delete
-                                    </button>
-                                </form>
+                                @can('update', $resident)
+                                    <a href="{{ route('residents.edit', [$resident]) }}" class="table-btn" data-record-dialog-trigger aria-haspopup="dialog" aria-controls="resident-edit-dialog-{{ $resident->getKey() }}">
+                                        Edit
+                                    </a>
+                                @endcan
+                                @can('delete', $resident)
+                                    <form method="POST" action="{{ route('residents.destroy', [$resident]) }}" onsubmit="return confirm('Are you sure you want to delete this resident record?');" data-confirm-title="Delete resident?" data-confirm-message="Delete the resident record for {{ $resident->full_name }}?" data-confirm-label="Delete resident">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="record-delete">
+                                            Delete
+                                        </button>
+                                    </form>
+                                @endcan
                             </div>
                         </td>
                     </tr>
@@ -137,12 +159,12 @@
     </div>
 
     <x-record-dialog id="resident-create-dialog" title="Register resident" icon="users-round" :wide="true" :open-on-load="$errors->any() && old('_record_form') === 'residents.create'">
-        <x-residents.form :households="$households" :modal="true" />
+        <x-residents.form :households="$households" :sectors="$sectors" :modal="true" />
     </x-record-dialog>
 
     @foreach ($residents as $resident)
         <x-record-dialog :id="'resident-edit-dialog-'.$resident->getKey()" title="Edit resident" :description="'Update the details for '.$resident->full_name.'.'" icon="users-round" :wide="true" :open-on-load="$errors->any() && old('_record_form') === 'residents.edit.'.$resident->getKey()">
-            <x-residents.form :resident="$resident" :households="$households" :modal="true" />
+            <x-residents.form :resident="$resident" :households="$households" :sectors="$sectors" :modal="true" />
         </x-record-dialog>
     @endforeach
 @endsection

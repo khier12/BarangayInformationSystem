@@ -4,9 +4,16 @@ namespace App\Providers;
 
 use App\Http\ProjectChatbot;
 use App\Mail\Transports\BrevoTransport;
+use App\Models\IncidentReport;
+use App\Models\Resident;
+use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Policies\IncidentReportPolicy;
+use App\Policies\ResidentPolicy;
+use App\Policies\ServiceRequestPolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -31,6 +38,17 @@ class AppServiceProvider extends ServiceProvider
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+
+        Gate::policy(Resident::class, ResidentPolicy::class);
+        Gate::policy(ServiceRequest::class, ServiceRequestPolicy::class);
+        Gate::policy(IncidentReport::class, IncidentReportPolicy::class);
+
+        Gate::define('access-staff-workspace', fn (User $user): bool => $user->role === 'staff');
+        Gate::define('manage-barangay-records', fn (User $user): bool => $user->role === 'staff');
+        Gate::define(
+            'access-resident-portal',
+            fn (User $user): bool => $user->role === 'resident' && $user->resident_id !== null,
+        );
 
         Mail::extend('brevo', function (array $config = []): BrevoTransport {
             return new BrevoTransport(

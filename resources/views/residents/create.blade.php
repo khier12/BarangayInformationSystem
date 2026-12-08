@@ -12,6 +12,6 @@
 @section('content')
     <x-workspace.page-header title="Register new resident" description="Add a community resident to the barangay registry." icon="user-plus" />
     <div class="record-form-page-card">
-        <x-residents.form :households="$households" />
+        <x-residents.form :households="$households" :sectors="$sectors" />
     </div>
 @endsection

@@ -20,17 +20,21 @@
                 <span class="brand-name">Barangay<br> Kay-Anlog<span>INFORMATION SYSTEM</span></span>
             </a>
             <nav class="workspace-nav" aria-label="Main workspace">
-                <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="layout-dashboard">Overview</x-nav-link>
-                <span class="nav-group-label">BARANGAY RECORDS</span>
-                <x-nav-link :href="route('residents.index')" :active="request()->routeIs('residents.*')" icon="users-round">Residents</x-nav-link>
-                <x-nav-link :href="route('households.index')" :active="request()->routeIs('households.*')" icon="house">Households</x-nav-link>
-                <x-nav-link :href="route('officials.index')" :active="request()->routeIs('officials.*')" icon="badge-check">Officials</x-nav-link>
-                <span class="nav-group-label">REQUESTS &amp; DOCUMENTS</span>
-                <x-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')" icon="inbox">Resident requests</x-nav-link>
-                <x-nav-link :href="route('certificates.index')" :active="request()->routeIs('certificates.*')" icon="files">Certificates</x-nav-link>
-                <span class="nav-group-label">CASE MANAGEMENT</span>
-                <x-nav-link :href="route('incident-reports.index')" :active="request()->routeIs('incident-reports.*')" icon="message-square-warning">Incident reports</x-nav-link>
-                <x-nav-link :href="route('blotters.index')" :active="request()->routeIs('blotters.*')" icon="notebook-pen">Blotter records</x-nav-link>
+                @can('access-staff-workspace')
+                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="layout-dashboard">Overview</x-nav-link>
+                @endcan
+                @can('manage-barangay-records')
+                    <span class="nav-group-label">BARANGAY RECORDS</span>
+                    <x-nav-link :href="route('residents.index')" :active="request()->routeIs('residents.*')" icon="users-round">Residents</x-nav-link>
+                    <x-nav-link :href="route('households.index')" :active="request()->routeIs('households.*')" icon="house">Households</x-nav-link>
+                    <x-nav-link :href="route('officials.index')" :active="request()->routeIs('officials.*')" icon="badge-check">Officials</x-nav-link>
+                    <span class="nav-group-label">REQUESTS &amp; DOCUMENTS</span>
+                    <x-nav-link :href="route('service-requests.index')" :active="request()->routeIs('service-requests.*')" icon="inbox">Resident requests</x-nav-link>
+                    <x-nav-link :href="route('certificates.index')" :active="request()->routeIs('certificates.*')" icon="files">Certificates</x-nav-link>
+                    <span class="nav-group-label">CASE MANAGEMENT</span>
+                    <x-nav-link :href="route('incident-reports.index')" :active="request()->routeIs('incident-reports.*')" icon="message-square-warning">Incident reports</x-nav-link>
+                    <x-nav-link :href="route('blotters.index')" :active="request()->routeIs('blotters.*')" icon="notebook-pen">Blotter records</x-nav-link>
+                @endcan
             </nav>
             <div class="sidebar-bottom">
                 <a href="{{ route('home') }}" class="public-site-link" target="_blank" title="View Public Portal">

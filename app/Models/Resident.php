@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -77,6 +79,25 @@ class Resident extends Model
     public function certificates()
     {
         return $this->hasMany(Certificate::class);
+    }
+
+    public function sectors(): BelongsToMany
+    {
+        return $this->belongsToMany(Sector::class, 'resident_sector')
+            ->withPivot('assigned_at')
+            ->withTimestamps();
+    }
+
+    public function scopeInSector(Builder $query, string $slug): Builder
+    {
+        return $query->whereHas('sectors', function (Builder $sectorQuery) use ($slug): void {
+            $sectorQuery->where('slug', $slug);
+        });
+    }
+
+    public function scopeRegisteredVoters(Builder $query): Builder
+    {
+        return $query->where('is_voter', true);
     }
 
     public function getFullNameAttribute(): string

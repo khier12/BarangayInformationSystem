@@ -12,6 +12,6 @@
 @section('content')
     <x-workspace.page-header :title="'Edit resident: '.$resident->full_name" description="Update personal details, address, or voter status." icon="pencil" />
     <div class="record-form-page-card">
-        <x-residents.form :resident="$resident" :households="$households" />
+        <x-residents.form :resident="$resident" :households="$households" :sectors="$sectors" />
     </div>
 @endsection

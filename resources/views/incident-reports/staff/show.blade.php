@@ -39,6 +39,7 @@
                 <section class="staff-request-detail-card incident-action-card" aria-labelledby="staff-incident-action-title">
                 <div class="staff-request-card-heading"><span class="staff-request-card-icon"><i data-lucide="badge-check" aria-hidden="true"></i></span><div><h2 id="staff-incident-action-title">Handle this report</h2><p>Every status change is shared with the resident.</p></div></div>
                 @if ($incidentReport->status === 'Submitted')
+                    @can('update', $incidentReport)
                     <form method="POST" action="{{ route('incident-reports.update', $incidentReport) }}" class="incident-action-form">
                         @csrf
                         <p class="incident-action-help">Suggested team: <strong>{{ $incidentReport->suggestedTeamLabel() }}</strong>. Dispatch immediately or close in one step if already handled.</p>
@@ -55,7 +56,8 @@
                             <button type="submit" name="action" value="accept" class="button button-outline">Assign only</button>
                         </div>
                     </form>
-                @elseif ($incidentReport->assigned_to === auth()->id() && $incidentReport->nextStatus())
+                    @endcan
+                @elseif (auth()->user()?->can('update', $incidentReport) && $incidentReport->assigned_to === auth()->id() && $incidentReport->nextStatus())
                     <form method="POST" action="{{ route('incident-reports.update', $incidentReport) }}" class="incident-action-form">
                         @csrf
                         <p class="incident-action-help">
