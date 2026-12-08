@@ -293,4 +293,163 @@ XML;
         $this->assertNull($advisory->published_by);
         Mail::assertSent(BarangayAdvisoryMail::class, fn (BarangayAdvisoryMail $mail): bool => $mail->hasTo('cli.resident@example.com'));
     }
+
+    public function test_taal_volcano_routine_alert_level_1_bulletin_is_ignored(): void
+    {
+        Mail::fake();
+        config([
+            'civic_safety.live_fetch' => true,
+            'civic_safety.auto_publish' => true,
+            'civic_safety.auto_email_blast' => true,
+        ]);
+        Cache::forget(CivicSafetyMonitor::CACHE_KEY);
+
+        User::factory()->create(['role' => 'resident', 'email' => 'taal.resident@example.com']);
+        $pubDate = now('UTC')->subMinutes(40)->toRfc2822String();
+
+        $routineLevel1Rss = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Google News</title>
+<item>
+    <title>PHIVOLCS: Taal Volcano remains at Alert Level 1 with low-level unrest</title>
+    <link>https://news.example.com/taal-level-1-routine</link>
+    <source>GMA News</source>
+    <pubDate>{$pubDate}</pubDate>
+</item>
+</channel></rss>
+XML;
+
+        $calmWeather = [
+            'current' => ['temperature_2m' => 27.0, 'relative_humidity_2m' => 70, 'apparent_temperature' => 29.0, 'precipitation' => 0.0, 'rain' => 0.0, 'weather_code' => 1, 'wind_speed_10m' => 6.0, 'wind_gusts_10m' => 10.0],
+            'daily' => ['apparent_temperature_max' => [30.0], 'precipitation_probability_max' => [10], 'precipitation_sum' => [0.0]],
+        ];
+        $calmAir = ['current' => ['us_aqi' => 32, 'pm2_5' => 6.0, 'pm10' => 12.0, 'sulphur_dioxide' => 4.0]];
+
+        Http::fake([
+            'https://api.open-meteo.com/*' => Http::response($calmWeather),
+            'https://air-quality-api.open-meteo.com/*' => Http::response($calmAir),
+            'https://earthquake.usgs.gov/*' => Http::response(['features' => []]),
+            'https://news.google.com/*' => Http::response($routineLevel1Rss, 200, ['Content-Type' => 'application/rss+xml']),
+            'https://www.bing.com/*' => Http::response('<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>', 200),
+        ]);
+
+        $calmSnapshot = app(CivicSafetyMonitor::class)->snapshot(forceRefresh: true);
+        $this->assertFalse($calmSnapshot['taal_volcano']['detected']);
+        $this->assertSame('ok', $calmSnapshot['overall_level']);
+        $this->assertSame(0, BarangayAdvisory::query()->count());
+        Mail::assertNothingSent();
+    }
+
+    public function test_taal_volcano_eruption_triggers_urgent_alert_and_emails_residents(): void
+    {
+        Mail::fake();
+        config([
+            'civic_safety.live_fetch' => true,
+            'civic_safety.auto_publish' => true,
+            'civic_safety.auto_email_blast' => true,
+        ]);
+        Cache::forget(CivicSafetyMonitor::CACHE_KEY);
+
+        User::factory()->create(['role' => 'resident', 'email' => 'taal.resident@example.com']);
+        $pubDate = now('UTC')->subMinutes(40)->toRfc2822String();
+
+        $eruptionRss = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Google News</title>
+<item>
+    <title>PHIVOLCS raises Taal Volcano to Alert Level 3 after phreatomagmatic eruption</title>
+    <description>Heavy ashfall reported toward Batangas and Laguna; residents advised to prepare N95 masks.</description>
+    <link>https://news.example.com/taal-alert-level-3-eruption</link>
+    <source>ABS-CBN News</source>
+    <pubDate>{$pubDate}</pubDate>
+</item>
+</channel></rss>
+XML;
+
+        $calmWeather = [
+            'current' => ['temperature_2m' => 27.0, 'relative_humidity_2m' => 70, 'apparent_temperature' => 29.0, 'precipitation' => 0.0, 'rain' => 0.0, 'weather_code' => 1, 'wind_speed_10m' => 6.0, 'wind_gusts_10m' => 10.0],
+            'daily' => ['apparent_temperature_max' => [30.0], 'precipitation_probability_max' => [10], 'precipitation_sum' => [0.0]],
+        ];
+        $calmAir = ['current' => ['us_aqi' => 32, 'pm2_5' => 6.0, 'pm10' => 12.0, 'sulphur_dioxide' => 4.0]];
+
+        Http::fake([
+            'https://api.open-meteo.com/*' => Http::response($calmWeather),
+            'https://air-quality-api.open-meteo.com/*' => Http::response($calmAir),
+            'https://earthquake.usgs.gov/*' => Http::response(['features' => []]),
+            'https://news.google.com/*Taal*' => Http::response($eruptionRss, 200, ['Content-Type' => 'application/rss+xml']),
+            'https://news.google.com/*' => Http::response('<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>', 200),
+            'https://www.bing.com/*' => Http::response('<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>', 200),
+        ]);
+
+        $eruptionSnapshot = app(CivicSafetyMonitor::class)->snapshot(forceRefresh: true);
+        $this->assertTrue($eruptionSnapshot['taal_volcano']['detected']);
+        $this->assertSame('danger', $eruptionSnapshot['overall_level']);
+
+        $advisory = BarangayAdvisory::query()->sole();
+        $this->assertSame(BarangayAdvisory::CATEGORY_TAAL_VOG, $advisory->category);
+        $this->assertSame(BarangayAdvisory::SEVERITY_DANGER, $advisory->severity);
+        $this->assertStringContainsString('Taal Volcano Eruption', $advisory->title);
+        $this->assertSame('https://news.example.com/taal-alert-level-3-eruption', $advisory->source_url);
+        Mail::assertSent(BarangayAdvisoryMail::class, fn (BarangayAdvisoryMail $mail): bool => $mail->hasTo('taal.resident@example.com'));
+    }
+
+    public function test_gov_sol_aragones_laguna_suspension_and_cron_sync_endpoint_enforce_secret(): void
+    {
+        Mail::fake();
+        config([
+            'civic_safety.live_fetch' => true,
+            'civic_safety.auto_publish' => true,
+            'civic_safety.auto_email_blast' => false,
+            'civic_safety.sync_secret' => '',
+        ]);
+        Cache::forget(CivicSafetyMonitor::CACHE_KEY);
+
+        // Unconfigured secret returns 503 safely
+        $this->getJson('/api/v1/civic-safety/sync')->assertStatus(503);
+
+        config(['civic_safety.sync_secret' => 'test-cron-secret-999']);
+
+        // Missing or wrong secret returns 403
+        $this->getJson('/api/v1/civic-safety/sync')->assertForbidden();
+        $this->getJson('/api/v1/civic-safety/sync?secret=wrong')->assertForbidden();
+
+        $pubDate = now('UTC')->subMinutes(20)->toRfc2822String();
+        $govRss = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Google News</title>
+<item>
+    <title>Gov. Sol Aragones suspends classes across Laguna due to inclement weather</title>
+    <description>Walang pasok in all levels across Laguna including Calamba City.</description>
+    <link>https://news.example.com/gov-sol-aragones-laguna-walang-pasok</link>
+    <source>Inquirer.net</source>
+    <pubDate>{$pubDate}</pubDate>
+</item>
+</channel></rss>
+XML;
+
+        Http::fake([
+            'https://api.open-meteo.com/*' => Http::response([
+                'current' => ['temperature_2m' => 27.0, 'relative_humidity_2m' => 70, 'apparent_temperature' => 29.0, 'precipitation' => 0.0, 'rain' => 0.0, 'weather_code' => 1, 'wind_speed_10m' => 6.0, 'wind_gusts_10m' => 10.0],
+                'daily' => ['apparent_temperature_max' => [30.0], 'precipitation_probability_max' => [10], 'precipitation_sum' => [0.0]],
+            ]),
+            'https://air-quality-api.open-meteo.com/*' => Http::response([
+                'current' => ['us_aqi' => 30, 'pm2_5' => 5.0, 'pm10' => 10.0, 'sulphur_dioxide' => 4.0],
+            ]),
+            'https://earthquake.usgs.gov/*' => Http::response(['features' => []]),
+            'https://news.google.com/*Taal*' => Http::response('<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>', 200),
+            'https://news.google.com/*' => Http::response($govRss, 200, ['Content-Type' => 'application/rss+xml']),
+            'https://www.bing.com/*' => Http::response('<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>', 200),
+        ]);
+
+        // Valid X-Sync-Secret triggers live refresh & auto-publishes Gov. Sol Aragones announcement
+        $this->withHeaders(['X-Sync-Secret' => 'test-cron-secret-999'])
+            ->postJson('/api/v1/civic-safety/sync')
+            ->assertOk()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('auto_published_count', 1)
+            ->assertJsonPath('active_advisories', 1);
+
+        $advisory = BarangayAdvisory::query()->sole();
+        $this->assertStringContainsString('Sol Aragones', $advisory->message);
+    }
 }

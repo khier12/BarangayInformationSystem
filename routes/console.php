@@ -66,10 +66,10 @@ Artisan::command('civic-safety:sync', function (CivicSafetyMonitor $monitor): in
     return Command::SUCCESS;
 })->purpose('Scan live weather, Taal Vog, USGS seismic, and social/news suspension feeds and auto-publish alerts');
 
-Artisan::command('civic-safety:simulate {scenario=social_suspension : social_suspension|heat_danger|taal_vog} {--email : Also send email alerts to all residents}', function (CivicAdvisoryAutoPublisher $publisher): int {
+Artisan::command('civic-safety:simulate {scenario=social_suspension : social_suspension|heat_danger|taal_vog|taal_eruption|earthquake} {--email : Also send email alerts to all residents}', function (CivicAdvisoryAutoPublisher $publisher): int {
     $scenario = (string) $this->argument('scenario');
-    if (! in_array($scenario, ['social_suspension', 'heat_danger', 'taal_vog'], true)) {
-        $this->error('Scenario must be one of: social_suspension, heat_danger, taal_vog.');
+    if (! in_array($scenario, ['social_suspension', 'heat_danger', 'taal_vog', 'taal_eruption', 'earthquake'], true)) {
+        $this->error('Scenario must be one of: social_suspension, heat_danger, taal_vog, taal_eruption, earthquake.');
 
         return Command::FAILURE;
     }

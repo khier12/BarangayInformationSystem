@@ -75,8 +75,9 @@ class CivicSafetyMonitor
         );
 
         $googleNewsUrl = 'https://news.google.com/rss/search?q=(%22walang+pasok%22+OR+%22class+suspension%22+OR+%22suspendido+ang+klase%22)+(Calamba+OR+Laguna+OR+CALABARZON)+when:3d&hl=en-PH&gl=PH&ceid=PH:en';
-        $googleLguUrl = 'https://news.google.com/rss/search?q=(%22PIO+Calamba%22+OR+%22City+Government+of+Calamba%22+OR+%22DepEd+Calamba%22+OR+%22Laguna+PIO%22)+(%22walang+pasok%22+OR+suspension+OR+classes)+when:5d&hl=en-PH&gl=PH&ceid=PH:en';
-        $bingNewsUrl = 'https://www.bing.com/news/search?q=%22walang+pasok%22+(Calamba+OR+Laguna)&format=rss';
+        $googleLguUrl = 'https://news.google.com/rss/search?q=(%22Sol+Aragones%22+OR+%22Provincial+Government+of+Laguna%22+OR+%22Laguna+PIO%22+OR+%22Ross+Rizal%22+OR+%22PIO+Calamba%22+OR+%22City+Government+of+Calamba%22+OR+%22DepEd+Calamba%22+OR+%22DepEd+Laguna%22)+(%22walang+pasok%22+OR+suspension+OR+classes+OR+suspendido)+when:3d&hl=en-PH&gl=PH&ceid=PH:en';
+        $bingNewsUrl = 'https://www.bing.com/news/search?q=%22walang+pasok%22+(Calamba+OR+Laguna+OR+%22Sol+Aragones%22)&format=rss';
+        $taalVolcanoUrl = 'https://news.google.com/rss/search?q=(%22Taal+Volcano%22+OR+%22Bulkang+Taal%22)+(%22Alert+Level%22+OR+eruption+OR+phreatic+OR+phreatomagmatic+OR+ashfall+OR+magmatic+OR+PHIVOLCS)+when:2d&hl=en-PH&gl=PH&ceid=PH:en';
 
         $socialRssUrls = array_values(array_filter(
             (array) config('civic_safety.social_rss_urls', []),
@@ -98,6 +99,7 @@ class CivicSafetyMonitor
                 $googleNewsUrl,
                 $googleLguUrl,
                 $bingNewsUrl,
+                $taalVolcanoUrl,
                 $socialRssUrls,
                 $fbPageId,
                 $fbToken,
@@ -109,6 +111,7 @@ class CivicSafetyMonitor
                     $pool->as('news_google')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($googleNewsUrl),
                     $pool->as('news_lgu')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($googleLguUrl),
                     $pool->as('news_bing')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($bingNewsUrl),
+                    $pool->as('taal_volcano')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($taalVolcanoUrl),
                 ];
 
                 foreach (array_slice($socialRssUrls, 0, 3) as $idx => $rssUrl) {
@@ -144,14 +147,16 @@ class CivicSafetyMonitor
         $earthquakes = $this->parseEarthquakes($responses['quakes'] ?? null, $lat, $lon);
 
         $suspensionNews = $this->aggregateSuspensionSources($responses, count(array_slice($socialRssUrls, 0, 3)), $fbPageId !== '' && $fbToken !== '');
-        $suggestedAlerts = $this->buildSuggestedAlerts($weather, $airQuality, $earthquakes, $suspensionNews);
-        $overallLevel = $this->computeOverallLevel($weather, $airQuality, $earthquakes, $suspensionNews);
+        $taalVolcano = $this->parseTaalVolcanoFeed($responses['taal_volcano'] ?? null);
+        $suggestedAlerts = $this->buildSuggestedAlerts($weather, $airQuality, $earthquakes, $suspensionNews, $taalVolcano);
+        $overallLevel = $this->computeOverallLevel($weather, $airQuality, $earthquakes, $suspensionNews, $taalVolcano);
 
         $monitoredSources = [
             'Open-Meteo / wttr.in Weather',
             'Open-Meteo Taal Vog AQ',
+            'PHIVOLCS / Taal Volcano Feed',
             'USGS Earthquake Feed',
-            'Google News PH (Calamba/Laguna)',
+            'Google News PH (Calamba/Laguna/Gov. Sol Aragones)',
             'Bing News PH (#WalangPasok)',
         ];
         if ($socialRssUrls !== []) {
@@ -178,6 +183,7 @@ class CivicSafetyMonitor
             'weather' => $weather,
             'air_quality' => $airQuality,
             'earthquakes' => $earthquakes,
+            'taal_volcano' => $taalVolcano,
             'suspension_news' => $suspensionNews,
             'suggested_alerts' => $suggestedAlerts,
         ];
@@ -371,6 +377,10 @@ class CivicSafetyMonitor
             'walang pasok',
             '#walangpasok',
             'class suspension',
+            'class suspensions',
+            'suspension of classes',
+            'suspends classes',
+            'suspends face-to-face',
             'classes are suspended',
             'classes suspended',
             'suspendido ang klase',
@@ -395,6 +405,8 @@ class CivicSafetyMonitor
             'kay-anlog',
             'kayanlog',
             'laguna',
+            'sol aragones',
+            'ross rizal',
             'calabarzon',
             'region iv-a',
             'all areas in luzon',
@@ -406,6 +418,141 @@ class CivicSafetyMonitor
         }
 
         return false;
+    }
+
+    /**
+     * Detect real Taal Volcano eruptions, ashfall, or Alert Level 2–5 escalations from PHIVOLCS / PH news RSS
+     * while ignoring routine "remains at Alert Level 1" daily bulletins so residents are never spammed.
+     *
+     * @return array{available: bool, detected: bool, level: string, items: list<array<string, mixed>>, latest: ?array<string, mixed>}
+     */
+    private function parseTaalVolcanoFeed(mixed $response): array
+    {
+        if (! $response instanceof Response || ! $response->successful()) {
+            return ['available' => false, 'detected' => false, 'level' => 'ok', 'items' => [], 'latest' => null];
+        }
+
+        $body = $response->body();
+        if (trim($body) === '') {
+            return ['available' => false, 'detected' => false, 'level' => 'ok', 'items' => [], 'latest' => null];
+        }
+
+        $previous = libxml_use_internal_errors(true);
+        $xml = simplexml_load_string($body);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        if ($xml === false) {
+            return ['available' => false, 'detected' => false, 'level' => 'ok', 'items' => [], 'latest' => null];
+        }
+
+        $nodes = isset($xml->channel->item) ? $xml->channel->item : ($xml->entry ?? []);
+        $items = [];
+        $highestLevel = 'ok';
+
+        foreach ($nodes as $node) {
+            $rawTitle = trim(html_entity_decode(strip_tags((string) $node->title), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $rawDesc = trim(html_entity_decode(strip_tags((string) ($node->description ?? $node->summary ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $link = trim((string) ($node->link['href'] ?? $node->link ?? ''));
+            $source = trim((string) ($node->source ?? '')) ?: 'PHIVOLCS / News PH';
+            $pubDateRaw = trim((string) ($node->pubDate ?? $node->published ?? $node->updated ?? ''));
+
+            if ($rawTitle === '') {
+                continue;
+            }
+
+            $haystack = strtolower($rawTitle.' '.$rawDesc);
+            if (! str_contains($haystack, 'taal')) {
+                continue;
+            }
+
+            $severity = $this->classifyTaalVolcanoSeverity($haystack);
+            if ($severity === null) {
+                continue;
+            }
+
+            $publishedAt = null;
+            if ($pubDateRaw !== '') {
+                try {
+                    $publishedAt = Carbon::parse($pubDateRaw)->timezone('Asia/Manila');
+                } catch (Throwable) {
+                    $publishedAt = null;
+                }
+            }
+
+            if ($publishedAt !== null && $publishedAt->lessThan(now('Asia/Manila')->subHours(24))) {
+                continue;
+            }
+
+            $highestLevel = $this->maxLevel($highestLevel, $severity);
+            $items[] = [
+                'title' => $rawTitle,
+                'excerpt' => $rawDesc !== '' ? mb_substr($rawDesc, 0, 240) : null,
+                'severity' => $severity,
+                'source' => $source,
+                'url' => str_starts_with($link, 'https://') ? $link : null,
+                'published_at' => $publishedAt?->toIso8601String(),
+                'published_human' => $publishedAt?->diffForHumans() ?? 'Recent',
+            ];
+
+            if (count($items) >= 3) {
+                break;
+            }
+        }
+
+        return [
+            'available' => true,
+            'detected' => $items !== [],
+            'level' => $highestLevel,
+            'items' => $items,
+            'latest' => $items[0] ?? null,
+        ];
+    }
+
+    private function classifyTaalVolcanoSeverity(string $lowerText): ?string
+    {
+        $dangerSignals = [
+            'alert level 3',
+            'alert level 4',
+            'alert level 5',
+            'magmatic eruption',
+            'phreatomagmatic eruption',
+            'explosive eruption',
+            'hazardous eruption',
+            'taal erupts',
+            'taal volcano erupts',
+            'pumutok ang taal',
+            'pumutok ang bulkang taal',
+            'pagsabog ng taal',
+            'heavy ashfall',
+            'ashfall in laguna',
+            'ashfall in calamba',
+            'forced evacuation',
+        ];
+        foreach ($dangerSignals as $signal) {
+            if (str_contains($lowerText, $signal)) {
+                return 'danger';
+            }
+        }
+
+        $warningSignals = [
+            'alert level 2',
+            'phreatic eruption',
+            'minor eruption',
+            'steam-driven eruption',
+            'ash emission',
+            'ashfall',
+            'taal vog',
+            'volcanic smog',
+        ];
+        foreach ($warningSignals as $signal) {
+            if (str_contains($lowerText, $signal)) {
+                return 'warning';
+            }
+        }
+
+        // Ignore routine "remains at Alert Level 1" / "low-level unrest" bulletins.
+        return null;
     }
 
     /** @return array<string, mixed> */
@@ -641,11 +788,46 @@ class CivicSafetyMonitor
      * @param  array<string, mixed>  $airQuality
      * @param  array<string, mixed>  $earthquakes
      * @param  array<string, mixed>  $suspensionNews
+     * @param  array<string, mixed>  $taalVolcano
      * @return list<array<string, mixed>>
      */
-    private function buildSuggestedAlerts(array $weather, array $airQuality, array $earthquakes, array $suspensionNews): array
-    {
+    private function buildSuggestedAlerts(
+        array $weather,
+        array $airQuality,
+        array $earthquakes,
+        array $suspensionNews,
+        array $taalVolcano = [],
+    ): array {
         $suggestions = [];
+
+        if (($taalVolcano['detected'] ?? false) === true && is_array($taalVolcano['latest'] ?? null)) {
+            $event = $taalVolcano['latest'];
+            $severity = (string) ($event['severity'] ?? $taalVolcano['level'] ?? 'warning');
+            $isDanger = $severity === 'danger';
+            $excerpt = is_string($event['excerpt'] ?? null) && $event['excerpt'] !== ''
+                ? " {$event['excerpt']}"
+                : '';
+
+            $suggestions[] = [
+                'key' => 'taal_eruption',
+                'fingerprint_seed' => (string) ($event['url'] ?? $event['title']),
+                'title' => $isDanger
+                    ? 'URGENT: Taal Volcano Eruption / Ashfall Alert — Brgy. Kay-Anlog'
+                    : 'Taal Volcano Activity / Ashfall Advisory — Brgy. Kay-Anlog',
+                'category' => 'taal_vog',
+                'severity' => $severity,
+                'affected_scope' => 'All Households & Schools · Brgy. Kay-Anlog, Calamba City',
+                'source_label' => 'Auto-Detected · PHIVOLCS / '.(string) ($event['source'] ?? 'Taal Feed'),
+                'source_url' => is_string($event['url'] ?? null) ? $event['url'] : null,
+                'duration_hours' => $isDanger ? 24 : 18,
+                'message' => sprintf(
+                    'Taal Volcano alert detected: "%s".%s Close windows and doors, protect water containers, prepare N95 masks against ashfall/vog, and await official Calamba CDRRMO / Barangay Kay-Anlog evacuation or safety instructions.',
+                    $event['title'],
+                    $excerpt,
+                ),
+                'trigger_reason' => 'Auto-detected from PHIVOLCS / Taal Volcano eruption & ashfall monitoring feed.',
+            ];
+        }
 
         if (($suspensionNews['detected'] ?? false) === true && ! empty($suspensionNews['items'][0])) {
             $first = $suspensionNews['items'][0];
@@ -765,13 +947,20 @@ class CivicSafetyMonitor
      * @param  array<string, mixed>  $airQuality
      * @param  array<string, mixed>  $earthquakes
      * @param  array<string, mixed>  $suspensionNews
+     * @param  array<string, mixed>  $taalVolcano
      */
-    private function computeOverallLevel(array $weather, array $airQuality, array $earthquakes, array $suspensionNews): string
-    {
+    private function computeOverallLevel(
+        array $weather,
+        array $airQuality,
+        array $earthquakes,
+        array $suspensionNews,
+        array $taalVolcano = [],
+    ): string {
         $level = 'ok';
         $level = $this->maxLevel($level, (string) ($weather['level'] ?? 'ok'));
         $level = $this->maxLevel($level, (string) ($airQuality['level'] ?? 'ok'));
         $level = $this->maxLevel($level, (string) ($earthquakes['level'] ?? 'ok'));
+        $level = $this->maxLevel($level, (string) ($taalVolcano['level'] ?? 'ok'));
 
         if (($suspensionNews['detected'] ?? false) === true) {
             $level = $this->maxLevel($level, 'warning');
@@ -840,8 +1029,9 @@ class CivicSafetyMonitor
             'monitored_sources' => [
                 'Open-Meteo / wttr.in Weather',
                 'Open-Meteo Taal Vog AQ',
+                'PHIVOLCS / Taal Volcano Feed',
                 'USGS Earthquake Feed',
-                'Google News PH (Calamba/Laguna)',
+                'Google News PH (Calamba/Laguna/Gov. Sol Aragones)',
                 'Bing News PH (#WalangPasok)',
             ],
             'location' => (string) config('civic_safety.location_label', 'Barangay Kay-Anlog, Calamba City'),
@@ -853,6 +1043,7 @@ class CivicSafetyMonitor
             'weather' => ['available' => false, 'level' => 'ok', 'summary' => 'Weather sensor idle.'],
             'air_quality' => ['available' => false, 'level' => 'ok', 'category' => 'Unavailable', 'summary' => 'Air quality sensor idle.'],
             'earthquakes' => ['available' => false, 'level' => 'ok', 'count' => 0, 'items' => [], 'latest' => null],
+            'taal_volcano' => ['available' => false, 'detected' => false, 'level' => 'ok', 'items' => [], 'latest' => null],
             'suspension_news' => ['available' => false, 'detected' => false, 'items' => []],
             'suggested_alerts' => [],
         ];

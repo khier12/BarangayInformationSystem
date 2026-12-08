@@ -12,6 +12,7 @@ return [
     'email_blast_limit' => (int) env('CIVIC_SAFETY_EMAIL_LIMIT', 500),
     'auto_publish' => filter_var(env('CIVIC_SAFETY_AUTO_PUBLISH', true), FILTER_VALIDATE_BOOLEAN),
     'auto_email_blast' => filter_var(env('CIVIC_SAFETY_AUTO_EMAIL', true), FILTER_VALIDATE_BOOLEAN),
+    'sync_secret' => trim((string) env('CIVIC_SAFETY_SYNC_SECRET', '')),
     'social_rss_urls' => array_values(array_filter(array_map(
         static fn (string $url): string => trim($url),
         explode(',', (string) env('CIVIC_SAFETY_SOCIAL_RSS_URLS', '')),
