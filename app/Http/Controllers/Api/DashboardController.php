@@ -73,47 +73,6 @@ class DashboardController extends Controller
         ]);
     }
 
-    /**
-     * Secret-protected 24/7 external cron endpoint (e.g. cron-job.org every 10 minutes)
-     * that refreshes live weather, Taal Volcano, USGS seismic, and #WalangPasok feeds
-     * and auto-dispatches resident push + email alerts even when nobody has the app open.
-     */
-    public function syncCivicSafety(Request $request, CivicSafetyMonitor $monitor): JsonResponse
-    {
-        $expectedSecret = trim((string) config('civic_safety.sync_secret', ''));
-        if ($expectedSecret === '') {
-            return response()->json([
-                'status' => 'unconfigured',
-                'message' => 'Set CIVIC_SAFETY_SYNC_SECRET in the environment to enable automated cron sync.',
-            ], 503);
-        }
-
-        $providedSecret = trim((string) (
-            $request->header('X-Sync-Secret')
-            ?: $request->bearerToken()
-            ?: $request->query('secret', '')
-        ));
-
-        if ($providedSecret === '' || ! hash_equals($expectedSecret, $providedSecret)) {
-            return response()->json([
-                'status' => 'forbidden',
-                'message' => 'Invalid sync secret.',
-            ], 403);
-        }
-
-        $snapshot = $monitor->snapshot(forceRefresh: true);
-        $activeCount = BarangayAdvisory::query()->active()->count();
-
-        return response()->json([
-            'status' => 'ok',
-            'overall_level' => (string) ($snapshot['overall_level'] ?? 'ok'),
-            'overall_label' => (string) ($snapshot['overall_label'] ?? 'Normal Civic Conditions'),
-            'auto_published_count' => (int) ($snapshot['auto_published_count'] ?? 0),
-            'active_advisories' => $activeCount,
-            'synced_at' => (string) ($snapshot['updated_at'] ?? now('Asia/Manila')->toIso8601String()),
-        ]);
-    }
-
     public function index(Request $request, OnlinePayments $payments, CivicSafetyMonitor $civicSafetyMonitor): JsonResponse
     {
         $user = $request->user();

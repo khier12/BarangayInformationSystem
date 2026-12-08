@@ -393,25 +393,15 @@ XML;
         Mail::assertSent(BarangayAdvisoryMail::class, fn (BarangayAdvisoryMail $mail): bool => $mail->hasTo('taal.resident@example.com'));
     }
 
-    public function test_gov_sol_aragones_laguna_suspension_and_cron_sync_endpoint_enforce_secret(): void
+    public function test_gov_sol_aragones_laguna_suspension_auto_detects_and_publishes(): void
     {
         Mail::fake();
         config([
             'civic_safety.live_fetch' => true,
             'civic_safety.auto_publish' => true,
             'civic_safety.auto_email_blast' => false,
-            'civic_safety.sync_secret' => '',
         ]);
         Cache::forget(CivicSafetyMonitor::CACHE_KEY);
-
-        // Unconfigured secret returns 503 safely
-        $this->getJson('/api/v1/civic-safety/sync')->assertStatus(503);
-
-        config(['civic_safety.sync_secret' => 'test-cron-secret-999']);
-
-        // Missing or wrong secret returns 403
-        $this->getJson('/api/v1/civic-safety/sync')->assertForbidden();
-        $this->getJson('/api/v1/civic-safety/sync?secret=wrong')->assertForbidden();
 
         $pubDate = now('UTC')->subMinutes(20)->toRfc2822String();
         $govRss = <<<XML
@@ -441,13 +431,10 @@ XML;
             'https://www.bing.com/*' => Http::response('<?xml version="1.0"?><rss version="2.0"><channel></channel></rss>', 200),
         ]);
 
-        // Valid X-Sync-Secret triggers live refresh & auto-publishes Gov. Sol Aragones announcement
-        $this->withHeaders(['X-Sync-Secret' => 'test-cron-secret-999'])
-            ->postJson('/api/v1/civic-safety/sync')
+        $this->getJson('/api/v1/civic-safety')
             ->assertOk()
-            ->assertJsonPath('status', 'ok')
-            ->assertJsonPath('auto_published_count', 1)
-            ->assertJsonPath('active_advisories', 1);
+            ->assertJsonCount(1, 'advisories')
+            ->assertJsonPath('advisories.0.category', BarangayAdvisory::CATEGORY_CLASS_SUSPENSION);
 
         $advisory = BarangayAdvisory::query()->sole();
         $this->assertStringContainsString('Sol Aragones', $advisory->message);
