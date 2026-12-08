@@ -498,12 +498,12 @@ class _NeutralMetaPill extends StatelessWidget {
   }
 }
 
-/// Opens the upgraded 60-30-10 Civic Safety, Official Advisories & `#WalangPasok` sheet.
+/// Opens the 60-30-10 Civic Safety, Official Advisories & `#WalangPasok` sheet.
 ///
-/// Features a Deep Forest (30%) command header with live KPI telemetry strip,
-/// clean neutral off-white canvas + crisp white cards (60%), visual PAGASA Heat Index
-/// & US AQI scale bars, clickable official sources, and a sticky 24/7 Barangay Tanod
-/// hotline action bar (10% primary accent).
+/// Uses a calm white modal header matching other Kay-Anlog Connect sheets, clean
+/// neutral off-white canvas + crisp white cards (60%), Deep Forest ink & structure (30%),
+/// visual PAGASA Heat Index & US AQI scale bars, clickable official sources, and a
+/// pinned 24/7 Barangay Tanod call bar (10% primary accent).
 void showCivicSafetyAlertSheet(
   BuildContext context,
   AppController controller, {
@@ -586,10 +586,9 @@ class _CivicSafetyAlertSheetState extends State<_CivicSafetyAlertSheet> {
               color: AppColors.canvas,
               child: Column(
                 children: [
-                  // 30% Structural Deep Forest Command Header
-                  _SheetCommandHeader(
+                  // Clean minimal neutral modal header matching the rest of the app
+                  _SheetHeader(
                     safety: safety,
-                    advisoryCount: advisories.length,
                     refreshing: _refreshing,
                     onRefresh: _handleRefresh,
                     onClose: () => Navigator.of(context).maybePop(),
@@ -686,105 +685,55 @@ class _CivicSafetyAlertSheetState extends State<_CivicSafetyAlertSheet> {
   }
 }
 
-class _SheetCommandHeader extends StatelessWidget {
-  const _SheetCommandHeader({
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader({
     required this.safety,
-    required this.advisoryCount,
     required this.refreshing,
     required this.onRefresh,
     required this.onClose,
   });
 
   final CivicSafetyModel? safety;
-  final int advisoryCount;
   final bool refreshing;
   final VoidCallback onRefresh;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
-    final hasLive = safety != null && safety!.live;
-    final overallLevel = safety?.overallLevel ?? 'ok';
-    final statusDotColor = switch (overallLevel.toLowerCase()) {
-      'danger' => const Color(0xFFF87171),
-      'warning' => const Color(0xFFFBBF24),
-      'info' => const Color(0xFF93C5FD),
-      _ => const Color(0xFF6EE7B7),
-    };
-
     return Container(
-      color: AppColors.deepForest,
-      padding: const EdgeInsets.fromLTRB(18, 10, 14, 16),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 10, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Center(
             child: Container(
-              width: 40,
+              width: 38,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.onDark.withValues(alpha: 0.28),
+                color: AppColors.borderStrong,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
           ),
           const SizedBox(height: 12),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: statusDotColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: Text(
-                            hasLive
-                                ? safety!.overallLabel.toUpperCase()
-                                : 'KAY-ANLOG LIVE SAFETY MONITOR',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.overline.copyWith(
-                              color: AppColors.onDarkMuted,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
+                    const Text('Civic Safety & Advisories', style: AppText.appBar),
+                    const SizedBox(height: 2),
                     Text(
-                      'Civic Safety & Advisories',
-                      style: AppText.pageTitle.copyWith(color: AppColors.onDark),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 13,
-                          color: AppColors.onDarkSubtle,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            '${safety?.location ?? 'Barangay Kay-Anlog, Calamba City'} · ${_formatRelativeTimestamp(safety?.updatedAt)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.caption.copyWith(color: AppColors.onDarkSubtle),
-                          ),
-                        ),
-                      ],
+                      safety?.location ?? 'Barangay Kay-Anlog, Calamba City',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.caption,
                     ),
                   ],
                 ),
@@ -795,100 +744,45 @@ class _SheetCommandHeader extends StatelessWidget {
                 onTap: onRefresh,
                 child: refreshing
                     ? const SizedBox(
-                        width: 17,
-                        height: 17,
+                        width: 16,
+                        height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.onDark,
+                          color: AppColors.primary,
                         ),
                       )
-                    : const Icon(Icons.refresh_rounded, color: AppColors.onDark, size: 20),
+                    : const Icon(Icons.refresh_rounded, color: AppColors.ink, size: 19),
               ),
               const SizedBox(width: 6),
               _HeaderIconButton(
                 tooltip: 'Close',
                 onTap: onClose,
-                child: const Icon(Icons.close_rounded, color: AppColors.onDark, size: 20),
+                child: const Icon(Icons.close_rounded, color: AppColors.ink, size: 19),
               ),
             ],
           ),
-
-          if (hasLive) ...[
-            const SizedBox(height: 14),
-            // Compact dark-forest 3-column live KPI strip
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-              decoration: BoxDecoration(
-                color: AppColors.forest,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.onDark.withValues(alpha: 0.12)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              StatusBadge(
+                label: safety?.overallLabel ?? 'Live Monitor',
+                tone: toneForSafetyLevel(safety?.overallLevel ?? 'ok'),
               ),
-              child: IntrinsicHeight(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _HeaderKpiTile(
-                        label: 'HEAT INDEX',
-                        value: safety!.weatherAvailable && safety!.heatIndexC != null
-                            ? '${safety!.heatIndexC!.toStringAsFixed(0)}°C'
-                            : '--',
-                        sublabel: safety!.weatherAvailable ? safety!.heatCategory : 'Offline',
-                        dotColor: _darkDotColor(safety!.weatherLevel),
-                      ),
-                    ),
-                    VerticalDivider(
-                      width: 1,
-                      thickness: 1,
-                      color: AppColors.onDark.withValues(alpha: 0.14),
-                    ),
-                    Expanded(
-                      child: _HeaderKpiTile(
-                        label: 'TAAL VOG / AQI',
-                        value: safety!.airAvailable && safety!.usAqi != null
-                            ? '${safety!.usAqi}'
-                            : '--',
-                        sublabel: safety!.airAvailable
-                            ? safety!.airCategory.split('·').first.trim()
-                            : 'Offline',
-                        dotColor: _darkDotColor(safety!.airLevel),
-                      ),
-                    ),
-                    VerticalDivider(
-                      width: 1,
-                      thickness: 1,
-                      color: AppColors.onDark.withValues(alpha: 0.14),
-                    ),
-                    Expanded(
-                      child: _HeaderKpiTile(
-                        label: 'SEISMIC',
-                        value: safety!.quakesAvailable
-                            ? (safety!.latestQuake != null
-                                ? 'M${safety!.latestQuake!.magnitude.toStringAsFixed(1)}'
-                                : 'Quiet')
-                            : '--',
-                        sublabel: safety!.earthquakes.isEmpty
-                            ? '180 km radius'
-                            : '${safety!.earthquakes.length} logged',
-                        dotColor: _darkDotColor(safety!.quakesLevel),
-                      ),
-                    ),
-                  ],
+              Text(
+                _formatRelativeTimestamp(safety?.updatedAt),
+                style: AppText.badge.copyWith(
+                  color: AppColors.hint,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ],
       ),
     );
-  }
-
-  static Color _darkDotColor(String level) {
-    return switch (level.toLowerCase()) {
-      'danger' => const Color(0xFFF87171),
-      'warning' => const Color(0xFFFBBF24),
-      'info' => const Color(0xFF93C5FD),
-      _ => const Color(0xFF6EE7B7),
-    };
   }
 }
 
@@ -909,83 +803,13 @@ class _HeaderIconButton extends StatelessWidget {
       button: true,
       label: tooltip,
       child: Material(
-        color: AppColors.onDark.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(11),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(11),
           onTap: onTap,
-          child: SizedBox(width: 44, height: 44, child: Center(child: child)),
+          child: SizedBox(width: 40, height: 40, child: Center(child: child)),
         ),
-      ),
-    );
-  }
-}
-
-class _HeaderKpiTile extends StatelessWidget {
-  const _HeaderKpiTile({
-    required this.label,
-    required this.value,
-    required this.sublabel,
-    required this.dotColor,
-  });
-
-  final String label;
-  final String value;
-  final String sublabel;
-  final Color dotColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.badge.copyWith(
-              fontSize: 10,
-              color: AppColors.onDarkMuted,
-              letterSpacing: 0.45,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.appBar.copyWith(
-              color: AppColors.onDark,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 2),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  sublabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.badge.copyWith(
-                    color: AppColors.onDarkSubtle,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

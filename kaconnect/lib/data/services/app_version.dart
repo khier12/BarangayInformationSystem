@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Redesigned Civic Safety & Advisories (60-30-10): Deep Forest telemetry header, crisp 3-column live sensor cards (PAGASA Heat Index & Taal Vog AQI scale gauges, USGS Seismic Monitor), clickable sources, and pinned 24/7 Barangay Tanod call bar.',
-    'Tap-to-Open Push Notifications: tapping a #WalangPasok alert opens the full Civic Safety & Advisories sheet directly; request and Sumbong pushes open the exact item.',
-    'Real-Time Lock-Screen Push Notifications (FCM) for auto-detected class suspensions, weather hazards, certificate approvals, and payment confirmations.',
+    'Cleaner Civic Safety & Advisories header: calm white top bar with status badge, refresh button, visual PAGASA Heat Index & Taal Vog AQI scale bars, clickable official sources, and pinned 24/7 Barangay Tanod button.',
+    'Pull-to-refresh now reliably re-checks for both APK updates and Shorebird OTA patches even after dismissing an earlier prompt.',
+    'Tap-to-Open Push Notifications: tapping a #WalangPasok, Taal Volcano, or earthquake alert opens the full Civic Safety & Advisories sheet directly.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

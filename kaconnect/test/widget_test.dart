@@ -1307,9 +1307,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Civic Safety & Advisories'), findsOneWidget);
-    expect(find.text('HEAT INDEX'), findsOneWidget);
-    expect(find.text('TAAL VOG / AQI'), findsOneWidget);
-    expect(find.text('SEISMIC'), findsOneWidget);
+    expect(find.text('Barangay Kay-Anlog, Calamba City'), findsOneWidget);
     expect(find.text('Official Advisories'), findsOneWidget);
     expect(find.text('Open official source'), findsOneWidget);
     expect(find.text('Call 24/7 Barangay Tanod ((049) 545-8120)'), findsOneWidget);

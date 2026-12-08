@@ -526,7 +526,14 @@ bool _updateCheckInFlight = false;
 
 /// Silently checks for post-update "What's New" notes, `/api/v1/app-version`
 /// (major APK releases), and Shorebird OTA patches (works before AND after login).
-Future<void> checkAndPromptAppUpdate(BuildContext context, AppController controller) async {
+///
+/// Pass [forcePrompt] = true on explicit user pull-to-refresh so dismissing a
+/// previous prompt with "Later" still lets the resident re-trigger the update dialog.
+Future<void> checkAndPromptAppUpdate(
+  BuildContext context,
+  AppController controller, {
+  bool forcePrompt = false,
+}) async {
   if (!context.mounted || _updateCheckInFlight) return;
   _updateCheckInFlight = true;
 
@@ -545,10 +552,10 @@ Future<void> checkAndPromptAppUpdate(BuildContext context, AppController control
       // Ignore What's New check failures.
     }
 
-    if (!context.mounted || controller.hasPromptedUpdate) return;
+    if (!context.mounted || (!forcePrompt && controller.hasPromptedUpdate)) return;
     try {
       final info = await controller.checkAppUpdate();
-      if (!context.mounted || controller.hasPromptedUpdate) return;
+      if (!context.mounted || (!forcePrompt && controller.hasPromptedUpdate)) return;
       if (info.hasUpdate) {
         controller.markUpdatePrompted();
         await showAppUpdateDialog(context, info);
@@ -560,7 +567,7 @@ Future<void> checkAndPromptAppUpdate(BuildContext context, AppController control
 
     try {
       final otaStatus = await OtaPatchService.checkAndDownloadPatch();
-      if (!context.mounted || controller.hasPromptedUpdate) return;
+      if (!context.mounted || (!forcePrompt && controller.hasPromptedUpdate)) return;
       if (otaStatus == OtaCheckResult.restartRequired) {
         controller.markUpdatePrompted();
         await showOtaRestartDialog(context);
@@ -573,7 +580,7 @@ Future<void> checkAndPromptAppUpdate(BuildContext context, AppController control
   }
 }
 
-/// Refreshes resident data for pull-to-refresh and triggers a silent background
+/// Refreshes resident data for pull-to-refresh and triggers a background
 /// app/OTA update check without holding the pull-to-refresh spinner open.
 Future<void> refreshDataAndCheckUpdates(
   BuildContext context,
@@ -581,7 +588,7 @@ Future<void> refreshDataAndCheckUpdates(
 ) async {
   await controller.refreshAll();
   if (!context.mounted) return;
-  unawaited(checkAndPromptAppUpdate(context, controller));
+  unawaited(checkAndPromptAppUpdate(context, controller, forcePrompt: true));
 }
 
 /// Shows the "What's New" changelog modal automatically once right after the
