@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title')
-    {!! $certificate->certificate_type !!} - {!! $certificate->resident->full_name !!}
+    {{ $certificate->certificate_type }} - {{ $certificate->resident->full_name }}
 @endsection
 
 @section('main-style', 'padding: clamp(1rem, 3vw, 30px);')

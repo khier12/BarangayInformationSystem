@@ -59,7 +59,9 @@ RUN sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-availabl
     && printf 'opcache.enable=1\nopcache.memory_consumption=128\nopcache.interned_strings_buffer=16\nopcache.max_accelerated_files=10000\nopcache.validate_timestamps=0\n' \
        > /usr/local/etc/php/conf.d/opcache.ini \
     && printf 'upload_max_filesize=12M\npost_max_size=16M\nmemory_limit=256M\n' \
-       > /usr/local/etc/php/conf.d/uploads.ini
+       > /usr/local/etc/php/conf.d/uploads.ini \
+    && printf 'expose_php=Off\n' \
+       > /usr/local/etc/php/conf.d/security.ini
 
 COPY --from=builder /app /var/www/html
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh

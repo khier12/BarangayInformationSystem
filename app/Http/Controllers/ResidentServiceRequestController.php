@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\OnlinePayments;
 use App\Http\Requests\StoreResidentBlotterRequest;
 use App\Http\Requests\StoreResidentCertificateRequest;
+use App\Models\Payment;
 use App\Models\ServiceRequest;
 use App\Support\CertificateFees;
 use App\Support\LiveSignatures;
@@ -94,8 +95,8 @@ class ResidentServiceRequestController extends Controller
         abort_unless($serviceRequest->resident_id === $request->user()->resident_id, 404);
         $serviceRequest->load(['blotter.updates', 'latestPayment', 'certificate']);
         $onlinePaymentAvailable = $payments->anyConfigured();
-        $mayaPaymentAvailable = $payments->isConfigured(\App\Models\Payment::PROVIDER_MAYA);
-        $paypalPaymentAvailable = $payments->isConfigured(\App\Models\Payment::PROVIDER_PAYPAL);
+        $mayaPaymentAvailable = $payments->isConfigured(Payment::PROVIDER_MAYA);
+        $paypalPaymentAvailable = $payments->isConfigured(Payment::PROVIDER_PAYPAL);
 
         return view('service-requests.resident.show', compact(
             'serviceRequest',

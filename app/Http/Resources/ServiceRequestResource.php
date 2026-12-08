@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Blotter;
 use App\Models\ServiceRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -27,7 +28,7 @@ class ServiceRequestResource extends JsonResource
             ServiceRequest::STATUS_PENDING => 1,
             ServiceRequest::STATUS_AWAITING_PAYMENT => 2,
             ServiceRequest::STATUS_COMPLETED => $this->type === ServiceRequest::TYPE_BLOTTER && $blotter !== null
-                ? (in_array($blotter->status, [\App\Models\Blotter::STATUS_SETTLED, \App\Models\Blotter::STATUS_DISMISSED], true) ? 3 : 2)
+                ? (in_array($blotter->status, [Blotter::STATUS_SETTLED, Blotter::STATUS_DISMISSED], true) ? 3 : 2)
                 : 3,
             default => 1,
         };

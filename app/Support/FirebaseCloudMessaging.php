@@ -155,6 +155,7 @@ class FirebaseCloudMessaging
             } catch (Throwable $exception) {
                 Log::warning('FCM push batch request failed.', ['exception' => $exception::class]);
                 $failed += count($batch);
+
                 continue;
             }
 
@@ -162,6 +163,7 @@ class FirebaseCloudMessaging
                 $response = $responses["t_{$idx}"] ?? null;
                 if ($response instanceof Response && $response->successful()) {
                     $sent++;
+
                     continue;
                 }
 
