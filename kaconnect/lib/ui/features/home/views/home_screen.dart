@@ -6,6 +6,7 @@ import '../../../../data/repositories/app_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../incidents/views/report_incident_screen.dart';
+import '../../requests/views/requests_screen.dart';
 import '../../services/views/request_blotter_screen.dart';
 import '../widgets/civic_safety_widgets.dart';
 
@@ -24,17 +25,33 @@ class HomeScreen extends StatelessWidget {
   final void Function(ServiceRequestModel request) onOpenRequestDetail;
 
   void _showNotificationsSheet(BuildContext context) {
+    final advisories = controller.dashboard?.advisories ?? const <BarangayAdvisoryModel>[];
     final requests = controller.requests;
     final incidents = controller.incidents;
     final recentItems = <({
       String title,
       String subtitle,
       String status,
+      StatusTone? tone,
       IconData icon,
       Color iconBg,
       Color iconColor,
       VoidCallback onTap,
     })>[
+      for (final adv in advisories.take(3))
+        (
+          title: adv.title,
+          subtitle: adv.message,
+          status: adv.severityLabel,
+          tone: toneForSafetyLevel(adv.severity),
+          icon: Icons.volume_up_outlined,
+          iconBg: adv.isUrgent ? AppColors.dangerSoft : AppColors.amberSoft,
+          iconColor: adv.isUrgent ? AppColors.danger : AppColors.amberDark,
+          onTap: () {
+            Navigator.of(context).pop();
+            showCivicSafetyAlertSheet(context, controller);
+          },
+        ),
       for (final r in requests.take(5))
         (
           title: r.title,
@@ -42,6 +59,7 @@ class HomeScreen extends StatelessWidget {
               ? 'Fee payable (${r.feeLabel}) · Ref #${r.referenceNumber}'
               : 'Status: ${r.displayStatus} · ${formatShortDate(r.updatedAt ?? r.createdAt)}',
           status: r.displayStatus,
+          tone: null,
           icon: r.isCertificate ? Icons.description_outlined : Icons.gavel_rounded,
           iconBg: r.isForPickup
               ? AppColors.infoSoft
@@ -60,17 +78,18 @@ class HomeScreen extends StatelessWidget {
         ),
       for (final inc in incidents.take(3))
         (
-          title: 'Incident Report (${inc.categoryLabel})',
+          title: 'Online Sumbong (${inc.categoryLabel})',
           subtitle: inc.updates.isNotEmpty
               ? inc.updates.first.message
               : '${inc.location} · ${formatShortDate(inc.createdAt)}',
           status: inc.status,
+          tone: null,
           icon: Icons.report_problem_outlined,
           iconBg: AppColors.dangerSoft,
           iconColor: AppColors.danger,
           onTap: () {
             Navigator.of(context).pop();
-            onNavigateTab(2);
+            showIncidentDetailSheet(context, controller, inc);
           },
         ),
     ];
@@ -197,7 +216,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        StatusBadge(label: item.status),
+                        StatusBadge(label: item.status, tone: item.tone),
                       ],
                     ),
                   ),
@@ -220,7 +239,11 @@ class HomeScreen extends StatelessWidget {
     final activeCount = (dash?.requestCounts['pending'] ?? 0) +
         (dash?.requestCounts['awaiting_payment'] ?? 0) +
         forPickupOrBlotterCount;
-    final hasAttention = activeCount > 0 || controller.incidents.any((i) => i.status != 'Resolved' && i.status != 'Closed');
+    final hasAwaitingPayment = controller.requests.any((r) => r.isAwaitingPayment);
+    final hasAttention = activeCount > 0 ||
+        (dash?.advisories.isNotEmpty ?? false) ||
+        controller.incidents.any((i) => i.status != 'Resolved' && i.status != 'Closed');
+    final isInitialLoading = dash == null && controller.isLoadingDashboard;
 
     return RefreshIndicator(
       color: AppColors.primary,
@@ -229,7 +252,7 @@ class HomeScreen extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         children: [
-          // Clean Deep Forest Resident Greeting Hero Header
+          // Clean Deep Forest Resident Greeting Hero Header (30% brand anchor)
           BrandHeroHeader(
             bottomPadding: 20,
             child: Column(
@@ -257,17 +280,27 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        'Verified',
-                        style: AppText.badge.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
+                    Semantics(
+                      button: true,
+                      label: 'Show Digital Resident ID QR',
+                      child: Material(
+                        color: AppColors.onDark.withValues(alpha: 0.13),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            showDigitalResidentIdDialog(context, user);
+                          },
+                          child: const SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: Icon(
+                              Icons.qr_code_2_rounded,
+                              color: AppColors.onDark,
+                              size: 21,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -276,29 +309,29 @@ class HomeScreen extends StatelessWidget {
                       button: true,
                       label: hasAttention ? 'Recent updates, new items available' : 'Recent updates',
                       child: Material(
-                        color: AppColors.onDark.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(13),
+                        color: AppColors.onDark.withValues(alpha: 0.13),
+                        borderRadius: BorderRadius.circular(12),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(13),
+                          borderRadius: BorderRadius.circular(12),
                           onTap: () {
                             HapticFeedback.selectionClick();
                             _showNotificationsSheet(context);
                           },
                           child: SizedBox(
-                            width: 48,
-                            height: 48,
+                            width: 44,
+                            height: 44,
                             child: Stack(
                               alignment: Alignment.center,
                               children: [
                                 const Icon(
                                   Icons.notifications_none_rounded,
                                   color: AppColors.onDark,
-                                  size: 22,
+                                  size: 21,
                                 ),
                                 if (hasAttention)
                                   Positioned(
-                                    top: 11,
-                                    right: 11,
+                                    top: 10,
+                                    right: 10,
                                     child: Container(
                                       width: 8,
                                       height: 8,
@@ -321,12 +354,22 @@ class HomeScreen extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    CircleAvatar(
-                      radius: 26,
-                      backgroundColor: AppColors.primary,
-                      child: Text(
-                        resident?.initials ?? 'KA',
-                        style: AppText.appBar.copyWith(color: AppColors.onDark),
+                    Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.onDark.withValues(alpha: 0.22),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 25,
+                        backgroundColor: AppColors.primary,
+                        child: Text(
+                          resident?.initials ?? 'KA',
+                          style: AppText.appBar.copyWith(color: AppColors.onDark),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -351,12 +394,27 @@ class HomeScreen extends StatelessWidget {
                               height: 1.18,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${resident?.residentCode ?? 'RES-VERIFIED'} · ${(resident?.isVoter ?? false) ? 'Registered Voter' : 'Resident'}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.caption.copyWith(color: AppColors.onDarkSubtle),
+                          const SizedBox(height: 5),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.verified_rounded,
+                                size: 14,
+                                color: Color(0xFF6EE7B7),
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  '${resident?.residentCode ?? 'RES-VERIFIED'} · ${(resident?.isVoter ?? false) ? 'Verified Voter' : 'Verified Resident'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.caption.copyWith(
+                                    color: AppColors.onDarkSubtle,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -406,15 +464,15 @@ class HomeScreen extends StatelessWidget {
                 const Text('Quick Barangay Services', style: AppText.section),
                 const SizedBox(height: 12),
 
-                // 2x2 Quick Services Grid
+                // Compact 2x2 Quick Services Grid (tighter height brings Active Request & Safety Monitor higher)
                 GridView.count(
                   padding: EdgeInsets.zero,
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 1.18,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.44,
                   children: [
                     _QuickTile(
                       icon: Icons.description_outlined,
@@ -424,8 +482,14 @@ class HomeScreen extends StatelessWidget {
                     ),
                     _QuickTile(
                       icon: Icons.schedule_rounded,
+                      iconBg: hasAwaitingPayment ? AppColors.amberSoft : AppColors.infoSoft,
+                      iconColor: hasAwaitingPayment ? AppColors.amberDark : AppColors.info,
+                      badgeCount: activeCount,
+                      badgeUrgent: hasAwaitingPayment,
                       title: 'Track Status',
-                      subtitle: '$activeCount active request${activeCount == 1 ? '' : 's'}',
+                      subtitle: activeCount > 0
+                          ? '$activeCount active request${activeCount == 1 ? '' : 's'}'
+                          : 'View history',
                       onTap: () => onNavigateTab(2),
                     ),
                     _QuickTile(
@@ -433,7 +497,7 @@ class HomeScreen extends StatelessWidget {
                       iconBg: AppColors.dangerSoft,
                       iconColor: AppColors.danger,
                       title: 'Report Issue',
-                      subtitle: 'Online Sumbong · Tanod',
+                      subtitle: 'Online Sumbong',
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -448,6 +512,8 @@ class HomeScreen extends StatelessWidget {
                     ),
                     _QuickTile(
                       icon: Icons.gavel_rounded,
+                      iconBg: AppColors.surfaceMuted,
+                      iconColor: AppColors.deepForest,
                       title: 'File a Blotter',
                       subtitle: 'Mediation & Lupon',
                       onTap: () {
@@ -493,7 +559,9 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
 
-                if (activeReq != null)
+                if (isInitialLoading)
+                  const _HomeLoadingPlaceholderCard()
+                else if (activeReq != null)
                   _ActiveRequestCard(
                     request: activeReq,
                     onTap: () => onOpenRequestDetail(activeReq),
@@ -536,13 +604,16 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
 
                 // Live Civic Safety & Barangay Advisory Card (60% clean neutral surface)
-                CivicSafetySummaryCard(
-                  safety: dash?.civicSafety,
-                  advisories: dash?.advisories ?? const [],
-                  totalResidents: dash?.totalResidents ?? 0,
-                  totalHouseholds: dash?.totalHouseholds ?? 0,
-                  onTap: () => showCivicSafetyAlertSheet(context, controller),
-                ),
+                if (isInitialLoading)
+                  const _HomeLoadingPlaceholderCard(compact: true)
+                else
+                  CivicSafetySummaryCard(
+                    safety: dash?.civicSafety,
+                    advisories: dash?.advisories ?? const [],
+                    totalResidents: dash?.totalResidents ?? 0,
+                    totalHouseholds: dash?.totalHouseholds ?? 0,
+                    onTap: () => showCivicSafetyAlertSheet(context, controller),
+                  ),
               ],
             ),
           ),
@@ -569,6 +640,8 @@ class _QuickTile extends StatelessWidget {
     required this.onTap,
     this.iconBg = AppColors.primarySoft,
     this.iconColor = AppColors.primary,
+    this.badgeCount = 0,
+    this.badgeUrgent = false,
   });
 
   final IconData icon;
@@ -577,11 +650,13 @@ class _QuickTile extends StatelessWidget {
   final VoidCallback onTap;
   final Color iconBg;
   final Color iconColor;
+  final int badgeCount;
+  final bool badgeUrgent;
 
   @override
   Widget build(BuildContext context) {
     return FigmaCard(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -590,16 +665,32 @@ class _QuickTile extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: iconBg,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(icon, color: iconColor, size: 22),
+                child: Icon(icon, color: iconColor, size: 20),
               ),
               const Spacer(),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.hint, size: 19),
+              if (badgeCount > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: badgeUrgent ? AppColors.amberSoft : AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$badgeCount',
+                    style: AppText.badge.copyWith(
+                      color: badgeUrgent ? AppColors.amberDark : AppColors.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                )
+              else
+                const Icon(Icons.chevron_right_rounded, color: AppColors.hint, size: 18),
             ],
           ),
           Column(
@@ -609,9 +700,9 @@ class _QuickTile extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.cardTitle,
+                style: AppText.cardTitle.copyWith(fontSize: 14.5),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 1),
               Text(
                 subtitle,
                 maxLines: 1,
@@ -626,6 +717,52 @@ class _QuickTile extends StatelessWidget {
   }
 }
 
+class _HomeLoadingPlaceholderCard extends StatelessWidget {
+  const _HomeLoadingPlaceholderCard({this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return FigmaCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 140,
+            height: 12,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            height: 14,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(7),
+            ),
+          ),
+          if (!compact) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: 210,
+              height: 12,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceMuted,
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _ActiveRequestCard extends StatelessWidget {
   const _ActiveRequestCard({required this.request, required this.onTap});
 
@@ -634,7 +771,6 @@ class _ActiveRequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = (request.progressStep / 3).clamp(0.32, 1.0);
     final needsPay = request.isAwaitingPayment;
     final (footerBg, footerFg) = needsPay
         ? (AppColors.amberSoft, AppColors.amberDark)
@@ -654,6 +790,14 @@ class _ActiveRequestCard extends StatelessWidget {
                 : (request.isForPickup
                     ? 'Ready at Window 2 · View QR Pass'
                     : 'View Digital QR Pass & timeline')));
+
+    final step1Label = request.isBlotter ? 'Filed' : 'Submitted';
+    final step2Label = request.isBlotter
+        ? 'Recorded'
+        : (needsPay ? 'Payment' : 'Review');
+    final step3Label = request.isBlotter
+        ? 'Settled'
+        : (request.isReleased ? 'Claimed' : 'Ready');
 
     return FigmaCard(
       borderColor: AppColors.primaryBorder,
@@ -686,15 +830,13 @@ class _ActiveRequestCard extends StatelessWidget {
                   'Ref #${request.referenceNumber} · ${request.feeLabel}',
                   style: AppText.caption,
                 ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 7,
-                    backgroundColor: AppColors.surfaceMuted,
-                    valueColor: AlwaysStoppedAnimation<Color>(footerFg),
-                  ),
+                const SizedBox(height: 14),
+                _MiniRequestStepper(
+                  step: request.progressStep,
+                  accent: footerFg,
+                  labels: [step1Label, step2Label, step3Label],
+                  declined: request.status == 'Declined',
+                  finalPending: request.isForPickup || request.hasActiveBlotter,
                 ),
               ],
             ),
@@ -724,6 +866,131 @@ class _ActiveRequestCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MiniRequestStepper extends StatelessWidget {
+  const _MiniRequestStepper({
+    required this.step,
+    required this.accent,
+    required this.labels,
+    this.declined = false,
+    this.finalPending = false,
+  });
+
+  final int step;
+  final Color accent;
+  final List<String> labels;
+  final bool declined;
+  final bool finalPending;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget dot(int index) {
+      final completed = !declined && (step > index || (index == 3 && step >= 3 && !finalPending));
+      final current = !declined && step == index && !completed;
+      final isDeclinedEnd = declined && index == 3;
+      final dotColor = isDeclinedEnd
+          ? AppColors.danger
+          : (completed || current ? accent : AppColors.surfaceMuted);
+
+      return Container(
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(
+          color: completed || isDeclinedEnd ? dotColor : AppColors.surface,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: completed || current || isDeclinedEnd ? dotColor : AppColors.borderStrong,
+            width: current ? 2.2 : 1.5,
+          ),
+        ),
+        child: completed
+            ? const Icon(Icons.check_rounded, size: 12, color: AppColors.onDark)
+            : (current
+                ? Center(
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                    ),
+                  )
+                : null),
+      );
+    }
+
+    Widget connector(bool filled) {
+      return Expanded(
+        child: Container(
+          height: 2,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          color: filled ? accent : AppColors.border,
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              dot(1),
+              connector(!declined && step >= 2),
+              dot(2),
+              connector(!declined && step >= 3),
+              dot(3),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                labels[0],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.start,
+                style: AppText.badge.copyWith(
+                  fontSize: 10.5,
+                  color: step >= 1 ? AppColors.ink : AppColors.muted,
+                  fontWeight: step == 1 ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                labels[1],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppText.badge.copyWith(
+                  fontSize: 10.5,
+                  color: !declined && step >= 2 ? AppColors.ink : AppColors.muted,
+                  fontWeight: !declined && step == 2 ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                declined ? 'Declined' : labels[2],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: AppText.badge.copyWith(
+                  fontSize: 10.5,
+                  color: declined
+                      ? AppColors.danger
+                      : (step >= 3 ? AppColors.ink : AppColors.muted),
+                  fontWeight: step >= 3 || declined ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

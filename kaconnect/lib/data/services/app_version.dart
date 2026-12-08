@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Refined Deep Forest Civic Safety & Advisories header: cleaner, calmer branded top bar with single status pill, visual PAGASA Heat Index & Taal Vog AQI scale gauges, clickable official sources, and pinned 24/7 Barangay Tanod button.',
-    'Pull-to-refresh now reliably re-checks for both APK updates and Shorebird OTA patches even after dismissing an earlier prompt.',
-    'Tap-to-Open Push Notifications: tapping a #WalangPasok, Taal Volcano, or earthquake alert opens the full Civic Safety & Advisories sheet directly.',
+    'Upgraded Home Screen (60-30-10): 1-tap Digital Resident ID QR in the hero header, sleeker 2×2 Quick Services with live request count badge, and 3-step labeled Active Request progress.',
+    'Smarter Recent Updates bell sheet: includes active #WalangPasok / Barangay Advisories at the top and opens Online Sumbong response timelines directly.',
+    'Refined Deep Forest Civic Safety & Advisories sheet with live PAGASA Heat Index & Taal Vog AQI scale gauges, clickable sources, and pinned 24/7 Barangay Tanod button.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

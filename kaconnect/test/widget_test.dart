@@ -1342,4 +1342,125 @@ void main() {
     );
     expect(find.text('Detected Walang Pasok News'), findsOneWidget);
   });
+
+  testWidgets('Upgraded Home screen hero QR button, 3-step Active Request, and bell incident deep-link work on 360x800',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const user = UserModel(
+      id: 3,
+      name: 'Kiervin Dixon',
+      email: 'syntaxx.error404@gmail.com',
+      role: 'resident',
+      residentId: 43,
+      isVerifiedResident: true,
+      resident: ResidentModel(
+        id: 43,
+        residentCode: 'KA-2026-0043',
+        firstName: 'Kiervin',
+        lastName: 'Dixon',
+        fullName: 'Kiervin P. Dixon',
+        address: 'Purok 4, Barangay Kay-Anlog',
+        contactNumber: '09912197679',
+        isVoter: true,
+      ),
+    );
+
+    final activeRequest = ServiceRequestModel.fromJson({
+      'id': 42,
+      'type': 'certificate',
+      'certificate_type': 'Barangay Clearance',
+      'status': 'Awaiting Payment',
+      'fee_amount': 50.0,
+      'fee_label': '₱50.00',
+      'reference_number': 'REQ-000042',
+      'progress_step': 2,
+      'display_status': 'Awaiting Payment',
+    });
+
+    final incident = IncidentReportModel.fromJson({
+      'id': 11,
+      'category': 'Streetlight Outage',
+      'category_label': 'Streetlight Outage',
+      'location': 'Purok 4 Main Road',
+      'description': 'Busted lamp post near corner store.',
+      'status': 'Investigating',
+      'reference_number': 'INC-000011',
+      'keep_identity_confidential': false,
+      'updates': [
+        {
+          'id': 1,
+          'status': 'Investigating',
+          'message': 'Barangay Tanod team dispatched for inspection.',
+          'author': 'Desk Officer',
+          'created_at': '2026-12-08T10:00:00+08:00',
+        },
+      ],
+    });
+
+    final controller = _TestProfileController(
+      user,
+      fakeRequests: [activeRequest],
+      fakeIncidents: [incident],
+      fakeDashboard: DashboardData(
+        user: user,
+        totalResidents: 1200,
+        totalHouseholds: 350,
+        totalCertificates: 45,
+        requestCounts: const {'total': 1, 'pending': 0, 'awaiting_payment': 1, 'completed': 0, 'declined': 0},
+        incidentCounts: const {'total': 1, 'open': 1},
+        services: const [],
+        incidentCategories: const [],
+        recentRequests: [activeRequest],
+        recentIncidents: [incident],
+        officials: const [],
+        tanodName: 'Barangay Tanod Outpost',
+        tanodPhone: '(049) 545-8120',
+        activeRequest: activeRequest,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(),
+        home: Scaffold(
+          body: HomeScreen(
+            controller: controller,
+            onNavigateTab: (_) {},
+            onOpenRequestDetail: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. 3-step labeled Active Request stepper renders cleanly
+    expect(find.text('Submitted'), findsOneWidget);
+    expect(find.text('Payment'), findsOneWidget);
+    expect(find.text('Ready'), findsOneWidget);
+
+    // 2. 1-tap Digital ID QR button opens QR dialog
+    await tester.tap(find.byIcon(Icons.qr_code_2_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byType(QrImageView), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    // 3. Bell sheet opens Online Sumbong timeline directly when tapping an incident
+    await tester.tap(find.byIcon(Icons.notifications_none_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent Updates'), findsOneWidget);
+    await tester.tap(find.text('Online Sumbong (Streetlight Outage)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Response Timeline'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Barangay Tanod team dispatched for inspection.'),
+      180,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Barangay Tanod team dispatched for inspection.'), findsOneWidget);
+  });
 }
