@@ -14,6 +14,8 @@ class CivicSafetyMonitor
 {
     public const CACHE_KEY = 'civic_safety.snapshot.v2';
 
+    public const LAST_GOOD_QUAKES_CACHE_KEY = 'civic_safety.last_good_earthquakes.v1';
+
     public function __construct(private ?CivicAdvisoryAutoPublisher $autoPublisher = null) {}
 
     /** @return array<string, mixed> */
@@ -34,7 +36,9 @@ class CivicSafetyMonitor
         }
 
         $snapshot = $this->fetchLiveSnapshot();
-        $isComplete = ($snapshot['weather']['available'] ?? false) && ($snapshot['air_quality']['available'] ?? false);
+        $isComplete = ($snapshot['weather']['available'] ?? false)
+            && ($snapshot['air_quality']['available'] ?? false)
+            && ($snapshot['earthquakes']['available'] ?? false);
         Cache::put(self::CACHE_KEY, $snapshot, $isComplete ? $ttl : 45);
 
         // Zero-touch automatic publishing when real suspension posts or severe hazards are detected
@@ -107,7 +111,7 @@ class CivicSafetyMonitor
                 $requests = [
                     $pool->as('weather')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->retry(2, 250, throw: false)->get($weatherUrl),
                     $pool->as('air')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->retry(2, 250, throw: false)->get($airUrl),
-                    $pool->as('quakes')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(10)->get($quakeUrl),
+                    $pool->as('quakes')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(12)->retry(2, 250, throw: false)->get($quakeUrl),
                     $pool->as('news_google')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($googleNewsUrl),
                     $pool->as('news_lgu')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($googleLguUrl),
                     $pool->as('news_bing')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($bingNewsUrl),
@@ -145,6 +149,14 @@ class CivicSafetyMonitor
         }
         $airQuality = $this->parseAirQuality($responses['air'] ?? null);
         $earthquakes = $this->parseEarthquakes($responses['quakes'] ?? null, $lat, $lon);
+        if ($earthquakes['available'] ?? false) {
+            Cache::put(self::LAST_GOOD_QUAKES_CACHE_KEY, $earthquakes, now()->addHours(2));
+        } else {
+            $lastGoodQuakes = Cache::get(self::LAST_GOOD_QUAKES_CACHE_KEY);
+            if (is_array($lastGoodQuakes) && ($lastGoodQuakes['available'] ?? false)) {
+                $earthquakes = $lastGoodQuakes;
+            }
+        }
 
         $suspensionNews = $this->aggregateSuspensionSources($responses, count(array_slice($socialRssUrls, 0, 3)), $fbPageId !== '' && $fbToken !== '');
         $taalVolcano = $this->parseTaalVolcanoFeed($responses['taal_volcano'] ?? null);
