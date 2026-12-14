@@ -177,7 +177,10 @@ class IncidentReportTest extends TestCase
         $this->post(route('incident-reports.update', $report), ['action' => 'accept', 'team' => 'tanod'])
             ->assertSessionHas('success');
         $this->assertSame(IncidentReport::STATUS_ASSIGNED, $report->fresh()->status);
-        $this->get(route('incident-reports.show', $report))->assertOk()->assertSee('Add a message to the resident');
+        $this->get(route('incident-reports.show', $report))
+            ->assertOk()
+            ->assertSee('Add a closing note or change team')
+            ->assertSee('Resolve &amp; close', false);
 
         foreach ([
             'Responding' => 'Barangay staff are responding to your report.',
@@ -268,7 +271,7 @@ class IncidentReportTest extends TestCase
             ->get(route('incident-reports.show', $report))
             ->assertOk()
             ->assertSee('Handle this report')
-            ->assertSee('Status history')
+            ->assertDontSee('Status history')
             ->assertDontSee('Duty alerts');
     }
 
@@ -328,8 +331,8 @@ class IncidentReportTest extends TestCase
         $this->actingAs($staff)
             ->get(route('incident-reports.show', $report))
             ->assertOk()
-            ->assertSee('Accept &amp; respond', false)
-            ->assertSee('Resolve &amp; close', false);
+            ->assertSee('Resolve &amp; close', false)
+            ->assertDontSee('Assign only');
 
         $this->actingAs($staff)
             ->post(route('incident-reports.update', $report), ['action' => 'respond'])

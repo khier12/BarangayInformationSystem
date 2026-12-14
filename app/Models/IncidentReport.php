@@ -267,7 +267,7 @@ class IncidentReport extends Model
         'keep_identity_confidential', 'evidence_path', 'evidence_original_name',
         'evidence_mime', 'status', 'suggested_team', 'assigned_team', 'assigned_to',
         'assigned_at', 'responding_at', 'resolved_at', 'closed_at',
-        'alert_sms_status', 'alert_email_status',
+        'alert_sms_status', 'alert_email_status', 'ai_analysis', 'ai_analyzed_at',
     ];
 
     protected static function booted(): void
@@ -288,6 +288,8 @@ class IncidentReport extends Model
             'responding_at' => 'datetime',
             'resolved_at' => 'datetime',
             'closed_at' => 'datetime',
+            'ai_analysis' => 'array',
+            'ai_analyzed_at' => 'datetime',
         ];
     }
 

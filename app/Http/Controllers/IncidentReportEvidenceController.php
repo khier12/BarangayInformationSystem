@@ -16,6 +16,10 @@ class IncidentReportEvidenceController extends Controller
         abort_if($user->role === 'staff' && $incidentReport->keep_identity_confidential && $incidentReport->assigned_to !== $user->id, 404);
         abort_unless($incidentReport->evidence_path && Storage::disk('local')->exists($incidentReport->evidence_path), 404);
 
+        if ($request->boolean('inline') && str_starts_with(strtolower((string) $incidentReport->evidence_mime), 'image/')) {
+            return Storage::disk('local')->response($incidentReport->evidence_path);
+        }
+
         return Storage::disk('local')->download(
             $incidentReport->evidence_path,
             $incidentReport->evidence_original_name ?? 'incident-evidence',

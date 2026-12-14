@@ -83,6 +83,7 @@ class LiveSignatures
             (string) ($incidentReport->assigned_team ?? ''),
             (string) ($incidentReport->assigned_to ?? ''),
             (string) $incidentReport->updates()->count(),
+            (string) ($incidentReport->ai_analyzed_at?->toIso8601String() ?? ''),
             (string) ($incidentReport->updated_at?->toIso8601String() ?? ''),
         ]);
     }
@@ -213,6 +214,7 @@ class LiveSignatures
             $incidentReport->status,
             (string) ($incidentReport->assigned_team ?? ''),
             (string) $incidentReport->updates()->count(),
+            (string) ($incidentReport->ai_analyzed_at?->toIso8601String() ?? ''),
             (string) ($incidentReport->updated_at?->toIso8601String() ?? ''),
         ]);
     }

@@ -142,6 +142,9 @@ Route::middleware('staff.session')->group(function (): void {
     Route::patch('/incident-reports/alert-contacts/{team}', [IncidentAlertContactController::class, 'update'])
         ->name('incident-report-contacts.update');
     Route::get('/incident-reports/{incidentReport}', [StaffIncidentReportController::class, 'show'])->name('incident-reports.show');
+    Route::post('/incident-reports/{incidentReport}/analyze-photo', [StaffIncidentReportController::class, 'analyzePhoto'])
+        ->middleware('throttle:20,1,staff-incident-analyze-photo')
+        ->name('incident-reports.analyze-photo');
     Route::post('/incident-reports/{incidentReport}/status', [StaffIncidentReportController::class, 'update'])
         ->name('incident-reports.update');
     Route::resource('households', HouseholdController::class);

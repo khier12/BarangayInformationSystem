@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateIncidentReportRequest;
 use App\Jobs\SendResidentPushNotification;
 use App\Models\IncidentReport;
+use App\Support\IncidentPhotoAnalyzer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 
 class StaffIncidentReportController extends Controller
 {
@@ -54,14 +56,46 @@ class StaffIncidentReportController extends Controller
         return view('incident-reports.staff.index', compact('reports', 'status', 'team', 'search', 'statusCounts'));
     }
 
-    public function show(Request $request, IncidentReport $incidentReport): View
+    public function show(Request $request, IncidentReport $incidentReport, IncidentPhotoAnalyzer $photoAnalyzer): View
     {
         Gate::authorize('view', $incidentReport);
 
         $incidentReport->load(['resident', 'assignee', 'updates.user']);
         $canViewIdentity = Gate::allows('viewIdentity', $incidentReport);
+        $canAnalyzePhoto = $photoAnalyzer->canAnalyze($incidentReport);
+        $aiVisionConfigured = $photoAnalyzer->isConfigured();
 
-        return view('incident-reports.staff.show', compact('incidentReport', 'canViewIdentity'));
+        return view('incident-reports.staff.show', compact(
+            'incidentReport',
+            'canViewIdentity',
+            'canAnalyzePhoto',
+            'aiVisionConfigured',
+        ));
+    }
+
+    public function analyzePhoto(Request $request, IncidentReport $incidentReport, IncidentPhotoAnalyzer $photoAnalyzer): RedirectResponse
+    {
+        Gate::authorize('view', $incidentReport);
+
+        if (! $photoAnalyzer->isConfigured()) {
+            return redirect()->route('incident-reports.show', $incidentReport)
+                ->with('warning', 'NVIDIA Vision AI is not configured yet. Set NVIDIA_API_KEY in .env first.');
+        }
+
+        if (! $photoAnalyzer->canAnalyze($incidentReport)) {
+            return redirect()->route('incident-reports.show', $incidentReport)
+                ->with('warning', 'This incident report does not have an image photo available for AI visual analysis.');
+        }
+
+        try {
+            $photoAnalyzer->analyzeAndPersist($incidentReport, refineRouting: true);
+        } catch (RuntimeException $exception) {
+            return redirect()->route('incident-reports.show', $incidentReport)
+                ->with('warning', $exception->getMessage());
+        }
+
+        return redirect()->route('incident-reports.show', $incidentReport)
+            ->with('success', 'AI visual inspection completed using NVIDIA Nemotron 3.5 Super VL 120B.');
     }
 
     public function update(UpdateIncidentReportRequest $request, IncidentReport $incidentReport): RedirectResponse

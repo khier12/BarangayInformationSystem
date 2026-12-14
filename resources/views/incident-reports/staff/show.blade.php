@@ -7,6 +7,17 @@
 @endsection
 
 @section('content')
+    @php
+        $hasAiCard = $canAnalyzePhoto || is_array($incidentReport->ai_analysis);
+        $ai = is_array($incidentReport->ai_analysis) ? $incidentReport->ai_analysis : null;
+        $urgencyLevel = $ai['urgency_level'] ?? 'moderate';
+        $urgencyTone = match ($urgencyLevel) {
+            'critical', 'high' => 'danger',
+            'moderate' => 'warning',
+            default => 'neutral',
+        };
+        $photoMatches = (bool) ($ai['photo_matches_report'] ?? true);
+    @endphp
     <div class="staff-requests-page"
         data-live-target="staff-incident-report-detail"
         @if ($incidentReport->status !== \App\Models\IncidentReport::STATUS_CLOSED)
@@ -16,7 +27,8 @@
         <x-workspace.page-header :title="$incidentReport->categoryLabel()" :description="$incidentReport->reference_number.' · Submitted '.$incidentReport->created_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A')" icon="message-square-warning">
             <x-slot:status><x-incident-status :status="$incidentReport->status" /></x-slot:status>
         </x-workspace.page-header>
-        <div class="staff-request-detail-grid incident-staff-grid">
+
+        <div class="staff-request-detail-grid incident-staff-grid {{ $hasAiCard ? 'has-ai-sidebar' : '' }}">
             <div class="incident-detail-main">
                 <section class="staff-request-detail-card" aria-labelledby="staff-incident-details-title">
                     <div class="staff-request-card-heading"><span class="staff-request-card-icon"><i data-lucide="clipboard-list" aria-hidden="true"></i></span><div><h2 id="staff-incident-details-title">Incident details</h2><p>Review the report before taking responsibility.</p></div></div>
@@ -36,68 +48,94 @@
                         <p class="incident-privacy-note"><i data-lucide="lock-keyhole" aria-hidden="true"></i> Confidential report. The resident's identity is hidden from staff who are not handling it. Avoid including identifying details in messages or alerts.</p>
                     @endif
                 </section>
-                <section class="staff-request-detail-card incident-action-card" aria-labelledby="staff-incident-action-title">
-                <div class="staff-request-card-heading"><span class="staff-request-card-icon"><i data-lucide="badge-check" aria-hidden="true"></i></span><div><h2 id="staff-incident-action-title">Handle this report</h2><p>Every status change is shared with the resident.</p></div></div>
-                @if ($incidentReport->status === 'Submitted')
-                    @can('update', $incidentReport)
-                    <form method="POST" action="{{ route('incident-reports.update', $incidentReport) }}" class="incident-action-form">
-                        @csrf
-                        <p class="incident-action-help">Suggested team: <strong>{{ $incidentReport->suggestedTeamLabel() }}</strong>. Dispatch immediately or close in one step if already handled.</p>
-                        <details class="complaint-optional-fields" @if ($errors->has('team') || $errors->has('message')) open @endif>
-                            <summary>Change team or add a message <span>(optional)</span></summary>
-                            <div class="complaint-optional-body">
-                                <div class="resident-field"><x-form.label for="team" required>Assign team</x-form.label><x-form.select name="team" required :aria-invalid="$errors->has('team') ? 'true' : 'false'" :aria-describedby="$errors->has('team') ? 'team-error' : null">@foreach (\App\Models\IncidentReport::TEAM_LABELS as $value => $label)<option value="{{ $value }}" @selected(old('team', $incidentReport->suggested_team) === $value)>{{ $label }}</option>@endforeach</x-form.select><x-form.error :message="$errors->first('team')" :id="'team-error'" /></div>
-                                <div class="resident-field"><x-form.label for="message">Message to resident</x-form.label><x-form.textarea name="message" rows="3" maxlength="2000" placeholder="Add a personal update if needed." :aria-invalid="$errors->has('message') ? 'true' : 'false'" :aria-describedby="$errors->has('message') ? 'message-error' : null">{{ old('message') }}</x-form.textarea><x-form.error :message="$errors->first('message')" :id="'message-error'" /></div>
-                            </div>
-                        </details>
-                        <div class="staff-request-review-actions">
-                            <button type="submit" name="action" value="respond" class="button button-primary"><i data-lucide="arrow-right" aria-hidden="true"></i> Accept &amp; respond</button>
-                            <button type="submit" name="action" value="close" class="button button-outline"><i data-lucide="check" aria-hidden="true"></i> Resolve &amp; close</button>
-                            <button type="submit" name="action" value="accept" class="button button-outline">Assign only</button>
-                        </div>
-                    </form>
-                    @endcan
-                @elseif (auth()->user()?->can('update', $incidentReport) && $incidentReport->assigned_to === auth()->id() && $incidentReport->nextStatus())
-                    <form method="POST" action="{{ route('incident-reports.update', $incidentReport) }}" class="incident-action-form">
-                        @csrf
-                        <p class="incident-action-help">
-                            @if ($incidentReport->status === \App\Models\IncidentReport::STATUS_RESPONDING)
-                                Ready to finish? Resolve and close this report in one click, or mark it resolved first.
-                            @elseif ($incidentReport->status === \App\Models\IncidentReport::STATUS_ASSIGNED)
-                                Start responding or close this report immediately if already resolved.
-                            @else
-                                Next status: <strong>{{ $incidentReport->nextStatus() }}</strong>. Add a closing note if needed.
-                            @endif
-                        </p>
-                        <details class="complaint-optional-fields" @if ($errors->has('message')) open @endif>
-                            <summary>Add a message to the resident <span>(optional)</span></summary>
-                            <div class="complaint-optional-body"><div class="resident-field"><x-form.label for="message">Message to resident</x-form.label><x-form.textarea name="message" rows="3" maxlength="2000" placeholder="Share a helpful update or resolution note." :aria-invalid="$errors->has('message') ? 'true' : 'false'" :aria-describedby="$errors->has('message') ? 'message-error' : null">{{ old('message') }}</x-form.textarea><x-form.error :message="$errors->first('message')" :id="'message-error'" /></div></div>
-                        </details>
-                        <div class="staff-request-review-actions">
-                            @if ($incidentReport->status === \App\Models\IncidentReport::STATUS_RESPONDING)
-                                <button type="submit" name="action" value="close" class="button button-primary"><i data-lucide="check" aria-hidden="true"></i> Resolve &amp; close</button>
-                                <button type="submit" name="action" value="advance" class="button button-outline">Mark Resolved only</button>
-                            @elseif ($incidentReport->status === \App\Models\IncidentReport::STATUS_ASSIGNED)
-                                <button type="submit" name="action" value="advance" class="button button-primary">Mark Responding <i data-lucide="arrow-right" aria-hidden="true"></i></button>
-                                <button type="submit" name="action" value="close" class="button button-outline"><i data-lucide="check" aria-hidden="true"></i> Resolve &amp; close</button>
-                            @else
-                                <button type="submit" name="action" value="advance" class="button button-primary"><i data-lucide="check" aria-hidden="true"></i> Mark Closed</button>
-                            @endif
-                        </div>
-                    </form>
-                @else
-                    <p class="incident-action-help">{{ $incidentReport->status === 'Closed' ? 'This report is closed.' : 'Assigned to '.$incidentReport->assignee?->name.'. Only the assigned staff member can update its status.' }}</p>
+
+                @if ($hasAiCard)
+                    @include('incident-reports.staff._handle-card')
                 @endif
-                </section>
             </div>
-            <aside class="staff-request-detail-card incident-staff-timeline" aria-labelledby="staff-incident-timeline-title">
-                <div class="staff-request-card-heading"><span class="staff-request-card-icon"><i data-lucide="history" aria-hidden="true"></i></span><div><h2 id="staff-incident-timeline-title">Status history</h2><p>These messages are visible to the resident.</p></div></div>
-                <ol class="incident-timeline">
-                    @foreach ($incidentReport->updates as $update)
-                        <li><span class="incident-timeline-dot" aria-hidden="true"></span><div><x-incident-status :status="$update->status" /><time datetime="{{ $update->created_at->toIso8601String() }}">{{ $update->created_at->timezone('Asia/Manila')->format('M j, Y \a\t g:i A') }}</time><p>{{ $update->message }}</p></div></li>
-                    @endforeach
-                </ol>
-            </aside>
+
+            @if ($hasAiCard)
+                <aside class="staff-request-detail-card incident-ai-card" aria-labelledby="staff-incident-ai-title">
+                    <div class="incident-ai-header">
+                        <div class="incident-ai-title-group">
+                            <span class="staff-request-card-icon"><i data-lucide="sparkles" aria-hidden="true"></i></span>
+                            <div>
+                                <h2 id="staff-incident-ai-title">AI Visual Inspection</h2>
+                                <p>Automated photo triage powered by NVIDIA Vision AI.</p>
+                            </div>
+                        </div>
+                        @if ($canAnalyzePhoto && $aiVisionConfigured)
+                            <form method="POST" action="{{ route('incident-reports.analyze-photo', $incidentReport) }}" class="incident-ai-trigger-form" onsubmit="const btn=this.querySelector('button'); if(btn){btn.disabled=true; btn.textContent='Analyzing photo…';}">
+                                @csrf
+                                <button type="submit" class="button {{ $ai ? 'button-outline' : 'button-primary' }} incident-ai-trigger-btn">
+                                    <i data-lucide="{{ $ai ? 'refresh-cw' : 'sparkles' }}" aria-hidden="true"></i>
+                                    <span>{{ $ai ? 'Re-analyze' : 'Analyze photo' }}</span>
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+
+                    @if ($ai !== null)
+                        <div class="incident-ai-hero {{ $canViewIdentity && $canAnalyzePhoto ? 'has-preview' : '' }}">
+                            @if ($canViewIdentity && $canAnalyzePhoto)
+                                <a href="{{ route('incident-reports.evidence', ['incidentReport' => $incidentReport, 'inline' => 1]) }}" target="_blank" rel="noopener noreferrer" class="incident-ai-photo-link" title="Open full uploaded photo">
+                                    <img src="{{ route('incident-reports.evidence', ['incidentReport' => $incidentReport, 'inline' => 1]) }}" alt="Submitted evidence photo for {{ $incidentReport->reference_number }}">
+                                </a>
+                            @endif
+                            <div class="incident-ai-hero-copy">
+                                <div class="incident-ai-badges">
+                                    <span class="incident-ai-pill is-{{ $urgencyTone }}">Urgency: {{ ucfirst($urgencyLevel) }}</span>
+                                    <span class="incident-ai-pill {{ $photoMatches ? 'is-verified' : 'is-warning' }}">
+                                        <i data-lucide="{{ $photoMatches ? 'check' : 'triangle-alert' }}" aria-hidden="true"></i>
+                                        <span>{{ $photoMatches ? 'Photo matches report' : 'Needs staff verification' }}</span>
+                                    </span>
+                                </div>
+                                <p class="incident-ai-summary">{{ $ai['scene_summary'] ?? 'Uploaded incident photo inspected.' }}</p>
+                            </div>
+                        </div>
+
+                        <dl class="incident-ai-grid">
+                            <div>
+                                <dt>AI Category</dt>
+                                <dd>{{ $ai['detected_category_label'] ?? $incidentReport->categoryLabel() }}</dd>
+                            </div>
+                            <div>
+                                <dt>Recommended Team</dt>
+                                <dd>{{ $ai['recommended_team_label'] ?? $incidentReport->suggestedTeamLabel() }}</dd>
+                            </div>
+                            <div>
+                                <dt>Urgency Assessment</dt>
+                                <dd>{{ $ai['urgency_reason'] ?? 'Assessed from visible scene conditions.' }}</dd>
+                            </div>
+                            <div>
+                                <dt>Verification Note</dt>
+                                <dd>{{ $ai['match_note'] ?? 'Visual evidence compared with the submitted description.' }}</dd>
+                            </div>
+                            <div class="incident-ai-grid-action">
+                                <dt>Suggested First Action</dt>
+                                <dd>{{ $ai['suggested_first_action'] ?? 'Dispatch the assigned barangay team to verify the location.' }}</dd>
+                            </div>
+                        </dl>
+                    @else
+                        <div class="incident-ai-hero {{ $canViewIdentity && $canAnalyzePhoto ? 'has-preview' : '' }}">
+                            @if ($canViewIdentity && $canAnalyzePhoto)
+                                <a href="{{ route('incident-reports.evidence', ['incidentReport' => $incidentReport, 'inline' => 1]) }}" target="_blank" rel="noopener noreferrer" class="incident-ai-photo-link" title="Open full uploaded photo">
+                                    <img src="{{ route('incident-reports.evidence', ['incidentReport' => $incidentReport, 'inline' => 1]) }}" alt="Submitted evidence photo for {{ $incidentReport->reference_number }}">
+                                </a>
+                            @endif
+                            <p class="incident-action-help" style="margin: 0;">
+                                @if ($aiVisionConfigured)
+                                    Click <strong>Analyze photo</strong> to inspect this photo for hazard urgency, scene summary, report verification, and recommended response team.
+                                @else
+                                    Set <code>NVIDIA_API_KEY</code> in <code>.env</code> to enable automated AI visual triage for uploaded Online Sumbong photos.
+                                @endif
+                            </p>
+                        </div>
+                    @endif
+                </aside>
+            @else
+                @include('incident-reports.staff._handle-card')
+            @endif
         </div>
     </div>
 @endsection

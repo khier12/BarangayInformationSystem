@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\CivicFeedAnalysis;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
@@ -16,33 +17,42 @@ class CivicSafetyMonitor
 
     public const LAST_GOOD_QUAKES_CACHE_KEY = 'civic_safety.last_good_earthquakes.v1';
 
-    public function __construct(private ?CivicAdvisoryAutoPublisher $autoPublisher = null) {}
+    public function __construct(
+        private ?CivicAdvisoryAutoPublisher $autoPublisher = null,
+        private ?WalangPasokAiClassifier $aiClassifier = null,
+        private ?PhilippineHolidayProvider $holidayProvider = null,
+    ) {}
 
     /** @return array<string, mixed> */
-    public function snapshot(bool $forceRefresh = false): array
+    public function snapshot(bool $forceRefresh = false, bool $dryRun = false, ?Carbon $referenceDate = null): array
     {
         if (! config('civic_safety.live_fetch', true)) {
             return $this->emptySnapshot(live: false);
         }
 
-        if ($forceRefresh) {
+        if ($forceRefresh && ! $dryRun) {
             Cache::forget(self::CACHE_KEY);
         }
 
         $ttl = max(60, (int) config('civic_safety.cache_ttl_seconds', 600));
-        $cached = Cache::get(self::CACHE_KEY);
-        if (is_array($cached)) {
-            return $cached;
+        if (! $dryRun && $referenceDate === null) {
+            $cached = Cache::get(self::CACHE_KEY);
+            if (is_array($cached)) {
+                return $cached;
+            }
         }
 
-        $snapshot = $this->fetchLiveSnapshot();
-        $isComplete = ($snapshot['weather']['available'] ?? false)
-            && ($snapshot['air_quality']['available'] ?? false)
-            && ($snapshot['earthquakes']['available'] ?? false);
-        Cache::put(self::CACHE_KEY, $snapshot, $isComplete ? $ttl : 45);
+        $snapshot = $this->fetchLiveSnapshot(dryRun: $dryRun, referenceDate: $referenceDate);
 
-        // Zero-touch automatic publishing when real suspension posts or severe hazards are detected
-        if (config('civic_safety.auto_publish', true) && ! empty($snapshot['suggested_alerts'])) {
+        if (! $dryRun && $referenceDate === null) {
+            $isComplete = ($snapshot['weather']['available'] ?? false)
+                && ($snapshot['air_quality']['available'] ?? false)
+                && ($snapshot['earthquakes']['available'] ?? false);
+            Cache::put(self::CACHE_KEY, $snapshot, $isComplete ? $ttl : 45);
+        }
+
+        // Zero-touch automatic publishing when real suspension posts, holidays, or severe hazards are detected
+        if (! $dryRun && config('civic_safety.auto_publish', true) && (! empty($snapshot['suggested_alerts']) || ! empty($snapshot['retraction_updates']))) {
             $publisher = $this->autoPublisher ?? app(CivicAdvisoryAutoPublisher::class);
             $snapshot['auto_published_count'] = $publisher->syncFromSnapshot($snapshot);
         }
@@ -51,7 +61,7 @@ class CivicSafetyMonitor
     }
 
     /** @return array<string, mixed> */
-    private function fetchLiveSnapshot(): array
+    private function fetchLiveSnapshot(bool $dryRun = false, ?Carbon $referenceDate = null): array
     {
         $lat = (float) config('civic_safety.latitude', 14.178);
         $lon = (float) config('civic_safety.longitude', 121.148);
@@ -79,7 +89,8 @@ class CivicSafetyMonitor
         );
 
         $googleNewsUrl = 'https://news.google.com/rss/search?q=(%22walang+pasok%22+OR+%22class+suspension%22+OR+%22suspendido+ang+klase%22)+(Calamba+OR+Laguna+OR+CALABARZON)+when:3d&hl=en-PH&gl=PH&ceid=PH:en';
-        $googleLguUrl = 'https://news.google.com/rss/search?q=(%22Sol+Aragones%22+OR+%22Provincial+Government+of+Laguna%22+OR+%22Laguna+PIO%22+OR+%22Ross+Rizal%22+OR+%22PIO+Calamba%22+OR+%22City+Government+of+Calamba%22+OR+%22DepEd+Calamba%22+OR+%22DepEd+Laguna%22)+(%22walang+pasok%22+OR+suspension+OR+classes+OR+suspendido)+when:3d&hl=en-PH&gl=PH&ceid=PH:en';
+        $googleLguUrl = 'https://news.google.com/rss/search?q=(%22Sol+Aragones%22+OR+%22Provincial+Government+of+Laguna%22+OR+%22Laguna+PIO%22+OR+%22Ross+Rizal%22+OR+%22PIO+Calamba%22+OR+%22City+Government+of+Calamba%22+OR+%22DepEd+Calamba%22+OR+%22DepEd+Laguna%22)+(%22walang+pasok%22+OR+suspension+OR+classes+OR+suspendido+OR+%22may+pasok%22)+when:3d&hl=en-PH&gl=PH&ceid=PH:en';
+        $googleHolidayUrl = 'https://news.google.com/rss/search?q=(%22special+non-working%22+OR+%22non-working+holiday%22+OR+%22proclamation%22)+(Calamba+OR+Laguna+OR+Malacanang)+when:5d&hl=en-PH&gl=PH&ceid=PH:en';
         $bingNewsUrl = 'https://www.bing.com/news/search?q=%22walang+pasok%22+(Calamba+OR+Laguna+OR+%22Sol+Aragones%22)&format=rss';
         $taalVolcanoUrl = 'https://news.google.com/rss/search?q=(%22Taal+Volcano%22+OR+%22Bulkang+Taal%22)+(%22Alert+Level%22+OR+eruption+OR+phreatic+OR+phreatomagmatic+OR+ashfall+OR+magmatic+OR+PHIVOLCS)+when:2d&hl=en-PH&gl=PH&ceid=PH:en';
 
@@ -102,6 +113,7 @@ class CivicSafetyMonitor
                 $quakeUrl,
                 $googleNewsUrl,
                 $googleLguUrl,
+                $googleHolidayUrl,
                 $bingNewsUrl,
                 $taalVolcanoUrl,
                 $socialRssUrls,
@@ -114,6 +126,7 @@ class CivicSafetyMonitor
                     $pool->as('quakes')->withHeaders($headers)->acceptJson()->connectTimeout(5)->timeout(12)->retry(2, 250, throw: false)->get($quakeUrl),
                     $pool->as('news_google')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($googleNewsUrl),
                     $pool->as('news_lgu')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($googleLguUrl),
+                    $pool->as('news_holiday')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($googleHolidayUrl),
                     $pool->as('news_bing')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($bingNewsUrl),
                     $pool->as('taal_volcano')->withHeaders($rssHeaders)->connectTimeout(4)->timeout(8)->get($taalVolcanoUrl),
                 ];
@@ -158,10 +171,24 @@ class CivicSafetyMonitor
             }
         }
 
-        $suspensionNews = $this->aggregateSuspensionSources($responses, count(array_slice($socialRssUrls, 0, 3)), $fbPageId !== '' && $fbToken !== '');
+        $suspensionNews = $this->aggregateSuspensionSources(
+            $responses,
+            count(array_slice($socialRssUrls, 0, 3)),
+            $fbPageId !== '' && $fbToken !== '',
+            dryRun: $dryRun,
+        );
         $taalVolcano = $this->parseTaalVolcanoFeed($responses['taal_volcano'] ?? null);
-        $suggestedAlerts = $this->buildSuggestedAlerts($weather, $airQuality, $earthquakes, $suspensionNews, $taalVolcano);
-        $overallLevel = $this->computeOverallLevel($weather, $airQuality, $earthquakes, $suspensionNews, $taalVolcano);
+        $holidayItems = ($this->holidayProvider ?? app(PhilippineHolidayProvider::class))
+            ->upcomingOrActiveHolidays($referenceDate);
+        $holidays = [
+            'available' => (bool) config('civic_safety.holidays_enabled', true),
+            'detected' => $holidayItems !== [],
+            'items' => $holidayItems,
+            'latest' => $holidayItems[0] ?? null,
+        ];
+        $suggestedAlerts = $this->buildSuggestedAlerts($weather, $airQuality, $earthquakes, $suspensionNews, $taalVolcano, $holidays);
+        $retractionUpdates = $suspensionNews['retraction_updates'] ?? [];
+        $overallLevel = $this->computeOverallLevel($weather, $airQuality, $earthquakes, $suspensionNews, $taalVolcano, $holidays);
 
         $monitoredSources = [
             'Open-Meteo / wttr.in Weather',
@@ -170,7 +197,11 @@ class CivicSafetyMonitor
             'USGS Earthquake Feed',
             'Google News PH (Calamba/Laguna/Gov. Sol Aragones)',
             'Bing News PH (#WalangPasok)',
+            'PH & Calamba Holiday Calendar (Nager.Date + LGU)',
         ];
+        if (($this->aiClassifier ?? app(WalangPasokAiClassifier::class))->isConfigured()) {
+            $monitoredSources[] = 'NVIDIA Nemotron 3.5 Lightning AI Verifier';
+        }
         if ($socialRssUrls !== []) {
             $monitoredSources[] = 'Connected Social / FB RSS ('.count($socialRssUrls).')';
         }
@@ -181,6 +212,7 @@ class CivicSafetyMonitor
         return [
             'live' => $weather['available'] || $airQuality['available'] || $earthquakes['available'],
             'auto_publish_enabled' => (bool) config('civic_safety.auto_publish', true),
+            'ai_verified_enabled' => ($this->aiClassifier ?? app(WalangPasokAiClassifier::class))->isConfigured(),
             'monitored_sources' => $monitoredSources,
             'location' => (string) config('civic_safety.location_label', 'Barangay Kay-Anlog, Calamba City'),
             'latitude' => $lat,
@@ -196,7 +228,10 @@ class CivicSafetyMonitor
             'air_quality' => $airQuality,
             'earthquakes' => $earthquakes,
             'taal_volcano' => $taalVolcano,
+            'holidays' => $holidays,
             'suspension_news' => $suspensionNews,
+            'ai_decisions' => $suspensionNews['ai_decisions'] ?? [],
+            'retraction_updates' => $retractionUpdates,
             'suggested_alerts' => $suggestedAlerts,
         ];
     }
@@ -207,15 +242,22 @@ class CivicSafetyMonitor
      * @param  array<string, mixed>  $responses
      * @return array<string, mixed>
      */
-    private function aggregateSuspensionSources(array $responses, int $socialRssCount, bool $hasFacebookGraph): array
-    {
+    private function aggregateSuspensionSources(
+        array $responses,
+        int $socialRssCount,
+        bool $hasFacebookGraph,
+        bool $dryRun = false,
+    ): array {
         $items = [];
         $anyAvailable = false;
         $seenTitles = [];
+        $classifier = $this->aiClassifier ?? app(WalangPasokAiClassifier::class);
+        $aiEnabled = $classifier->isConfigured();
 
         $rssFeeds = [
             ['key' => 'news_google', 'label' => 'Google News PH', 'require_local' => true],
             ['key' => 'news_lgu', 'label' => 'Calamba LGU / DepEd Feed', 'require_local' => true],
+            ['key' => 'news_holiday', 'label' => 'PH / Calamba Holiday News', 'require_local' => true],
             ['key' => 'news_bing', 'label' => 'Bing News PH', 'require_local' => true],
         ];
         for ($i = 0; $i < $socialRssCount; $i++) {
@@ -223,7 +265,7 @@ class CivicSafetyMonitor
         }
 
         foreach ($rssFeeds as $feed) {
-            $parsed = $this->parseRssFeed($responses[$feed['key']] ?? null, $feed['label'], $feed['require_local']);
+            $parsed = $this->parseRssFeed($responses[$feed['key']] ?? null, $feed['label'], $feed['require_local'], includeAiKeywords: $aiEnabled);
             if ($parsed['available']) {
                 $anyAvailable = true;
             }
@@ -233,6 +275,7 @@ class CivicSafetyMonitor
                     continue;
                 }
                 $seenTitles[$norm] = true;
+                $item['source_key'] = $feed['key'];
                 $items[] = $item;
             }
         }
@@ -243,6 +286,7 @@ class CivicSafetyMonitor
                 $anyAvailable = true;
             }
             foreach ($fbParsed['items'] as $item) {
+                $item['source_key'] = 'facebook_page';
                 $items[] = $item;
             }
         }
@@ -250,15 +294,83 @@ class CivicSafetyMonitor
         usort($items, static fn (array $a, array $b): int => strcmp((string) ($b['published_at'] ?? ''), (string) ($a['published_at'] ?? '')));
         $items = array_slice($items, 0, 5);
 
+        $aiDecisions = [];
+        $retractionUpdates = [];
+
+        if ($aiEnabled && $items !== []) {
+            $verifiedItems = [];
+            foreach ($items as $item) {
+                $classified = $classifier->classifyCandidate($item, dryRun: $dryRun);
+                $analysis = $classified['analysis'];
+                $result = $classified['result'];
+
+                $aiDecisions[] = [
+                    'source_key' => $item['source_key'],
+                    'title' => $item['title'],
+                    'status' => $result['status'] ?? 'error',
+                    'applies_to_kayanlog' => (bool) ($result['applies_to_kayanlog'] ?? false),
+                    'effective_date' => $result['effective_date'] ?? null,
+                    'levels_scope' => $result['levels_scope'] ?? null,
+                    'cached' => $classified['cached'],
+                    'edited' => $classified['edited'],
+                    'rate_limited' => $classified['rate_limited'],
+                    'error' => $classified['error'],
+                ];
+
+                if ($result === null) {
+                    // On transient NVIDIA rate limit / timeout, fall back cleanly only if strict suspension keywords match
+                    if ($this->matchesSuspensionKeywords(strtolower($item['title'].' '.($item['excerpt'] ?? '')))) {
+                        $verifiedItems[] = $item;
+                    }
+
+                    continue;
+                }
+
+                if ($result['status'] === CivicFeedAnalysis::STATUS_LIFTED) {
+                    if ($analysis !== null && $analysis->barangay_advisory_id !== null) {
+                        $retractionUpdates[] = [
+                            'advisory_id' => $analysis->barangay_advisory_id,
+                            'analysis_id' => $analysis->id,
+                            'title' => $item['title'],
+                            'reason' => $result['reason'] ?: 'Official announcement indicates classes have resumed or suspension was lifted.',
+                            'source_url' => $item['url'] ?? null,
+                        ];
+                    }
+
+                    continue;
+                }
+
+                if (($result['applies_to_kayanlog'] ?? false) === true && in_array($result['status'], [
+                    CivicFeedAnalysis::STATUS_ALL_CLASSES_SUSPENDED,
+                    CivicFeedAnalysis::STATUS_F2F_SUSPENDED,
+                    CivicFeedAnalysis::STATUS_HOLIDAY,
+                ], true)) {
+                    $item['ai_status'] = $result['status'];
+                    $item['ai_effective_date'] = $result['effective_date'] ?? null;
+                    $item['ai_levels_scope'] = $result['levels_scope'] ?? null;
+                    $item['ai_reason'] = $result['reason'] ?? null;
+                    $item['ai_location_covered'] = $result['location_covered'] ?? null;
+                    $item['ai_analysis_id'] = $analysis?->id;
+                    $item['ai_existing_advisory_id'] = $analysis?->barangay_advisory_id;
+                    $item['ai_edited'] = $classified['edited'];
+                    $verifiedItems[] = $item;
+                }
+            }
+
+            $items = $verifiedItems;
+        }
+
         return [
             'available' => $anyAvailable,
             'detected' => count($items) > 0,
             'items' => $items,
+            'ai_decisions' => $aiDecisions,
+            'retraction_updates' => $retractionUpdates,
         ];
     }
 
     /** @return array{available: bool, items: list<array<string, mixed>>} */
-    private function parseRssFeed(mixed $response, string $defaultSource, bool $requireLocalKeyword): array
+    private function parseRssFeed(mixed $response, string $defaultSource, bool $requireLocalKeyword, bool $includeAiKeywords = false): array
     {
         if (! $response instanceof Response || ! $response->successful()) {
             return ['available' => false, 'items' => []];
@@ -293,7 +405,9 @@ class CivicSafetyMonitor
             }
 
             $haystack = strtolower($rawTitle.' '.$rawDesc);
-            if (! $this->matchesSuspensionKeywords($haystack)) {
+            $matchesCandidate = $this->matchesSuspensionKeywords($haystack)
+                || ($includeAiKeywords && $this->matchesHolidayOrRetractionKeywords($haystack));
+            if (! $matchesCandidate) {
                 continue;
             }
             if ($requireLocalKeyword && ! $this->matchesLocalAreaKeywords($haystack)) {
@@ -401,6 +515,27 @@ class CivicSafetyMonitor
             'shift to modular',
             'shift to asynchronous',
             'alternative delivery mode',
+        ] as $keyword) {
+            if (str_contains($lowerText, $keyword)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function matchesHolidayOrRetractionKeywords(string $lowerText): bool
+    {
+        foreach ([
+            'special non-working',
+            'non-working holiday',
+            'regular holiday',
+            'proclamation no',
+            'may pasok',
+            'classes resume',
+            'suspension lifted',
+            'lifted class suspension',
+            'no class suspension',
         ] as $keyword) {
             if (str_contains($lowerText, $keyword)) {
                 return true;
@@ -809,6 +944,7 @@ class CivicSafetyMonitor
         array $earthquakes,
         array $suspensionNews,
         array $taalVolcano = [],
+        array $holidays = [],
     ): array {
         $suggestions = [];
 
@@ -846,22 +982,88 @@ class CivicSafetyMonitor
             $excerpt = is_string($first['excerpt'] ?? null) && $first['excerpt'] !== ''
                 ? " {$first['excerpt']}"
                 : '';
+            $aiStatus = (string) ($first['ai_status'] ?? '');
+            $aiLevels = trim((string) ($first['ai_levels_scope'] ?? ''));
+            $aiDate = trim((string) ($first['ai_effective_date'] ?? ''));
+            $aiReason = trim((string) ($first['ai_reason'] ?? ''));
+            $dateSuffix = $aiDate !== '' ? " ({$aiDate})" : '';
+
+            if ($aiStatus === CivicFeedAnalysis::STATUS_F2F_SUSPENDED) {
+                $title = "NO FACE-TO-FACE CLASSES{$dateSuffix}: Shift to Online / Modular Learning";
+                $severity = 'warning';
+                $scope = ($aiLevels !== '' ? $aiLevels : 'Affected Levels (In-Person Only)').' · Calamba City / Brgy. Kay-Anlog';
+                $message = sprintf(
+                    'AI-verified advisory: Face-to-face classes are suspended (shift to online/modular learning) — "%s".%s %s',
+                    $first['title'],
+                    $aiReason !== '' ? " {$aiReason}" : $excerpt,
+                    'Online or asynchronous classes may continue; check your school portal for instructions.',
+                );
+            } elseif ($aiStatus === CivicFeedAnalysis::STATUS_HOLIDAY) {
+                $title = "WALANG PASOK (HOLIDAY){$dateSuffix}: Official Non-Working Holiday";
+                $severity = 'warning';
+                $scope = ($aiLevels !== '' ? $aiLevels : 'All Levels & Public Offices').' · Calamba City / Brgy. Kay-Anlog';
+                $message = sprintf(
+                    'AI-verified holiday proclamation: "%s".%s Classes and regular local government office operations are suspended.',
+                    $first['title'],
+                    $aiReason !== '' ? " {$aiReason}" : $excerpt,
+                );
+            } else {
+                $title = $aiStatus === CivicFeedAnalysis::STATUS_ALL_CLASSES_SUSPENDED
+                    ? "WALANG PASOK{$dateSuffix}: All Classes Suspended (Calamba / Laguna)"
+                    : 'WALANG PASOK: Calamba / Laguna Class Suspension Alert';
+                $severity = 'danger';
+                $scope = ($aiLevels !== '' ? $aiLevels : 'All Affected Levels').' · Calamba City / Brgy. Kay-Anlog';
+                $message = sprintf(
+                    'Auto-detected local class suspension post: "%s".%s Parents and students in Barangay Kay-Anlog are advised to check school notices before commuting.',
+                    $first['title'],
+                    $aiReason !== '' ? " {$aiReason}" : $excerpt,
+                );
+            }
+
             $suggestions[] = [
                 'key' => 'news_suspension',
                 'fingerprint_seed' => (string) ($first['url'] ?? $first['title']),
-                'title' => 'WALANG PASOK: Calamba / Laguna Class Suspension Alert',
+                'title' => $title,
                 'category' => 'class_suspension',
-                'severity' => 'danger',
-                'affected_scope' => 'All Affected Levels · Calamba City / Brgy. Kay-Anlog',
-                'source_label' => 'Auto-Detected · '.(string) ($first['source'] ?? 'Social / News Feed'),
+                'severity' => $severity,
+                'affected_scope' => $scope,
+                'source_label' => ($aiStatus !== '' ? 'AI-Verified · ' : 'Auto-Detected · ').(string) ($first['source'] ?? 'Social / News Feed'),
                 'source_url' => is_string($first['url'] ?? null) ? $first['url'] : null,
                 'duration_hours' => 18,
-                'message' => sprintf(
-                    'Auto-detected local class suspension post: "%s".%s Parents and students in Barangay Kay-Anlog are advised to check school notices before commuting.',
-                    $first['title'],
-                    $excerpt,
+                'message' => $message,
+                'trigger_reason' => $aiStatus !== ''
+                    ? 'Verified by NVIDIA Nemotron 3.5 Lightning from Calamba / Laguna feeds.'
+                    : 'Auto-detected from Calamba / Laguna social & news feeds.',
+                'analysis_id' => $first['ai_analysis_id'] ?? null,
+                'existing_advisory_id' => $first['ai_existing_advisory_id'] ?? null,
+                'is_edited_update' => (bool) ($first['ai_edited'] ?? false),
+            ];
+        }
+
+        if (($holidays['detected'] ?? false) === true && is_array($holidays['latest'] ?? null)) {
+            $holiday = $holidays['latest'];
+            $timingPrefix = ($holiday['is_today'] ?? false) ? 'TODAY' : 'UPCOMING';
+            $suggestions[] = [
+                'key' => 'holiday_calendar',
+                'fingerprint_seed' => 'holiday:'.(string) ($holiday['date'] ?? '').':'.(string) ($holiday['name'] ?? ''),
+                'title' => sprintf(
+                    'WALANG PASOK (%s HOLIDAY): %s',
+                    $timingPrefix,
+                    (string) ($holiday['name'] ?? 'Public Holiday'),
                 ),
-                'trigger_reason' => 'Auto-detected from Calamba / Laguna social & news feeds.',
+                'category' => 'class_suspension',
+                'severity' => 'warning',
+                'affected_scope' => (string) ($holiday['scope'] ?? 'All Levels & Public Offices · Brgy. Kay-Anlog'),
+                'source_label' => 'Auto-Detected · '.(string) ($holiday['source_label'] ?? 'PH Holiday Calendar'),
+                'source_url' => null,
+                'duration_hours' => 24,
+                'message' => sprintf(
+                    '%s (%s): %s',
+                    (string) ($holiday['name'] ?? 'Official Holiday'),
+                    (string) ($holiday['date_label'] ?? ''),
+                    (string) ($holiday['note'] ?? 'Official non-working holiday — no classes.'),
+                ),
+                'trigger_reason' => 'Matched official Philippine / Calamba City holiday calendar.',
             ];
         }
 
@@ -967,6 +1169,7 @@ class CivicSafetyMonitor
         array $earthquakes,
         array $suspensionNews,
         array $taalVolcano = [],
+        array $holidays = [],
     ): string {
         $level = 'ok';
         $level = $this->maxLevel($level, (string) ($weather['level'] ?? 'ok'));
@@ -974,7 +1177,7 @@ class CivicSafetyMonitor
         $level = $this->maxLevel($level, (string) ($earthquakes['level'] ?? 'ok'));
         $level = $this->maxLevel($level, (string) ($taalVolcano['level'] ?? 'ok'));
 
-        if (($suspensionNews['detected'] ?? false) === true) {
+        if (($suspensionNews['detected'] ?? false) === true || ($holidays['detected'] ?? false) === true) {
             $level = $this->maxLevel($level, 'warning');
         }
 
@@ -1056,7 +1259,10 @@ class CivicSafetyMonitor
             'air_quality' => ['available' => false, 'level' => 'ok', 'category' => 'Unavailable', 'summary' => 'Air quality sensor idle.'],
             'earthquakes' => ['available' => false, 'level' => 'ok', 'count' => 0, 'items' => [], 'latest' => null],
             'taal_volcano' => ['available' => false, 'detected' => false, 'level' => 'ok', 'items' => [], 'latest' => null],
-            'suspension_news' => ['available' => false, 'detected' => false, 'items' => []],
+            'holidays' => ['available' => false, 'detected' => false, 'items' => [], 'latest' => null],
+            'suspension_news' => ['available' => false, 'detected' => false, 'items' => [], 'ai_decisions' => [], 'retraction_updates' => []],
+            'ai_decisions' => [],
+            'retraction_updates' => [],
             'suggested_alerts' => [],
         ];
     }

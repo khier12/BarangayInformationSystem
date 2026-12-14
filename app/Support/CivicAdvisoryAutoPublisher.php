@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Jobs\SendBarangayAdvisoryEmailBlast;
 use App\Jobs\SendCivicAdvisoryPushBlast;
 use App\Models\BarangayAdvisory;
+use App\Models\CivicFeedAnalysis;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -25,12 +26,36 @@ class CivicAdvisoryAutoPublisher
         }
 
         $suggestions = $snapshot['suggested_alerts'] ?? [];
-        if (! is_array($suggestions) || $suggestions === []) {
+        $retractions = $snapshot['retraction_updates'] ?? [];
+        if ((! is_array($suggestions) || $suggestions === []) && (! is_array($retractions) || $retractions === [])) {
             return 0;
         }
 
         $shouldEmail = $sendEmails ?? (bool) config('civic_safety.auto_email_blast', true);
         $publishedCount = 0;
+
+        if (is_array($retractions)) {
+            foreach ($retractions as $retraction) {
+                if (! is_array($retraction) || empty($retraction['advisory_id'])) {
+                    continue;
+                }
+                $advisory = BarangayAdvisory::query()->find((int) $retraction['advisory_id']);
+                if ($advisory === null) {
+                    continue;
+                }
+                $reason = trim((string) ($retraction['reason'] ?? 'Suspension lifted or classes resumed per official update.'));
+                $advisory->update([
+                    'title' => mb_substr('UPDATE — LIFTED / MAY PASOK: '.preg_replace('/^(WALANG PASOK|NO FACE-TO-FACE CLASSES|UPDATE — LIFTED \/ MAY PASOK)[^:]*:\s*/i', '', $advisory->title), 0, 160),
+                    'severity' => BarangayAdvisory::SEVERITY_INFO,
+                    'message' => mb_substr("UPDATE (Retraction / Correction): {$reason}", 0, 1500),
+                    'is_active' => false,
+                ]);
+            }
+        }
+
+        if (! is_array($suggestions)) {
+            return 0;
+        }
 
         foreach ($suggestions as $suggestion) {
             if (! is_array($suggestion)) {
@@ -43,10 +68,38 @@ class CivicAdvisoryAutoPublisher
                 continue;
             }
 
+            // If an edited official post already has a linked advisory, update it in place instead of creating a duplicate
+            if (! empty($suggestion['existing_advisory_id']) && ! empty($suggestion['is_edited_update'])) {
+                $existingAdvisory = BarangayAdvisory::query()->find((int) $suggestion['existing_advisory_id']);
+                if ($existingAdvisory !== null) {
+                    $existingAdvisory->update([
+                        'title' => mb_substr($title, 0, 160),
+                        'severity' => in_array((string) ($suggestion['severity'] ?? ''), BarangayAdvisory::SEVERITIES, true)
+                            ? (string) $suggestion['severity']
+                            : $existingAdvisory->severity,
+                        'message' => mb_substr($message, 0, 1500),
+                        'affected_scope' => filled($suggestion['affected_scope'] ?? null)
+                            ? mb_substr(trim((string) $suggestion['affected_scope']), 0, 160)
+                            : $existingAdvisory->affected_scope,
+                        'is_active' => true,
+                    ]);
+
+                    continue;
+                }
+            }
+
             $fingerprint = $this->fingerprintFor($suggestion);
 
             // Respect existing active OR staff-archived record with the same fingerprint
-            if (BarangayAdvisory::query()->where('fingerprint', $fingerprint)->exists()) {
+            $existingByFingerprint = BarangayAdvisory::query()->where('fingerprint', $fingerprint)->first();
+            if ($existingByFingerprint !== null) {
+                if (! empty($suggestion['analysis_id'])) {
+                    CivicFeedAnalysis::query()
+                        ->whereKey((int) $suggestion['analysis_id'])
+                        ->whereNull('barangay_advisory_id')
+                        ->update(['barangay_advisory_id' => $existingByFingerprint->id]);
+                }
+
                 continue;
             }
 
@@ -88,6 +141,12 @@ class CivicAdvisoryAutoPublisher
                         'published_at' => now(),
                         'expires_at' => now()->addHours($durationHours),
                     ]);
+
+                    if (! empty($suggestion['analysis_id'])) {
+                        CivicFeedAnalysis::query()
+                            ->whereKey((int) $suggestion['analysis_id'])
+                            ->update(['barangay_advisory_id' => $advisory->id]);
+                    }
 
                     $queueConnection = app()->runningInConsole() ? 'sync' : 'deferred';
 

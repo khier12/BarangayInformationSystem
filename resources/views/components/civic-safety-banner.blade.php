@@ -10,6 +10,8 @@
     $air = is_array($safety['air_quality'] ?? null) ? $safety['air_quality'] : [];
     $quakes = is_array($safety['earthquakes'] ?? null) ? $safety['earthquakes'] : [];
     $news = is_array($safety['suspension_news'] ?? null) ? $safety['suspension_news'] : [];
+    $holidays = is_array($safety['holidays'] ?? null) ? $safety['holidays'] : [];
+    $holidayDetected = (bool) ($holidays['detected'] ?? false);
     $overallLevel = (string) ($safety['overall_level'] ?? 'ok');
     $overallLabel = (string) ($safety['overall_label'] ?? 'Normal Civic Conditions');
     $hasAdvisories = $advisories instanceof \Illuminate\Support\Collection ? $advisories->isNotEmpty() : ! empty($advisories);
@@ -121,19 +123,31 @@
                         @endif
                     </div>
 
-                    <div class="civic-sensor-tile {{ $newsDetected ? 'civic-sensor-tile--warning' : '' }}">
-                        <span class="civic-sensor-label"><span>Walang Pasok Watch</span><i data-lucide="megaphone" aria-hidden="true"></i></span>
+                    <div class="civic-sensor-tile {{ ($newsDetected || $holidayDetected) ? 'civic-sensor-tile--warning' : '' }}">
+                        <span class="civic-sensor-label"><span>Walang Pasok &amp; Holiday Watch</span><i data-lucide="megaphone" aria-hidden="true"></i></span>
                         @if ($newsDetected && ! empty($news['items'][0]))
-                            <span class="civic-sensor-value">Suspension report found</span>
+                            @php $newsAiStatus = (string) ($news['items'][0]['ai_status'] ?? ''); @endphp
+                            <span class="civic-sensor-value">
+                                @if ($newsAiStatus === 'f2f_suspended')
+                                    No Face-to-Face (Online / Modular)
+                                @elseif ($newsAiStatus === 'holiday')
+                                    Official Holiday Declared
+                                @else
+                                    Suspension report found
+                                @endif
+                            </span>
                             <span class="civic-sensor-sub">
                                 {{ \Illuminate\Support\Str::limit($news['items'][0]['title'], 78) }}
                                 @if (! empty($news['items'][0]['url']))
                                     <a href="{{ $news['items'][0]['url'] }}" target="_blank" rel="noopener noreferrer">Read</a>
                                 @endif
                             </span>
+                        @elseif ($holidayDetected && is_array($holidays['latest'] ?? null))
+                            <span class="civic-sensor-value">Holiday: {{ \Illuminate\Support\Str::limit($holidays['latest']['name'], 44) }}</span>
+                            <span class="civic-sensor-sub">{{ $holidays['latest']['date_label'] ?? '' }} · {{ $holidays['latest']['is_local_calamba'] ? 'Calamba / Laguna Local Holiday' : 'PH Public Holiday' }}</span>
                         @else
                             <span class="civic-sensor-value">No suspension detected</span>
-                            <span class="civic-sensor-sub">Monitoring Calamba &amp; Laguna official feeds for #WalangPasok updates.</span>
+                            <span class="civic-sensor-sub">AI-verified monitoring of Calamba / Laguna feeds &amp; PH/Calamba holiday calendar.</span>
                         @endif
                     </div>
                 </div>

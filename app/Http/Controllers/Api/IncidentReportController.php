@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreIncidentReportRequest;
 use App\Http\Resources\IncidentReportResource;
+use App\Jobs\AnalyzeIncidentReportPhoto;
 use App\Jobs\SendIncidentReportAlert;
 use App\Models\IncidentReport;
 use App\Support\IncidentAlertRecipients;
@@ -99,7 +100,15 @@ class IncidentReportController extends Controller
             throw $exception;
         }
 
-        if ($alertRecipients->hasConfiguredChannel($report->suggested_team)) {
+        $hasAiPhoto = $report->evidence_path !== null
+            && str_starts_with(strtolower((string) $report->evidence_mime), 'image/')
+            && filled(config('services.nvidia.key'));
+
+        if ($hasAiPhoto) {
+            AnalyzeIncidentReportPhoto::dispatch($report->id, dispatchAlertAfter: true)
+                ->onConnection('deferred')
+                ->afterCommit();
+        } elseif ($alertRecipients->hasConfiguredChannel($report->suggested_team)) {
             SendIncidentReportAlert::dispatch($report->id)->onConnection('deferred')->afterCommit();
         }
 

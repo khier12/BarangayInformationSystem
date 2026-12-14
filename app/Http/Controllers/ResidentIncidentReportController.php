@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreIncidentReportRequest;
+use App\Jobs\AnalyzeIncidentReportPhoto;
 use App\Jobs\SendIncidentReportAlert;
 use App\Models\IncidentReport;
 use App\Support\IncidentAlertRecipients;
@@ -84,7 +85,16 @@ class ResidentIncidentReportController extends Controller
             throw $exception;
         }
 
-        if ($alertRecipients->hasConfiguredChannel($report->suggested_team)) {
+        $hasAiPhoto = $report->evidence_path !== null
+            && str_starts_with(strtolower((string) $report->evidence_mime), 'image/')
+            && filled(config('services.nvidia.key'));
+
+        if ($hasAiPhoto) {
+            // Let NVIDIA Vision analyze the photo first so the exact AI-routed team receives the SMS/email alert
+            AnalyzeIncidentReportPhoto::dispatch($report->id, dispatchAlertAfter: true)
+                ->onConnection('deferred')
+                ->afterCommit();
+        } elseif ($alertRecipients->hasConfiguredChannel($report->suggested_team)) {
             SendIncidentReportAlert::dispatch($report->id)->onConnection('deferred')->afterCommit();
         }
 
