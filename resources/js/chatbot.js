@@ -24,10 +24,14 @@ export default function initializeProjectChatbot() {
     let closeTimer = null;
     let historyVersion = 0;
     let restoringHistory = false;
-    let savedHistory = JSON.stringify([...messages.querySelectorAll('[data-chat-history-entry]')].map(entry => ({
-        role: entry.dataset.role,
-        content: entry.querySelector('.project-chat__message').textContent,
-    })));
+    let savedHistory = JSON.stringify([...messages.querySelectorAll('[data-chat-history-entry]')].map(entry => {
+        const msgEl = entry.querySelector('.project-chat__message');
+
+        return {
+            role: entry.dataset.role,
+            content: msgEl.dataset.rawContent ?? msgEl.textContent,
+        };
+    }));
 
     function renderHistory(history, force = false) {
         if (!Array.isArray(history) || !history.every(message => message && ['user', 'assistant'].includes(message.role) && typeof message.content === 'string')) return;
@@ -41,10 +45,14 @@ export default function initializeProjectChatbot() {
         let previous = welcome;
 
         history.forEach(item => {
-            let entry = existing.find(element => !retained.has(element)
-                && element.dataset.role === item.role
-                && element.querySelector('.project-chat__message').textContent === item.content
-                && !element.querySelector('[data-chat-retry]'));
+            let entry = existing.find(element => {
+                const msgEl = element.querySelector('.project-chat__message');
+
+                return !retained.has(element)
+                    && element.dataset.role === item.role
+                    && (msgEl.dataset.rawContent ?? msgEl.textContent) === item.content
+                    && !element.querySelector('[data-chat-retry]');
+            });
 
             if (!entry) entry = addMessage(item.content, item.role, false, false).parentElement;
             retained.add(entry);
@@ -178,7 +186,48 @@ export default function initializeProjectChatbot() {
 
     const ASSISTANT_LINK_PATTERN = /(https:\/\/[^\s<>()]+|(?<![\w/])\/(?:download\/android|login|register|forgot-password|account(?:\/(?:requests|incidents|profile))?)(?![\w/-]))/g;
 
+    const FRIENDLY_PATH_LABELS = {
+        '/download/android': 'Download Android App',
+        '/login': 'Login page',
+        '/register': 'Register page',
+        '/forgot-password': 'Forgot Password',
+        '/account': 'My Dashboard',
+        '/account/requests': 'My Requests',
+        '/account/incidents': 'My Reports',
+        '/account/profile': 'My Profile',
+    };
+
+    function friendlyLinkLabel(cleaned) {
+        if (FRIENDLY_PATH_LABELS[cleaned]) {
+            return FRIENDLY_PATH_LABELS[cleaned];
+        }
+
+        if (cleaned.startsWith('https://')) {
+            try {
+                const parsed = new URL(cleaned);
+                const normalizedPath = parsed.pathname.replace(/\/+$/, '') || '/';
+
+                if (parsed.hostname === 'ka-connect.onrender.com') {
+                    if (normalizedPath === '/') {
+                        return 'Kay-Anlog Connect Website';
+                    }
+                    if (FRIENDLY_PATH_LABELS[normalizedPath]) {
+                        return FRIENDLY_PATH_LABELS[normalizedPath];
+                    }
+                }
+
+                return parsed.host + (normalizedPath === '/' ? '' : normalizedPath);
+            } catch {
+                return cleaned;
+            }
+        }
+
+        return cleaned;
+    }
+
     function setMessageContent(element, value, role) {
+        element.dataset.rawContent = typeof value === 'string' ? value : '';
+
         if (role !== 'assistant' || typeof value !== 'string' || value === '') {
             element.textContent = value;
             return;
@@ -202,9 +251,9 @@ export default function initializeProjectChatbot() {
                 const link = document.createElement('a');
                 link.className = 'project-chat__link';
                 link.href = cleaned;
-                link.textContent = cleaned;
+                link.textContent = friendlyLinkLabel(cleaned);
 
-                if (cleaned.startsWith('https://')) {
+                if (cleaned.startsWith('https://') && !cleaned.endsWith('/download/android')) {
                     link.target = '_blank';
                     link.rel = 'noopener noreferrer';
                 }
