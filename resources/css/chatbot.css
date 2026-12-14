@@ -146,6 +146,13 @@
 }
 
 .project-chat__message > strong { display: block; margin-bottom: .35rem; font-size: 1rem; line-height: 1.4; }
+.project-chat__link {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.project-chat__link:hover { color: var(--accent-hover, #1b4d3e); }
 
 .project-chat__message--user {
     align-self: flex-end;

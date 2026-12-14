@@ -176,6 +176,60 @@ export default function initializeProjectChatbot() {
         message.parentElement.querySelector('[data-chat-retry]')?.remove();
     }
 
+    const ASSISTANT_LINK_PATTERN = /(https:\/\/[^\s<>()]+|(?<![\w/])\/(?:download\/android|login|register|forgot-password|account(?:\/(?:requests|incidents|profile))?)(?![\w/-]))/g;
+
+    function setMessageContent(element, value, role) {
+        if (role !== 'assistant' || typeof value !== 'string' || value === '') {
+            element.textContent = value;
+            return;
+        }
+
+        element.replaceChildren();
+        let lastIndex = 0;
+
+        for (const match of value.matchAll(ASSISTANT_LINK_PATTERN)) {
+            const raw = match[0];
+            const start = match.index ?? 0;
+
+            if (start > lastIndex) {
+                element.append(document.createTextNode(value.slice(lastIndex, start)));
+            }
+
+            const cleaned = raw.replace(/[.,!?;:]+$/, '');
+            const trailing = raw.slice(cleaned.length);
+
+            if (cleaned.startsWith('https://') || cleaned.startsWith('/')) {
+                const link = document.createElement('a');
+                link.className = 'project-chat__link';
+                link.href = cleaned;
+                link.textContent = cleaned;
+
+                if (cleaned.startsWith('https://')) {
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                }
+
+                element.append(link);
+            } else {
+                element.append(document.createTextNode(cleaned));
+            }
+
+            if (trailing !== '') {
+                element.append(document.createTextNode(trailing));
+            }
+
+            lastIndex = start + raw.length;
+        }
+
+        if (lastIndex < value.length) {
+            element.append(document.createTextNode(value.slice(lastIndex)));
+        }
+    }
+
+    messages.querySelectorAll('[data-chat-history-entry][data-role="assistant"] .project-chat__message').forEach(el => {
+        setMessageContent(el, el.textContent, 'assistant');
+    });
+
     function addMessage(value, role, pending = false, scroll = true) {
         const entry = document.createElement('div');
         entry.className = 'project-chat__entry project-chat__entry--' + role;
@@ -186,7 +240,7 @@ export default function initializeProjectChatbot() {
         label.textContent = role === 'user' ? 'Ikaw' : 'BIS Assistant';
         const message = document.createElement('p');
         message.className = 'project-chat__message project-chat__message--' + role;
-        message.textContent = value;
+        setMessageContent(message, value, role);
         entry.append(label, message);
         messages.append(entry);
         if (pending) setPending(message);
@@ -267,7 +321,7 @@ export default function initializeProjectChatbot() {
                         : 'Hindi ko makuha ang sagot ngayon. Subukan ulit mamaya.';
                     showFailure(pending, explanation, message);
                 } else {
-                    pending.textContent = data.reply;
+                    setMessageContent(pending, data.reply, 'assistant');
                     pending.classList.remove('project-chat__message--pending');
                     renderHistory(data.history, true);
                 }
