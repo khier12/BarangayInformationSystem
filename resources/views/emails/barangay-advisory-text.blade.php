@@ -16,5 +16,5 @@ Source: {{ $sourceLabel }}
 @endif
 Published: {{ $publishedAt }} (PHT)
 
-View live updates in Kay-Anlog Connect:
-{{ $portalUrl }}
+Stay safe and check the Kay-Anlog Connect app for live updates.
+Barangay Hall, Kay-Anlog, Calamba City, Laguna

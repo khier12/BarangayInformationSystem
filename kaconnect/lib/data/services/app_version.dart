@@ -11,9 +11,9 @@ class AppVersionConfig {
   /// Highlights shown automatically once after an instant OTA update restarts.
   /// Update these bullets before running `shorebird patch`.
   static const List<String> whatsNewHighlights = [
-    'Faster Online Sumbong (Auto-Categorized): removed the manual category picker — just describe what happened in Tagalog, Taglish, or English and the system automatically categorizes and routes your report to the right Barangay team.',
-    'Upgraded Home Screen (60-30-10): 1-tap Digital Resident ID QR in the hero header, sleeker 2×2 Quick Services with live request badge, and 3-step labeled Active Request progress.',
-    'Refined Civic Safety & Advisories sheet with live PAGASA Heat Index & Taal Vog AQI scale gauges, clickable sources, and pinned 24/7 Barangay Tanod button.',
+    'AI-Powered Online Sumbong Triage: uploaded incident photos are now analyzed automatically by NVIDIA Vision AI to assess urgency, refine routing, and dispatch instant SMS & email alerts to the right Barangay team.',
+    'Smart #WalangPasok & Calamba Holiday Watch: real-time AI verification for Calamba/Laguna class suspensions plus automatic National & Laguna/Calamba holiday alerts.',
+    'Faster Duty Alerts & Cleaner Notifications: upgraded emergency SMS and email alerts with urgency tags, field action guidance, and instant Shorebird over-the-air updates.',
   ];
 
   static String get displayLabel => 'v$currentVersion';

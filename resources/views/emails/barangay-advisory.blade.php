@@ -34,7 +34,7 @@
                 <div style="background:#f8faf7;border:1px solid #e1e7de;border-radius:12px;padding:16px;margin:0 0 18px;font-size:14px;line-height:1.65;color:#1e3a29;">
                     {!! nl2br(e($bodyMessage)) !!}
                 </div>
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;color:#556658;margin-bottom:20px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;color:#556658;margin-bottom:0;">
                     @if ($affectedScope)
                         <tr><td style="padding:4px 0;width:130px;">Affected Area:</td><td style="padding:4px 0;color:#1e3a29;font-weight:600;">{{ $affectedScope }}</td></tr>
                     @endif
@@ -43,7 +43,6 @@
                     @endif
                     <tr><td style="padding:4px 0;">Published:</td><td style="padding:4px 0;color:#1e3a29;font-weight:600;">{{ $publishedAt }} (PHT)</td></tr>
                 </table>
-                <a href="{{ $portalUrl }}" style="display:inline-block;padding:12px 20px;background:#276747;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;border-radius:10px;">Open Kay-Anlog Connect</a>
             </td>
         </tr>
         <tr>
