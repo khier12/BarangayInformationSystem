@@ -19,15 +19,35 @@ class IncidentReportAlert extends Mailable
         public string $occurredAt,
         public string $description,
         public bool $identityConfidential,
+        public ?string $teamLabel = null,
+        public string $urgencyLevel = 'moderate',
+        public ?string $urgencyReason = null,
+        public ?string $sceneSummary = null,
+        public ?string $suggestedFirstAction = null,
+        public ?bool $photoMatchesReport = null,
+        public ?string $matchNote = null,
+        public ?string $evidenceNote = null,
     ) {}
+
+    public function urgencyLabel(): string
+    {
+        return match (strtolower(trim($this->urgencyLevel))) {
+            'critical' => 'Critical',
+            'high' => 'High',
+            'low' => 'Low',
+            default => 'Moderate',
+        };
+    }
 
     /**
      * Get the message envelope.
      */
     public function envelope(): Envelope
     {
+        $urgencyTag = strtoupper($this->urgencyLabel());
+
         return new Envelope(
-            subject: "Incident report {$this->referenceNumber} | Barangay Kay-Anlog",
+            subject: "[{$urgencyTag}] Incident report {$this->referenceNumber} | Barangay Kay-Anlog",
         );
     }
 

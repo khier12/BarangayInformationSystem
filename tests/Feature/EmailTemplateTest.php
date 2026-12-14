@@ -41,18 +41,26 @@ class EmailTemplateTest extends TestCase
     {
         config()->set('mail.default', 'array');
         $mail = new IncidentReportAlert(
-            'INC-2026-000123',
-            'Noise Complaint',
-            'Purok 3 & covered court',
-            'Oct 1, 2026 9:30 PM',
-            "Loud music near the court.\nPlease send the duty team.",
-            true,
+            referenceNumber: 'INC-2026-000123',
+            categoryLabel: 'Noise Complaint',
+            location: 'Purok 3 & covered court',
+            occurredAt: 'Oct 1, 2026 9:30 PM',
+            description: "Loud music near the court.\nPlease send the duty team.",
+            identityConfidential: true,
+            teamLabel: 'Barangay Tanod / Peace & Order',
+            urgencyLevel: 'high',
+            urgencyReason: 'Late-night loud disturbance affecting nearby households.',
+            sceneSummary: 'A crowd with loudspeakers is gathered beside the covered court.',
+            suggestedFirstAction: 'Dispatch duty Tanod patrol to verify and request volume reduction.',
+            photoMatchesReport: true,
+            matchNote: 'Photo matches the reported noise gathering.',
+            evidenceNote: 'Photo attached (AI verified — matches report)',
         );
 
         Mail::to('duty@example.test')->send($mail);
 
         $email = Mail::mailer('array')->getSymfonyTransport()->messages()->sole()->getOriginalMessage();
-        $this->assertSame('Incident report INC-2026-000123 | Barangay Kay-Anlog', $email->getSubject());
+        $this->assertSame('[HIGH] Incident report INC-2026-000123 | Barangay Kay-Anlog', $email->getSubject());
         $this->assertStringContainsString('#123c35', $email->getHtmlBody());
         $this->assertStringContainsString('src="cid:', $email->getHtmlBody());
         $this->assertCount(1, $email->getAttachments());
@@ -60,10 +68,23 @@ class EmailTemplateTest extends TestCase
         $this->assertStringContainsString('Confidential report', $email->getHtmlBody());
         $this->assertStringContainsString('CONFIDENTIAL REPORT', $email->getTextBody());
         $this->assertStringContainsString('Loud music near the court.<br', $email->getHtmlBody());
+        $this->assertStringNotContainsString('Open incident reports', $email->getHtmlBody());
+        $this->assertStringNotContainsString('Open incident reports', $email->getTextBody());
+        $this->assertStringNotContainsString(route('incident-reports.index'), $email->getHtmlBody());
+        $this->assertStringNotContainsString(route('incident-reports.index'), $email->getTextBody());
 
-        foreach ([$mail->referenceNumber, $mail->categoryLabel, $mail->location, $mail->occurredAt, route('incident-reports.index')] as $detail) {
-            $this->assertStringContainsString(e($detail), $email->getHtmlBody());
-            $this->assertStringContainsString($detail, $email->getTextBody());
+        foreach ([
+            $mail->referenceNumber,
+            'HIGH',
+            $mail->teamLabel,
+            $mail->categoryLabel,
+            $mail->location,
+            $mail->occurredAt,
+            $mail->sceneSummary,
+            $mail->suggestedFirstAction,
+        ] as $detail) {
+            $this->assertStringContainsString(e((string) $detail), $email->getHtmlBody());
+            $this->assertStringContainsString((string) $detail, $email->getTextBody());
         }
 
         $this->assertStringContainsString($mail->description, $email->getTextBody());
