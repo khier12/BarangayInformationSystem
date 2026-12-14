@@ -2,6 +2,8 @@
 
 use App\Http\PayPal;
 use App\Http\PayPalPayments;
+use App\Models\BarangayAdvisory;
+use App\Models\CivicFeedAnalysis;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\CivicAdvisoryAutoPublisher;
@@ -14,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Validation\ValidationException;
@@ -211,6 +214,27 @@ Artisan::command('civic-safety:simulate {scenario=social_suspension : social_sus
 
     return Command::SUCCESS;
 })->purpose('Simulate an auto-detected civic emergency or #WalangPasok alert for testing');
+
+Artisan::command('civic-safety:clear {--all : Also clear inactive advisories and cached AI feed analyses}', function (): int {
+    $clearAll = (bool) $this->option('all');
+    $query = BarangayAdvisory::query();
+
+    if (! $clearAll) {
+        $query->where('is_active', true);
+    }
+
+    $deletedAdvisories = $query->delete();
+    $deletedAnalyses = $clearAll ? CivicFeedAnalysis::query()->delete() : 0;
+    Cache::forget(CivicSafetyMonitor::CACHE_KEY);
+
+    if ($clearAll) {
+        $this->info("Cleared {$deletedAdvisories} advisory record(s) and {$deletedAnalyses} AI feed analysis record(s).");
+    } else {
+        $this->info("Cleared {$deletedAdvisories} active advisory record(s).");
+    }
+
+    return Command::SUCCESS;
+})->purpose('Clear active (or all) simulated barangay safety advisories');
 
 Schedule::command('civic-safety:sync')->everyTenMinutes()->withoutOverlapping(15)
     ->when(fn (): bool => (bool) config('civic_safety.live_fetch', true));
